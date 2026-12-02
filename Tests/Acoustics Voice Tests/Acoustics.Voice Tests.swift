@@ -14,12 +14,12 @@
             Swift.abs(value - expected) / expected
         }
 
-        static func metres(_ value: Double) -> Measure<1, Space.Physical>.Value<Double> {
+        static func metres(_ value: Double) -> Space::Space.Measure<1, Space.Physical>.Value<Double> {
             Space.Physical.metres(value)
         }
 
-        static func area(_ square: Double) -> Area<Space.Physical>.Value<Double> {
-            Area<Space.Physical>.amount(square)
+        static func area(_ square: Double) -> Space::Space.Area<Space.Physical>.Value<Double> {
+            Space::Space.Area<Space.Physical>.amount(square)
         }
 
         static func point(

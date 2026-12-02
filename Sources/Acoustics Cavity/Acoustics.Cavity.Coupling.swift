@@ -295,7 +295,7 @@
                 frequency: Frequency.hertz(omega / (2 * Double.pi)),
                 mass: Mass.kilograms(mass),
                 loss: loss,
-                volume: Volume<Space.Physical>.amount(volume),
+                volume: Space::Space.Volume<Space.Physical>.amount(volume),
                 walls: walls,
                 openings: Array(amplitudes[start..<(start + openingCount)])
             )

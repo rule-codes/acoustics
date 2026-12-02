@@ -41,7 +41,7 @@
             )
         }
 
-        static func metres(_ scalar: Double) -> Length<Space.Physical, Double> { Space.Physical.metres(scalar) }
+        static func metres(_ scalar: Double) -> Space::Space.Length<Space.Physical, Double> { Space.Physical.metres(scalar) }
 
         /// The flesh of a fingertip: 12.2 N at 2⁻¹⁰ m (about a millimetre), Hertzian.
         static let flesh = Contact(pushing: 12.207_031_25, at: 0x1p-10, exponent: 1.5)
@@ -56,10 +56,10 @@
         }
 
         static func pulled(
-            _ depth: Acoustics.String.Offset<Measure<1, Space.Physical>>,
+            _ depth: Acoustics.String.Offset<Space::Space.Measure<1, Space.Physical>>,
             at place: Double
-        ) -> (Length<Space.Physical, Double>) ->
-            Acoustics.String.Offset<Measure<1, Space.Physical>>
+        ) -> (Space::Space.Length<Space.Physical, Double>) ->
+            Acoustics.String.Offset<Space::Space.Measure<1, Space.Physical>>
         {
             { along in
                 let along = along.underlying
@@ -443,7 +443,7 @@
     extension `Acoustics Tests`.String {
         @Test func `The string's laws balance their dimensions`() {
             typealias D = Quantity.Dimension
-            let length = D.of(Measure<1, Space.Physical>.self)
+            let length = D.of(Space::Space.Measure<1, Space.Physical>.self)
             let speed = D.of(Velocity.self)
             // c² = T / μ
             #expect(D.of(Force.self) / D.of(Density.Linear.self) == speed * speed)

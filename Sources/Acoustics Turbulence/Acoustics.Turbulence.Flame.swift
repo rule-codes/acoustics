@@ -42,7 +42,7 @@
             speeds: [Velocity.Value<Double>],
             interval: Time.Duration.Value<Double>,
             air: Acoustics.Air = .room,
-            distance: Length<Space.Physical, Double> = Space.Physical.metres(1),
+            distance: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(1),
             seed: UInt64 = 0
         ) -> [Pressure.Value<Double>] {
             let count = Swift.min(heat.count, speeds.count)

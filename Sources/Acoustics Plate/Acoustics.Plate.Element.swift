@@ -29,7 +29,7 @@
         /// The 12 × 12 stiffness and mass matrices, row-major over (w, βx, βy) at each corner in turn, of this element
         /// cut from a plate of `thickness` and `material`, the material's first axis along x.
         public func matrices(
-            thickness: Measure<1, Space.Physical>.Value<Double>,
+            thickness: Space::Space.Measure<1, Space.Physical>.Value<Double>,
             material: Acoustics.Plate.Material
         ) -> (stiffness: [Double], mass: [Double]) {
             let constants = Acoustics.Plate.System.Constants(material, thickness: thickness.underlying)

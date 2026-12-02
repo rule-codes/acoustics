@@ -9,11 +9,11 @@
         /// cylindrical sections, each one sample long at a rate the tube's length sets, joined by scattering junctions.
         public struct Tract: Hashable, Sendable {
             /// From the source to the mouth.
-            public var length: Measure<1, Space.Physical>.Value<Double>
+            public var length: Space::Space.Measure<1, Space.Physical>.Value<Double>
             /// The areas of equally long pieces, from the source to the mouth.
-            public var areas: [Area<Space.Physical>.Value<Double>]
+            public var areas: [Space::Space.Area<Space.Physical>.Value<Double>]
 
-            public init(length: Measure<1, Space.Physical>.Value<Double>, areas: [Area<Space.Physical>.Value<Double>]) {
+            public init(length: Space::Space.Measure<1, Space.Physical>.Value<Double>, areas: [Space::Space.Area<Space.Physical>.Value<Double>]) {
                 self.length = length
                 self.areas = areas
             }
@@ -23,8 +23,8 @@
     extension Acoustics.Voice.Tract {
         /// A tube of one area throughout.
         public static func uniform(
-            length: Measure<1, Space.Physical>.Value<Double>,
-            area: Area<Space.Physical>.Value<Double>
+            length: Space::Space.Measure<1, Space.Physical>.Value<Double>,
+            area: Space::Space.Area<Space.Physical>.Value<Double>
         ) -> Self {
             Self(length: length, areas: [area])
         }

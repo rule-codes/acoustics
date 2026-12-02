@@ -7,21 +7,21 @@
         /// ½ ρ U² d × length × `lift`, and lengths further apart than `correlation` shed independently, so their sounds
         /// add in power (Phillips 1956).
         public struct Cylinder: Hashable, Sendable {
-            public var diameter: Length<Space.Physical, Double>
+            public var diameter: Space::Space.Length<Space.Physical, Double>
             /// How long the cylinder is, across the wind.
-            public var span: Length<Space.Physical, Double>
+            public var span: Space::Space.Length<Space.Physical, Double>
             /// The root-mean-square fluctuating lift coefficient, C′L. It depends on the Reynolds number; Norberg (2003,
             /// J. Fluids Struct. 17, 57–96) reviews the measurements.
             public var lift: Double
             /// The spanwise correlation length of the shedding: how far along the cylinder the vortices stay in step.
-            public var correlation: Length<Space.Physical, Double>
+            public var correlation: Space::Space.Length<Space.Physical, Double>
 
             @inlinable
             public init(
-                diameter: Length<Space.Physical, Double>,
-                span: Length<Space.Physical, Double>,
+                diameter: Space::Space.Length<Space.Physical, Double>,
+                span: Space::Space.Length<Space.Physical, Double>,
                 lift: Double,
-                correlation: Length<Space.Physical, Double>
+                correlation: Space::Space.Length<Space.Physical, Double>
             ) {
                 self.diameter = diameter
                 self.span = span
@@ -49,7 +49,7 @@
         public func pressure(
             speed: Velocity.Value<Double>,
             air: Acoustics.Air,
-            distance: Length<Space.Physical, Double>,
+            distance: Space::Space.Length<Space.Physical, Double>,
             alignment: Double
         ) -> Pressure.Value<Double> {
             guard let frequency = shedding(speed: speed, air: air) else { return .zero }

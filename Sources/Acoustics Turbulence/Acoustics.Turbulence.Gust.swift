@@ -12,13 +12,13 @@
             /// The standard deviation of the speed about its mean, σ.
             public var deviation: Velocity.Value<Double>
             /// The integral length scale of the turbulence along the wind, L.
-            public var scale: Length<Space.Physical, Double>
+            public var scale: Space::Space.Length<Space.Physical, Double>
 
             @inlinable
             public init(
                 mean: Velocity.Value<Double>,
                 deviation: Velocity.Value<Double>,
-                scale: Length<Space.Physical, Double>
+                scale: Space::Space.Length<Space.Physical, Double>
             ) {
                 self.mean = mean
                 self.deviation = deviation

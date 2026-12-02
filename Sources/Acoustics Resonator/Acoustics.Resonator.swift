@@ -15,7 +15,7 @@
             /// The number of places the modes can be driven.
             public let ports: Int
             /// Where each driven place is now.
-            public private(set) var felt: [Length<Space.Physical, Double>]
+            public private(set) var felt: [Space::Space.Length<Space.Physical, Double>]
             @usableFromInline var driven: [Double]
             @usableFromInline var count: Int
             @usableFromInline var warped: [Double]
@@ -48,7 +48,7 @@
                 self.heard = [Double](repeating: 0, count: ears)
                 let ports = modes.map { $0.driven.count }.min() ?? 0
                 self.ports = ports
-                self.felt = [Length<Space.Physical, Double>](repeating: .zero, count: ports)
+                self.felt = [Space::Space.Length<Space.Physical, Double>](repeating: .zero, count: ports)
                 self.driven = modes.flatMap { $0.driven.prefix(ports) }
                 self.angular = modes.map { 2 * Double.pi * $0.frequency.underlying }
                 self.warped = angular.map { angle in
@@ -82,10 +82,10 @@
 
     extension Acoustics.Resonator {
         /// Each resonance's displacement, in order.
-        public var displacements: [Length<Space.Physical, Double>] { now.map { Space.Physical.metres($0) } }
+        public var displacements: [Space::Space.Length<Space.Physical, Double>] { now.map { Space.Physical.metres($0) } }
 
         /// The displacement at the place that is struck.
-        public var surface: Length<Space.Physical, Double> { Space.Physical.metres(reached) }
+        public var surface: Space::Space.Length<Space.Physical, Double> { Space.Physical.metres(reached) }
 
         @usableFromInline
         var reached: Double {
@@ -95,7 +95,7 @@
         }
 
         public mutating func displace(
-            to displacements: [Length<Space.Physical, Double>],
+            to displacements: [Space::Space.Length<Space.Physical, Double>],
             moving velocities: [Velocity.Value<Double>] = []
         ) {
             let interval = self.interval.underlying

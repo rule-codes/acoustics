@@ -19,13 +19,13 @@
             /// The spring between the lower and the upper part.
             public var coupling: Stiffness.Value<Double>
             /// The length of the folds along the airway's width.
-            public var length: Measure<1, Space.Physical>.Value<Double>
+            public var length: Space::Space.Measure<1, Space.Physical>.Value<Double>
 
             public init(
                 lower: Acoustics.Voice.Segment,
                 upper: Acoustics.Voice.Segment,
                 coupling: Stiffness.Value<Double>,
-                length: Measure<1, Space.Physical>.Value<Double>
+                length: Space::Space.Measure<1, Space.Physical>.Value<Double>
             ) {
                 self.lower = lower
                 self.upper = upper
@@ -46,14 +46,14 @@
                     stiffness: Stiffness.amount(80),
                     loss: Loss.amount(0.2),
                     thickness: Space.Physical.metres(2.5e-3),
-                    rest: Area<Space.Physical>.amount(0.05e-4)
+                    rest: Space::Space.Area<Space.Physical>.amount(0.05e-4)
                 ),
                 upper: Acoustics.Voice.Segment(
                     mass: Mass.kilograms(0.025e-3),
                     stiffness: Stiffness.amount(8),
                     loss: Loss.amount(0.2),
                     thickness: Space.Physical.metres(0.5e-3),
-                    rest: Area<Space.Physical>.amount(0.05e-4)
+                    rest: Space::Space.Area<Space.Physical>.amount(0.05e-4)
                 ),
                 coupling: Stiffness.amount(25),
                 length: Space.Physical.metres(1.4e-2)

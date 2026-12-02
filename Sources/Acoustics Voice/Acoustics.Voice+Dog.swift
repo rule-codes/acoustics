@@ -18,7 +18,7 @@
         public static var dog: Self {
             let tension = 2.25
             return Self(
-                tract: .uniform(length: Space.Physical.metres(0.206), area: Area<Space.Physical>.amount(7e-4)),
+                tract: .uniform(length: Space.Physical.metres(0.206), area: Space::Space.Area<Space.Physical>.amount(7e-4)),
                 source: .folds(.human.scaled(by: 10.0 / 14.0)),
                 call: .phrases(
                     [

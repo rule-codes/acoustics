@@ -55,7 +55,7 @@
 
         static let steel = isotropic(density: 7_850, young: 210e9, poisson: 0.3)
 
-        static func metres(_ value: Double) -> Measure<1, Space.Physical>.Value<Double> { Space.Physical.metres(value) }
+        static func metres(_ value: Double) -> Space::Space.Measure<1, Space.Physical>.Value<Double> { Space.Physical.metres(value) }
 
         static func frequencies(_ modes: Acoustics.Shell.Modes) -> [Double] {
             modes.map { $0.frequency.underlying }

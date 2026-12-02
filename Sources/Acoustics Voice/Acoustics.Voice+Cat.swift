@@ -17,11 +17,11 @@
                     time: Time.Duration.amount(time),
                     pressure: Pressure.pascals(pressure),
                     tension: q * tension,
-                    mouth: Area<Space.Physical>.amount(mouth)
+                    mouth: Space::Space.Area<Space.Physical>.amount(mouth)
                 )
             }
             return Self(
-                tract: .uniform(length: Space.Physical.metres(0.08), area: Area<Space.Physical>.amount(1.5e-4)),
+                tract: .uniform(length: Space.Physical.metres(0.08), area: Space::Space.Area<Space.Physical>.amount(1.5e-4)),
                 source: .folds(.human.scaled(by: 7.5 / 14.0)),
                 call: Call(points: [
                     moment(0, 0, 0.85, 0.3e-4),

@@ -10,13 +10,13 @@
             /// The source's tension Q, one for its values as given.
             public var tension: Double
             /// The area of the tract's last piece, at the mouth.
-            public var mouth: Area<Space.Physical>.Value<Double>
+            public var mouth: Space::Space.Area<Space.Physical>.Value<Double>
 
             public init(
                 time: Time.Duration.Value<Double>,
                 pressure: Pressure.Value<Double>,
                 tension: Double,
-                mouth: Area<Space.Physical>.Value<Double>
+                mouth: Space::Space.Area<Space.Physical>.Value<Double>
             ) {
                 self.time = time
                 self.pressure = pressure

@@ -18,7 +18,7 @@
             return Self(
                 tract: .uniform(
                     length: Space.Physical.metres(0.171),
-                    area: Area<Space.Physical>.amount(Double.pi * 2.9e-3 * 2.9e-3)
+                    area: Space::Space.Area<Space.Physical>.amount(Double.pi * 2.9e-3 * 2.9e-3)
                 ),
                 source: .syrinx(.fowl),
                 call: .phrases(
@@ -50,8 +50,8 @@
                 saturation: 2e3,
                 length: Space.Physical.metres(5.8e-3),
                 thickness: Space.Physical.metres(1.5e-3),
-                entry: Area<Space.Physical>.amount(0.6e-6),
-                exit: Area<Space.Physical>.amount(0.3e-6),
+                entry: Space::Space.Area<Space.Physical>.amount(0.6e-6),
+                exit: Space::Space.Area<Space.Physical>.amount(0.3e-6),
                 delay: Time.Duration.amount(0.1e-3)
             )
         }

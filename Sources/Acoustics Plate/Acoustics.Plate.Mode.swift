@@ -16,7 +16,7 @@
             public let mass: Mass.Value<Double>
             /// The signed area the shape sweeps, ∫ shape dA: the volume the plate pushes out per metre of its largest
             /// deflection, which sets how strongly the mode radiates at low frequency.
-            public let area: Area<Space.Physical>.Value<Double>
+            public let area: Space::Space.Area<Space.Physical>.Value<Double>
             /// The radiation efficiency at the natural frequency, set in an infinite rigid baffle into air on one side:
             /// the power radiated over ρ₀ c times the plate's area times the mean square normal velocity.
             public let efficiency: Double
@@ -26,7 +26,7 @@
                 frequency: Frequency.Value<Double>,
                 shape: [Double],
                 mass: Mass.Value<Double>,
-                area: Area<Space.Physical>.Value<Double>,
+                area: Space::Space.Area<Space.Physical>.Value<Double>,
                 efficiency: Double
             ) {
                 self.frequency = frequency

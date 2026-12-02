@@ -108,7 +108,7 @@
             let angular = D.of(Frequency.Angular.self)
             #expect(D.of(Tension.Surface.self) / D.of(Density.Surface.self) * wavenumber * wavenumber == angular * angular)
             // a surface tension is a force per length of rim: kg m s⁻² / m
-            #expect(D.of(Tension.Surface.self) * D.of(Measure<1, Space.Physical>.self) == D(length: 1, mass: 1, time: -2))
+            #expect(D.of(Tension.Surface.self) * D.of(Space::Space.Measure<1, Space.Physical>.self) == D(length: 1, mass: 1, time: -2))
         }
     }
 #endif

@@ -7,18 +7,18 @@
         /// the floor.
         public struct Pane: Hashable, Sendable {
             public var material: Material
-            public var width: Length<Space.Physical, Double>
-            public var height: Length<Space.Physical, Double>
-            public var thickness: Length<Space.Physical, Double>
-            public var elevation: Length<Space.Physical, Double>
+            public var width: Space::Space.Length<Space.Physical, Double>
+            public var height: Space::Space.Length<Space.Physical, Double>
+            public var thickness: Space::Space.Length<Space.Physical, Double>
+            public var elevation: Space::Space.Length<Space.Physical, Double>
 
             @inlinable
             public init(
                 material: Material = .glass,
-                width: Length<Space.Physical, Double>,
-                height: Length<Space.Physical, Double>,
-                thickness: Length<Space.Physical, Double>,
-                elevation: Length<Space.Physical, Double>
+                width: Space::Space.Length<Space.Physical, Double>,
+                height: Space::Space.Length<Space.Physical, Double>,
+                thickness: Space::Space.Length<Space.Physical, Double>,
+                elevation: Space::Space.Length<Space.Physical, Double>
             ) {
                 self.material = material
                 self.width = width
@@ -49,8 +49,8 @@
         /// - It then falls and bounces as `Bounce.tumble` follows it, from its height in the pane, its face turned from
         ///   the floor by a tilt drawn evenly from `seed`: nothing here says how it leaves the frame.
         public func shatter(
-            x: Length<Space.Physical, Double>,
-            y: Length<Space.Physical, Double>,
+            x: Space::Space.Length<Space.Physical, Double>,
+            y: Space::Space.Length<Space.Physical, Double>,
             rate: Double,
             floor: Acoustics.Fracture.Floor = .douglasFir,
             air: Acoustics.Air = .room,
@@ -117,7 +117,7 @@
                 return Acoustics.Fracture.Fragment(
                     x: Space.Physical.metres(fx),
                     y: Space.Physical.metres(fy),
-                    area: Area<Space.Physical>.amount(area),
+                    area: Space::Space.Area<Space.Physical>.amount(area),
                     mass: Mass.kilograms(mass),
                     released: Time.Duration.amount(released),
                     modes: modes,
@@ -138,7 +138,7 @@
         /// The pane's curvatures `distance` from the break, along and across the line from it, as it breaks: those of
         /// a simply supported circular plate of the pane's area, loaded at its centre so that its hoop stress at the
         /// load's equivalent radius 0.325 h is the modulus of rupture (Timoshenko and Woinowsky-Krieger 1959, §19).
-        public func curvatures(at distance: Length<Space.Physical, Double>) -> (radial: Double, hoop: Double) {
+        public func curvatures(at distance: Space::Space.Length<Space.Physical, Double>) -> (radial: Double, hoop: Double) {
             let h = thickness.underlying
             let nu = material.poisson.underlying
             let e = material.young.underlying

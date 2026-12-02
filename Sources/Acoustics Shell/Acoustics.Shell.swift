@@ -12,13 +12,13 @@
             /// The midsurface: quadrilateral faces over points in metres. A vertex no face uses is held.
             public var mesh: Mesh<Point<3, Double>>
             /// The thickness of every face not in `thicknesses`.
-            public var thickness: Measure<1, Space.Physical>.Value<Double>
+            public var thickness: Space::Space.Measure<1, Space.Physical>.Value<Double>
             /// The material of every face not in `materials`.
             public var material: Acoustics.Plate.Material
             /// The direction the materials' first axis follows, laid into each face's plane.
             public var grain: Vector<3, Double>
             /// Faces of another thickness, by their index in the mesh's faces.
-            public var thicknesses: [Int: Measure<1, Space.Physical>.Value<Double>]
+            public var thicknesses: [Int: Space::Space.Measure<1, Space.Physical>.Value<Double>]
             /// Faces of another material, by their index in the mesh's faces.
             public var materials: [Int: Acoustics.Plate.Material]
             /// The bars glued to the surface.
@@ -29,10 +29,10 @@
             @inlinable
             public init(
                 mesh: Mesh<Point<3, Double>>,
-                thickness: Measure<1, Space.Physical>.Value<Double>,
+                thickness: Space::Space.Measure<1, Space.Physical>.Value<Double>,
                 material: Acoustics.Plate.Material,
                 grain: Vector<3, Double>,
-                thicknesses: [Int: Measure<1, Space.Physical>.Value<Double>] = [:],
+                thicknesses: [Int: Space::Space.Measure<1, Space.Physical>.Value<Double>] = [:],
                 materials: [Int: Acoustics.Plate.Material] = [:],
                 bars: [Bar] = [],
                 held: [Int: Hold] = [:]

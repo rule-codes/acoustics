@@ -7,7 +7,7 @@
         /// The string is a row of points stepped together. Everything that touches it (a fingerboard, a fingertip) is a
         /// stored energy at each point, so with no loss set the string and what it touches keep their energy exactly.
         public struct String: Sendable {
-            public let length: Length<Space.Physical, Double>
+            public let length: Space::Space.Length<Space.Physical, Double>
             public let tension: Force.Value<Double>
             /// Mass per length.
             public let density: Density.Linear.Value<Double>
@@ -22,7 +22,7 @@
             @usableFromInline let follows: [Double]
             public let interval: Time.Duration.Value<Double>
             /// The distance between neighbouring points.
-            public let spacing: Length<Space.Physical, Double>
+            public let spacing: Space::Space.Length<Space.Physical, Double>
             /// The number of stretches between points; the nut is point 0 and the bridge point `count`.
             public let count: Int
             public let board: Board?
@@ -65,7 +65,7 @@
             /// The grid carries a decay of the form a + b β² + c β⁴ in the wavenumber β; it is matched to `losses` over
             /// the partials up to 16 kHz.
             public init(
-                length: Length<Space.Physical, Double>,
+                length: Space::Space.Length<Space.Physical, Double>,
                 tension: Force.Value<Double>,
                 density: Density.Linear.Value<Double>,
                 stiffness: Rigidity.Flexural.Value<Double> = .zero,
@@ -120,7 +120,7 @@
             /// A string whose ringing dies by a fitted decay: the behaviour before physical losses, kept until they are
             /// heard and approved. Delete it then.
             public init(
-                length: Length<Space.Physical, Double>,
+                length: Space::Space.Length<Space.Physical, Double>,
                 tension: Force.Value<Double>,
                 density: Density.Linear.Value<Double>,
                 stiffness: Rigidity.Flexural.Value<Double> = .zero,
@@ -140,7 +140,7 @@
             }
 
             init(
-                length: Length<Space.Physical, Double>,
+                length: Space::Space.Length<Space.Physical, Double>,
                 tension: Force.Value<Double>,
                 density: Density.Linear.Value<Double>,
                 stiffness: Rigidity.Flexural.Value<Double>,
@@ -241,7 +241,7 @@
         }
 
         /// Where the string is, point by point from nut to bridge.
-        public var shape: [Offset<Measure<1, Space.Physical>>] {
+        public var shape: [Offset<Space::Space.Measure<1, Space.Physical>>] {
             up.now.indices.map {
                 Offset(up: Space.Physical.metres(up.now[$0]), across: Space.Physical.metres(across.now[$0]))
             }
@@ -267,7 +267,7 @@
 
         /// Sets the string at rest in a shape; the ends keep to what the shape gives them.
         public mutating func displace(
-            _ shape: (Length<Space.Physical, Double>) -> Offset<Measure<1, Space.Physical>>
+            _ shape: (Space::Space.Length<Space.Physical, Double>) -> Offset<Space::Space.Measure<1, Space.Physical>>
         ) {
             for index in up.now.indices {
                 let offset = index == 0 ? Offset.zero : shape(Space.Physical.metres(Double(index) * spacing.underlying))
@@ -392,7 +392,7 @@
         }
 
         /// Steps the string once, with the bridge end moved to `end`.
-        public mutating func advance(end: Offset<Measure<1, Space.Physical>> = .zero) {
+        public mutating func advance(end: Offset<Space::Space.Measure<1, Space.Physical>> = .zero) {
             let interval = self.interval.underlying
             let tension = self.tension.underlying
             let density = self.density.underlying

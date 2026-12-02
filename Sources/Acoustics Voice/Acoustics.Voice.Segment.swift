@@ -9,16 +9,16 @@
             /// Its loss factor while apart, η = 2ζ for the damping ratio ζ.
             public var loss: Loss.Value<Double>
             /// Its depth along the airflow.
-            public var thickness: Measure<1, Space.Physical>.Value<Double>
+            public var thickness: Space::Space.Measure<1, Space.Physical>.Value<Double>
             /// The glottis's area at this part when the folds are at rest.
-            public var rest: Area<Space.Physical>.Value<Double>
+            public var rest: Space::Space.Area<Space.Physical>.Value<Double>
 
             public init(
                 mass: Mass.Value<Double>,
                 stiffness: Stiffness.Value<Double>,
                 loss: Loss.Value<Double>,
-                thickness: Measure<1, Space.Physical>.Value<Double>,
-                rest: Area<Space.Physical>.Value<Double>
+                thickness: Space::Space.Measure<1, Space.Physical>.Value<Double>,
+                rest: Space::Space.Area<Space.Physical>.Value<Double>
             ) {
                 self.mass = mass
                 self.stiffness = stiffness

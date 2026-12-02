@@ -11,7 +11,7 @@
             /// The midsurface: quadrilateral faces over points in metres.
             public var mesh: Mesh<Point<2, Double>>
             /// The thickness, the same everywhere.
-            public var thickness: Measure<1, Space.Physical>.Value<Double>
+            public var thickness: Space::Space.Measure<1, Space.Physical>.Value<Double>
             /// The material, its first axis along x.
             public var material: Material
             /// The faces made of something other than `material`, by their index in the mesh's faces: a bar or a brace
@@ -26,7 +26,7 @@
             @inlinable
             public init(
                 mesh: Mesh<Point<2, Double>>,
-                thickness: Measure<1, Space.Physical>.Value<Double>,
+                thickness: Space::Space.Measure<1, Space.Physical>.Value<Double>,
                 material: Material,
                 materials: [Int: Material] = [:],
                 edge: Edge,

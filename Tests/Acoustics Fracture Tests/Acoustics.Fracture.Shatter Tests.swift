@@ -15,7 +15,7 @@
             let fragment = Acoustics.Fracture.Fragment(
                 x: Space.Physical.metres(0),
                 y: Space.Physical.metres(0),
-                area: Area<Space.Physical>.amount(0.0025),
+                area: Space::Space.Area<Space.Physical>.amount(0.0025),
                 mass: Mass.kilograms(0.025),
                 released: Time.Duration.amount(0),
                 modes: hertz > 0

@@ -3,13 +3,13 @@
         /// A round fingertip against the string: it stops a note, damps one, or pulls the string until it slips off.
         public struct Finger: Hashable, Sendable {
             /// Where along the string the tip is, from the nut.
-            public var place: Length<Space.Physical, Double>
+            public var place: Space::Space.Length<Space.Physical, Double>
             /// How much of the string the tip covers.
-            public var width: Length<Space.Physical, Double>
+            public var width: Space::Space.Length<Space.Physical, Double>
             /// The tip's radius in the plane across the string.
-            public var radius: Length<Space.Physical, Double>
+            public var radius: Space::Space.Length<Space.Physical, Double>
             /// Where the tip's centre is, across the string.
-            public var centre: Offset<Measure<1, Space.Physical>>
+            public var centre: Offset<Space::Space.Measure<1, Space.Physical>>
             /// How fast the centre moves.
             public var speed: Offset<Velocity>
             /// The flesh's push for the whole tip.
@@ -22,10 +22,10 @@
             public var damping: Slowness.Value<Double>
 
             public init(
-                place: Length<Space.Physical, Double>,
-                width: Length<Space.Physical, Double>,
-                radius: Length<Space.Physical, Double>,
-                centre: Offset<Measure<1, Space.Physical>>,
+                place: Space::Space.Length<Space.Physical, Double>,
+                width: Space::Space.Length<Space.Physical, Double>,
+                radius: Space::Space.Length<Space.Physical, Double>,
+                centre: Offset<Space::Space.Measure<1, Space.Physical>>,
                 speed: Offset<Velocity> = .zero,
                 contact: Contact,
                 friction: Friction.Value<Double> = .zero,

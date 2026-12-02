@@ -31,8 +31,8 @@
         }
 
         static let hole = Acoustics.Cavity.Opening(
-            area: Area<Space.Physical>.amount(0.006),
-            length: Measure<1, Space.Physical>.amount(0.08),
+            area: Space::Space.Area<Space.Physical>.amount(0.006),
+            length: Space::Space.Measure<1, Space.Physical>.amount(0.08),
             centre: Point(x: 0, y: 0, z: 0)
         )
 

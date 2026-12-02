@@ -92,7 +92,7 @@
             var plain = Self.string(twisting: false)
             var twisted = Self.string(twisting: true)
             for index in 0..<2 {
-                let shaped: (Length<Space.Physical, Double>) -> Acoustics.String.Offset<Measure<1, Space.Physical>> = {
+                let shaped: (Space::Space.Length<Space.Physical, Double>) -> Acoustics.String.Offset<Space::Space.Measure<1, Space.Physical>> = {
                     let along = $0.underlying / Self.length
                     let tent = Swift.min(along / 0.2, (1 - along) / 0.8)
                     return .init(up: Space.Physical.metres(0.0005 * tent), across: Space.Physical.metres(0.001 * tent))

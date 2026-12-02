@@ -80,7 +80,7 @@
             let rim = Set(cut.flatMap { $0 }).intersection(Set(used))
             let plate = Acoustics.Plate(
                 mesh: plateMesh,
-                thickness: Measure<1, Space.Physical>.amount(thickness),
+                thickness: Space::Space.Measure<1, Space.Physical>.amount(thickness),
                 material: material,
                 materials: keptMaterials,
                 edge: .clamped,

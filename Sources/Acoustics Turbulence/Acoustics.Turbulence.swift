@@ -11,7 +11,7 @@
         @inlinable
         public static func reynolds(
             speed: Velocity.Value<Double>,
-            size: Length<Space.Physical, Double>,
+            size: Space::Space.Length<Space.Physical, Double>,
             air: Acoustics.Air
         ) -> Double {
             let kinematic: Viscosity.Kinematic.Value<Double> = air.viscosity / air.density

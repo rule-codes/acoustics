@@ -31,7 +31,7 @@
         public func render(
             rate: Frequency.Value<Double>,
             air: Acoustics.Air = .room,
-            distance: Measure<1, Space.Physical>.Value<Double> = Space.Physical.metres(1)
+            distance: Space::Space.Measure<1, Space.Physical>.Value<Double> = Space.Physical.metres(1)
         ) -> [Pressure.Value<Double>] {
             let output = rate.underlying
             let length = tract.length.underlying

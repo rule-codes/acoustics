@@ -6,14 +6,14 @@
         /// A cylinder in the wind, where it is from the listener.
         public struct Body: Hashable, Sendable {
             public var cylinder: Acoustics.Turbulence.Cylinder
-            public var distance: Length<Space.Physical, Double>
+            public var distance: Space::Space.Length<Space.Physical, Double>
             /// The cosine of the angle between the cylinder's lift and the way to the listener.
             public var alignment: Double
 
             @inlinable
             public init(
                 cylinder: Acoustics.Turbulence.Cylinder,
-                distance: Length<Space.Physical, Double>,
+                distance: Space::Space.Length<Space.Physical, Double>,
                 alignment: Double = 1
             ) {
                 self.cylinder = cylinder
@@ -29,13 +29,13 @@
         /// `span` long, with lift coefficient `lift` and a correlation length of `correlation` diameters.
         public static func thicket(
             count: Int,
-            thinnest: Length<Space.Physical, Double>,
-            thickest: Length<Space.Physical, Double>,
-            span: Length<Space.Physical, Double>,
+            thinnest: Space::Space.Length<Space.Physical, Double>,
+            thickest: Space::Space.Length<Space.Physical, Double>,
+            span: Space::Space.Length<Space.Physical, Double>,
             lift: Double,
             correlation: Double,
-            nearest: Length<Space.Physical, Double>,
-            farthest: Length<Space.Physical, Double>,
+            nearest: Space::Space.Length<Space.Physical, Double>,
+            farthest: Space::Space.Length<Space.Physical, Double>,
             seed: UInt64 = 0
         ) -> [Self] {
             let draws = Threefry.Draws(key: Threefry.Key(seed: seed), item: 0, stream: 0x7477_6967)

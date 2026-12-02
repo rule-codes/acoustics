@@ -126,7 +126,7 @@
                     vertices: points,
                     faces: faces.map { face in try Polygon(vertices: face.map { Index(Ordinal(UInt($0))) }) }
                 )
-                var thicknesses: [Int: Measure<1, Space.Physical>.Value<Double>] = [:]
+                var thicknesses: [Int: Space::Space.Measure<1, Space.Physical>.Value<Double>] = [:]
                 var materials: [Int: Acoustics.Plate.Material] = [:]
                 let topCount = top ? (ribs ? faces.count - bowl.count : faces.count) : 0
                 for index in 0..<topCount {

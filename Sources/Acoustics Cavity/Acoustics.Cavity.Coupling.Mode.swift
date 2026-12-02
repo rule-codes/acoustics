@@ -17,7 +17,7 @@
             public let loss: Double
             /// The volume the body pushes out at that scale: what the walls sweep plus what the openings breathe out.
             /// At low frequency the body radiates as a simple source of this volume.
-            public let volume: Volume<Space.Physical>.Value<Double>
+            public let volume: Space::Space.Volume<Space.Physical>.Value<Double>
             /// Each wall's modes' amplitudes at that scale, wall by wall in the order of `Coupling.walls`.
             public let walls: [[Double]]
             /// Each opening's plug displacement out of the cavity at that scale.
@@ -28,7 +28,7 @@
                 frequency: Frequency.Value<Double>,
                 mass: Mass.Value<Double>,
                 loss: Double,
-                volume: Volume<Space.Physical>.Value<Double>,
+                volume: Space::Space.Volume<Space.Physical>.Value<Double>,
                 walls: [[Double]],
                 openings: [Double]
             ) {

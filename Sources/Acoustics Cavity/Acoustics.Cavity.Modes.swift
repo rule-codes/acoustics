@@ -148,7 +148,7 @@
             return Acoustics.Cavity.Mode(
                 frequency: Frequency.hertz(frequency),
                 shape: shape,
-                volume: Volume<Space.Physical>.amount(peak != 0 ? 1 / (peak * peak) : 0)
+                volume: Space::Space.Volume<Space.Physical>.amount(peak != 0 ? 1 / (peak * peak) : 0)
             )
         }
     }

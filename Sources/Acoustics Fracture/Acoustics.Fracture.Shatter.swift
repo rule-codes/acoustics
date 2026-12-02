@@ -5,7 +5,7 @@
         /// A broken pane: its fragments, each rung by the crack that frees it and again by every landing.
         public struct Shatter: Hashable, Sendable {
             public var material: Material
-            public var thickness: Length<Space.Physical, Double>
+            public var thickness: Space::Space.Length<Space.Physical, Double>
             public var floor: Floor
             public var air: Acoustics.Air
             public var fragments: [Fragment]
@@ -13,7 +13,7 @@
             @inlinable
             public init(
                 material: Material,
-                thickness: Length<Space.Physical, Double>,
+                thickness: Space::Space.Length<Space.Physical, Double>,
                 floor: Floor = .douglasFir,
                 air: Acoustics.Air = .room,
                 fragments: [Fragment]
@@ -100,7 +100,7 @@
         public func pressures(
             count: Int,
             interval: Time.Duration.Value<Double>,
-            distance: Length<Space.Physical, Double>
+            distance: Space::Space.Length<Space.Physical, Double>
         ) -> [Pressure.Value<Double>] {
             let dt = interval.underlying
             let r = distance.underlying

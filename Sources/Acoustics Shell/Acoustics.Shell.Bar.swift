@@ -14,9 +14,9 @@
             /// The other end, on the midsurface.
             public var end: Point<3, Double>
             /// The width across the surface.
-            public var width: Measure<1, Space.Physical>.Value<Double>
+            public var width: Space::Space.Measure<1, Space.Physical>.Value<Double>
             /// The height off the surface.
-            public var height: Measure<1, Space.Physical>.Value<Double>
+            public var height: Space::Space.Measure<1, Space.Physical>.Value<Double>
             /// The material, its first axis along the bar and its second across it in the surface: E_x stretches and
             /// bends it, G_xz shears it in its upright plane, G_xy twists it.
             public var material: Acoustics.Plate.Material
@@ -27,8 +27,8 @@
             public init(
                 from start: Point<3, Double>,
                 to end: Point<3, Double>,
-                width: Measure<1, Space.Physical>.Value<Double>,
-                height: Measure<1, Space.Physical>.Value<Double>,
+                width: Space::Space.Measure<1, Space.Physical>.Value<Double>,
+                height: Space::Space.Measure<1, Space.Physical>.Value<Double>,
                 material: Acoustics.Plate.Material,
                 side: Vector<3, Double>
             ) {

@@ -10,7 +10,7 @@
         /// (`Acoustics.String.Rosin`), times the force pressing the bow into the string.
         public struct Bow: Hashable, Sendable {
             /// Where along the string the hair touches it, from the nut.
-            public var place: Length<Space.Physical, Double>
+            public var place: Space::Space.Length<Space.Physical, Double>
             /// How fast the bow is drawn across the string.
             public var speed: Velocity.Value<Double>
             /// How hard the bow is pressed into the string.
@@ -19,14 +19,14 @@
             public var rosin: Rosin
             /// How wide the ribbon of hair is along the string. The hair moves as one, so it grips or slips as one, and
             /// presses hardest at its middle. Zero touches at one place.
-            public var width: Length<Space.Physical, Double>
+            public var width: Space::Space.Length<Space.Physical, Double>
 
             public init(
-                place: Length<Space.Physical, Double>,
+                place: Space::Space.Length<Space.Physical, Double>,
                 speed: Velocity.Value<Double>,
                 force: Force.Value<Double>,
                 rosin: Rosin = .init(),
-                width: Length<Space.Physical, Double> = .zero
+                width: Space::Space.Length<Space.Physical, Double> = .zero
             ) {
                 self.place = place
                 self.speed = speed

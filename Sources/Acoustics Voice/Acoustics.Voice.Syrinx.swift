@@ -20,12 +20,12 @@
             /// The cubic damping c, in newton seconds per cubic metre: no atom holds its kind yet.
             public var saturation: Double
             /// The length of the labia across the airway.
-            public var length: Measure<1, Space.Physical>.Value<Double>
+            public var length: Space::Space.Measure<1, Space.Physical>.Value<Double>
             /// The labia's depth along the airflow.
-            public var thickness: Measure<1, Space.Physical>.Value<Double>
+            public var thickness: Space::Space.Measure<1, Space.Physical>.Value<Double>
             /// The openings at the entry and the exit at rest.
-            public var entry: Area<Space.Physical>.Value<Double>
-            public var exit: Area<Space.Physical>.Value<Double>
+            public var entry: Space::Space.Area<Space.Physical>.Value<Double>
+            public var exit: Space::Space.Area<Space.Physical>.Value<Double>
             /// The time the surface wave takes to cross half the labium.
             public var delay: Time.Duration.Value<Double>
 
@@ -34,10 +34,10 @@
                 stiffness: Stiffness.Value<Double>,
                 loss: Loss.Value<Double>,
                 saturation: Double,
-                length: Measure<1, Space.Physical>.Value<Double>,
-                thickness: Measure<1, Space.Physical>.Value<Double>,
-                entry: Area<Space.Physical>.Value<Double>,
-                exit: Area<Space.Physical>.Value<Double>,
+                length: Space::Space.Measure<1, Space.Physical>.Value<Double>,
+                thickness: Space::Space.Measure<1, Space.Physical>.Value<Double>,
+                entry: Space::Space.Area<Space.Physical>.Value<Double>,
+                exit: Space::Space.Area<Space.Physical>.Value<Double>,
                 delay: Time.Duration.Value<Double>
             ) {
                 self.mass = mass

@@ -17,7 +17,7 @@
         /// part well above its coincidence sends twice as much as it gives here (Rayleigh's baffled board).
         public func radiated(
             toward direction: Vector<3, Double>
-        ) -> [Volume<Space.Physical>.Value<Complex.Number<Double>>] {
+        ) -> [Space::Space.Volume<Space.Physical>.Value<Complex.Number<Double>>] {
             let points = air.cavity.vertices
             let speed = air.air.speed.underlying
             let square = Galerkin.Reference.Quadrilateral.quadrature(degree: 5, Double.self)
@@ -75,7 +75,7 @@
                     real += pushed * Double.math.cos(phase)
                     imaginary += pushed * Double.math.sin(phase)
                 }
-                return Volume<Space.Physical>.amount(Complex.Number(real, imaginary))
+                return Space::Space.Volume<Space.Physical>.amount(Complex.Number(real, imaginary))
             }
         }
     }

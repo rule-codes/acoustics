@@ -4,7 +4,7 @@
 
     extension Acoustics {
         public struct Membrane: Hashable, Sendable {
-            public var radius: Length<Space.Physical, Double>
+            public var radius: Space::Space.Length<Space.Physical, Double>
             /// The pull per length of rim: a surface tension, not a stiffness, though they share a dimension.
             public var tension: Tension.Surface.Value<Double>
             public var density: Density.Surface.Value<Double>
@@ -13,7 +13,7 @@
             public var load: Double
 
             public init(
-                radius: Length<Space.Physical, Double>,
+                radius: Space::Space.Length<Space.Physical, Double>,
                 tension: Tension.Surface.Value<Double>,
                 density: Density.Surface.Value<Double>,
                 load: Double = 0
@@ -76,7 +76,7 @@
         }
 
         /// The mode's shape at a distance from the centre, where it is largest around the head: a pure number.
-        public func shape(of mode: Mode, at distance: Length<Space.Physical, Double>) -> Double {
+        public func shape(of mode: Mode, at distance: Space::Space.Length<Space.Physical, Double>) -> Double {
             let distance = distance.underlying
             let radius = radius.underlying
             return distance.magnitude > radius
@@ -84,7 +84,7 @@
         }
 
         /// How much of the mode a round patch of radius `width` feels against a point: a pure number.
-        public func patch(of mode: Mode, across width: Length<Space.Physical, Double>) -> Double {
+        public func patch(of mode: Mode, across width: Space::Space.Length<Space.Physical, Double>) -> Double {
             let reach = wavenumber(of: mode).underlying * width.underlying
             return reach.magnitude < 1e-9 ? 1 : 2 * Bessel.First<Double>(order: 1).value(at: reach) / reach
         }
@@ -118,7 +118,7 @@
             at frequency: Frequency.Value<Double>,
             tilted angle: Radian<Double>,
             in air: Acoustics.Air = .room
-        ) -> Area<Space.Physical>.Value<Double> {
+        ) -> Space::Space.Area<Space.Physical>.Value<Double> {
             let radius = radius.underlying
             let across = 2 * Double.pi * frequency.underlying / air.speed.underlying * Double.math.sin(angle.underlying)
             let along = wavenumber(of: mode).underlying
@@ -126,7 +126,7 @@
             var apart = along * along - across * across
             if apart.magnitude < 1e-9 * along * along { apart = 1e-9 * along * along }
             let edge = Bessel.First<Double>(order: Cardinal(order + 1)).value(at: mode.zero)
-            return Area<Space.Physical>.amount(
+            return Space::Space.Area<Space.Physical>.amount(
                 2 * Double.pi * radius * along * edge * Bessel.First<Double>(order: Cardinal(order)).value(at: across * radius)
                     / apart
             )

@@ -69,7 +69,7 @@
 
         /// The stress at which a through crack of half-length `flaw` runs, Griffith's (1921) σ = √(2 E γ / (π a)) for
         /// plane stress.
-        public func strength(flaw: Length<Space.Physical, Double>) -> Stress.Value<Double> {
+        public func strength(flaw: Space::Space.Length<Space.Physical, Double>) -> Stress.Value<Double> {
             Stress.amount((2 * young.underlying * surface / (Double.pi * flaw.underlying)).squareRoot())
         }
 
@@ -80,7 +80,7 @@
 
         /// The mean fragment size when the material breaks at strain rate `rate` (per second): Grady's (1982,
         /// *J. Appl. Phys.* 53, 322–325) energy balance, s = (√20 K_IC / (ρ c ε̇))^(2/3), with c the bar speed.
-        public func fragment(rate: Double) -> Length<Space.Physical, Double> {
+        public func fragment(rate: Double) -> Space::Space.Length<Space.Physical, Double> {
             let ratio = 20.0.squareRoot() * toughness / (density.underlying * bar.underlying * rate)
             return Space.Physical.metres(Double.math.pow(ratio, 2.0 / 3.0))
         }

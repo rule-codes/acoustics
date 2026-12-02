@@ -32,7 +32,7 @@
                 speed: Velocity.Value<Double>,
                 tilt: Double,
                 modes: [Acoustics.Fracture.Mode],
-                radius: Length<Space.Physical, Double>,
+                radius: Space::Space.Length<Space.Physical, Double>,
                 between first: Contact.Elastic,
                 and second: Contact.Elastic,
                 restitution: Double

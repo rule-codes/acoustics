@@ -10,10 +10,10 @@
             public let shape: [Double]
             /// The modal volume at that scale, Λ = ∫ shape² dV. A wall moving with normal acceleration a drives the
             /// mode's amplitude q, the pressure q × shape, by q̈ + ω² q = −(ρ c² / Λ) ∫ shape a dS over the wall.
-            public let volume: Volume<Space.Physical>.Value<Double>
+            public let volume: Space::Space.Volume<Space.Physical>.Value<Double>
 
             @inlinable
-            public init(frequency: Frequency.Value<Double>, shape: [Double], volume: Volume<Space.Physical>.Value<Double>) {
+            public init(frequency: Frequency.Value<Double>, shape: [Double], volume: Space::Space.Volume<Space.Physical>.Value<Double>) {
                 self.frequency = frequency
                 self.shape = shape
                 self.volume = volume

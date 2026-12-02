@@ -197,7 +197,7 @@
                 frequency: Frequency.hertz(frequency),
                 shape: shape,
                 mass: Mass.kilograms(mass),
-                area: Area<Space.Physical>.amount(radiation.area),
+                area: Space::Space.Area<Space.Physical>.amount(radiation.area),
                 efficiency: radiation.efficiency
             )
         }

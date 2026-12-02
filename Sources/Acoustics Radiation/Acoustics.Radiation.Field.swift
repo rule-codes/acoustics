@@ -108,7 +108,7 @@
         /// unit length; it must not be zero.
         public func pressure(
             toward direction: Vector<3, Double>,
-            at distance: Length<Space.Physical, Double>
+            at distance: Space::Space.Length<Space.Physical, Double>
         ) -> Pressure.Value<Complex.Number<Double>> {
             let length = direction.length
             precondition(length > 0 && length.isFinite, "a direction")

@@ -67,8 +67,8 @@
 
     extension Acoustics.Radiation.Body {
         /// The total area of the surface's faces.
-        public var area: Area<Space.Physical>.Value<Double> {
-            Area<Space.Physical>.amount(faces.reduce(0.0) { $0 + $1.area })
+        public var area: Space::Space.Area<Space.Physical>.Value<Double> {
+            Space::Space.Area<Space.Physical>.amount(faces.reduce(0.0) { $0 + $1.area })
         }
     }
 

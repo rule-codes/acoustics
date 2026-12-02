@@ -11,7 +11,7 @@
         /// the size of the jet turn over, near a Strouhal number f D / U of 0.2.
         public struct Jet: Hashable, Sendable {
             /// The diameter of the opening, D.
-            public var diameter: Length<Space.Physical, Double>
+            public var diameter: Space::Space.Length<Space.Physical, Double>
             /// Lighthill's constant K.
             public var constant: Double
             /// The Strouhal number f D / U at which the noise peaks.
@@ -22,7 +22,7 @@
             /// Both values are chosen: K at the low end of the range Lighthill's law is quoted with for cold subsonic
             /// jets, and St = 0.2 near the peak of a jet's noise heard to the side.
             @inlinable
-            public init(diameter: Length<Space.Physical, Double>, constant: Double = 3e-5, strouhal: Double = 0.2) {
+            public init(diameter: Space::Space.Length<Space.Physical, Double>, constant: Double = 3e-5, strouhal: Double = 0.2) {
                 self.diameter = diameter
                 self.constant = constant
                 self.strouhal = strouhal
@@ -55,7 +55,7 @@
         public func pressure(
             speed: Velocity.Value<Double>,
             air: Acoustics.Air,
-            distance: Length<Space.Physical, Double>
+            distance: Space::Space.Length<Space.Physical, Double>
         ) -> Pressure.Value<Double> {
             let w = power(speed: speed, air: air).underlying
             let r = distance.underlying
@@ -71,7 +71,7 @@
             speeds: [Velocity.Value<Double>],
             interval: Time.Duration.Value<Double>,
             air: Acoustics.Air = .room,
-            distance: Length<Space.Physical, Double> = Space.Physical.metres(1),
+            distance: Space::Space.Length<Space.Physical, Double> = Space.Physical.metres(1),
             seed: UInt64 = 0
         ) -> [Pressure.Value<Double>] {
             let noise = turbulence(speeds: speeds, interval: interval, seed: seed)

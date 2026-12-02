@@ -40,7 +40,7 @@
         public func restitution(
             mass: Mass.Value<Double>,
             speed: Velocity.Value<Double>,
-            radius: Length<Space.Physical, Double>,
+            radius: Space::Space.Length<Space.Physical, Double>,
             against body: Contact.Elastic
         ) -> Double {
             let y = yield.underlying

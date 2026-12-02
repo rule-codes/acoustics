@@ -16,7 +16,7 @@
         ///   sides (thermoelastic loss).
         public struct Losses: Hashable, Sendable {
             /// The outer diameter, which the air flows round.
-            public var diameter: Length<Space.Physical, Double>
+            public var diameter: Space::Space.Length<Space.Physical, Double>
             /// The air around the string; nil for a string in vacuum.
             public var air: Acoustics.Air?
             /// The loss factor of the material in bending: the imaginary part of its Young's modulus over the real part.
@@ -25,7 +25,7 @@
             public var steady: Loss.Value<Double>
 
             public init(
-                diameter: Length<Space.Physical, Double>,
+                diameter: Space::Space.Length<Space.Physical, Double>,
                 air: Acoustics.Air? = .room,
                 bending: Loss.Value<Double>,
                 steady: Loss.Value<Double> = .zero
@@ -84,7 +84,7 @@
         ///
         /// Wound strings lose more, by friction between their windings (Paté et al. 2014, p. 3048); no value for that is
         /// in print, so it is left out.
-        public static func steel(diameter: Length<Space.Physical, Double>, in air: Acoustics.Air? = .room) -> Self {
+        public static func steel(diameter: Space::Space.Length<Space.Physical, Double>, in air: Acoustics.Air? = .room) -> Self {
             Self(diameter: diameter, air: air, bending: Loss.amount(4.5e-3), steady: Loss.amount(2.03e-4))
         }
 
@@ -96,7 +96,7 @@
         /// loss; η_A / ω is his fitted stand-in for the air, which the air's own law replaces here. Table I gives η_B as
         /// 2.4, 2.0 and 2.0 × 10⁻² on the three plain strings, "of the order of 2 %" on all six (p. 956), and η_F as 40, 40
         /// and 14 × 10⁻⁵; the second string's pair is taken.
-        public static func nylon(diameter: Length<Space.Physical, Double>, in air: Acoustics.Air? = .room) -> Self {
+        public static func nylon(diameter: Space::Space.Length<Space.Physical, Double>, in air: Acoustics.Air? = .room) -> Self {
             Self(diameter: diameter, air: air, bending: Loss.amount(2.0e-2), steady: Loss.amount(4.0e-4))
         }
 
@@ -107,7 +107,7 @@
         /// Their η_bend ≈ λ η_E (eq. 14) is this law's bending term, so η_E is δ; their total, eq. (15), is the body's,
         /// the air's and the bending's loss, with no steady term. Lynch-Aird and Woodhouse (2023, §3.1.4) find gut's
         /// measured loss factors follow this prediction "very well" at high frequencies.
-        public static func gut(diameter: Length<Space.Physical, Double>, in air: Acoustics.Air? = .room) -> Self {
+        public static func gut(diameter: Space::Space.Length<Space.Physical, Double>, in air: Acoustics.Air? = .room) -> Self {
             Self(diameter: diameter, air: air, bending: Loss.amount(0.04))
         }
     }

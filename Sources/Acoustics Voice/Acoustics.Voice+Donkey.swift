@@ -19,7 +19,7 @@
             let hee = (tension: (high, 1.1 * high), mouth: (6e-4, 12e-4))
             let haw = (tension: (low, 0.8 * low), mouth: (16e-4, 10e-4))
             return Self(
-                tract: .uniform(length: Space.Physical.metres(0.47), area: Area<Space.Physical>.amount(20e-4)),
+                tract: .uniform(length: Space.Physical.metres(0.47), area: Space::Space.Area<Space.Physical>.amount(20e-4)),
                 source: .folds(.human.scaled(by: 24.0 / 14.0)),
                 call: .phrases(
                     [
