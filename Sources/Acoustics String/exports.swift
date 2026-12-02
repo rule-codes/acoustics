@@ -1,0 +1,16 @@
+#if Contact
+    @_exported public import Acoustics
+    @_exported public import Acoustics_Resonator
+    @_exported public import Contact
+    @_exported public import Decay
+    @_exported public import Density
+    @_exported public import Frequency
+    @_exported public import Friction
+    @_exported public import Loss
+    @_exported public import Numeric
+    @_exported public import Rigidity
+    @_exported public import Slowness
+    @_exported public import Velocity
+    @_exported public import Viscosity
+    @_exported public import Wavenumber
+#endif

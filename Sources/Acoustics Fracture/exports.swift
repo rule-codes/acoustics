@@ -1,0 +1,13 @@
+#if Contact && Galerkin
+    @_exported public import Acceleration
+    @_exported public import Acoustics
+    @_exported public import Contact
+    @_exported public import Decay
+    @_exported public import Frequency
+    @_exported public import Loss
+    @_exported public import Mass
+    @_exported public import Modulus
+    @_exported public import Strain
+    @_exported public import Pressure
+    @_exported public import Stress
+#endif

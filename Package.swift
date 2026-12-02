@@ -4,11 +4,64 @@ import PackageDescription
 let package = Package(
     name: "acoustics",
     platforms: [.macOS(.v27), .iOS(.v27), .tvOS(.v27), .watchOS(.v27), .visionOS(.v27)],
-    products: [.library(name: "Acoustics", targets: ["Acoustics"])],
+    products: [.library(name: "Acoustics", targets: ["Acoustics"]),
+        .library(name: "Acoustics Cavity", targets: ["Acoustics Cavity"]),
+        .library(name: "Acoustics Fracture", targets: ["Acoustics Fracture"]),
+        .library(name: "Acoustics Membrane", targets: ["Acoustics Membrane"]),
+        .library(name: "Acoustics Plate", targets: ["Acoustics Plate"]),
+        .library(name: "Acoustics Radiation", targets: ["Acoustics Radiation"]),
+        .library(name: "Acoustics Resonator", targets: ["Acoustics Resonator"]),
+        .library(name: "Acoustics Shell", targets: ["Acoustics Shell"]),
+        .library(name: "Acoustics Striker", targets: ["Acoustics Striker"]),
+        .library(name: "Acoustics String", targets: ["Acoustics String"]),
+        .library(name: "Acoustics Turbulence", targets: ["Acoustics Turbulence"]),
+        .library(name: "Acoustics Voice", targets: ["Acoustics Voice"]),
+    ],
+    traits: [
+        .trait(name: "Galerkin", description: "Plate, shell, cavity and radiation: modes solved by Galerkin's method"),
+        .trait(name: "Contact", description: "Striker, resonator, string and fracture: bodies struck and set ringing"),
+        .trait(name: "Bessel", description: "Membrane: a drum head's modes in Bessel functions"),
+        .trait(name: "Threefry", description: "Turbulence: noise drawn from a Threefry generator"),
+        .trait(name: "Fourier", description: "Voice: a source-filter voice shaped in the Fourier domain"),
+    ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/density", branch: "main"),
         .package(url: "https://github.com/rule-codes/velocity", branch: "main"),
         .package(url: "https://github.com/rule-codes/viscosity", branch: "main"),
+        .package(url: "https://github.com/rule-codes/galerkin", branch: "main"),
+        .package(url: "https://github.com/rule-codes/sparse", branch: "main"),
+        .package(url: "https://github.com/rule-codes/eigen", branch: "main"),
+        .package(url: "https://github.com/rule-codes/point", branch: "main"),
+        .package(url: "https://github.com/rule-codes/space", branch: "main"),
+        .package(url: "https://github.com/rule-codes/frequency", branch: "main"),
+        .package(url: "https://github.com/rule-codes/mass", branch: "main"),
+        .package(url: "https://github.com/rule-codes/mesh", branch: "main"),
+        .package(url: "https://github.com/rule-codes/complex", branch: "main"),
+        .package(url: "https://github.com/rule-codes/numeric", branch: "main"),
+        .package(url: "https://github.com/rule-codes/contact", branch: "main"),
+        .package(url: "https://github.com/rule-codes/acceleration", branch: "main"),
+        .package(url: "https://github.com/rule-codes/decay", branch: "main"),
+        .package(url: "https://github.com/rule-codes/loss", branch: "main"),
+        .package(url: "https://github.com/rule-codes/modulus", branch: "main"),
+        .package(url: "https://github.com/rule-codes/strain", branch: "main"),
+        .package(url: "https://github.com/rule-codes/pressure", branch: "main"),
+        .package(url: "https://github.com/rule-codes/stress", branch: "main"),
+        .package(url: "https://github.com/rule-codes/threefry", branch: "main"),
+        .package(url: "https://github.com/rule-codes/bessel", branch: "main"),
+        .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
+        .package(url: "https://github.com/rule-codes/angle", branch: "main"),
+        .package(url: "https://github.com/rule-codes/tension", branch: "main"),
+        .package(url: "https://github.com/rule-codes/wavenumber", branch: "main"),
+        .package(url: "https://github.com/rule-codes/power", branch: "main"),
+        .package(url: "https://github.com/rule-codes/energy", branch: "main"),
+        .package(url: "https://github.com/rule-codes/force", branch: "main"),
+        .package(url: "https://github.com/rule-codes/stiffness", branch: "main"),
+        .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
+        .package(url: "https://github.com/rule-codes/friction", branch: "main"),
+        .package(url: "https://github.com/rule-codes/rigidity", branch: "main"),
+        .package(url: "https://github.com/rule-codes/slowness", branch: "main"),
+        .package(url: "https://github.com/rule-codes/fourier", branch: "main"),
+        .package(url: "https://github.com/rule-codes/flow", branch: "main"),
     ],
     targets: [
         .target(
@@ -23,6 +76,243 @@ let package = Package(
             name: "Acoustics Tests",
             dependencies: [
                 .target(name: "Acoustics")
+            ]
+        ),
+        .target(
+            name: "Acoustics Cavity",
+            dependencies: [
+                .target(name: "Acoustics"),
+                .product(name: "Galerkin", package: "galerkin", condition: .when(traits: ["Galerkin"])),
+                .product(name: "Sparse", package: "sparse", condition: .when(traits: ["Galerkin"])),
+                .product(name: "Eigen", package: "eigen", condition: .when(traits: ["Galerkin"])),
+                .product(name: "Point", package: "point", condition: .when(traits: ["Galerkin"])),
+                .product(name: "Space", package: "space", condition: .when(traits: ["Galerkin"])),
+                .product(name: "Frequency", package: "frequency", condition: .when(traits: ["Galerkin"])),
+                .product(name: "Mass", package: "mass", condition: .when(traits: ["Galerkin"])),
+                .product(name: "Complex", package: "complex", condition: .when(traits: ["Galerkin"])),
+                .product(name: "Numeric", package: "numeric", condition: .when(traits: ["Galerkin"])),
+            ]
+        ),
+        .testTarget(
+            name: "Acoustics Cavity Tests",
+            dependencies: [
+                .target(name: "Acoustics Cavity"),
+                .target(name: "Acoustics Plate"),
+                .target(name: "Acoustics Shell"),
+                .product(name: "Mesh", package: "mesh", condition: .when(traits: ["Galerkin"])),
+            ]
+        ),
+        .target(
+            name: "Acoustics Fracture",
+            dependencies: [
+                .target(name: "Acoustics"),
+                .target(name: "Acoustics Plate"),
+                .target(name: "Acoustics Resonator"),
+                .target(name: "Acoustics Striker"),
+                .product(name: "Contact", package: "contact", condition: .when(traits: ["Contact", "Galerkin"])),
+                .product(name: "Acceleration", package: "acceleration", condition: .when(traits: ["Contact", "Galerkin"])),
+                .product(name: "Decay", package: "decay", condition: .when(traits: ["Contact", "Galerkin"])),
+                .product(name: "Frequency", package: "frequency", condition: .when(traits: ["Contact", "Galerkin"])),
+                .product(name: "Loss", package: "loss", condition: .when(traits: ["Contact", "Galerkin"])),
+                .product(name: "Mass", package: "mass", condition: .when(traits: ["Contact", "Galerkin"])),
+                .product(name: "Modulus", package: "modulus", condition: .when(traits: ["Contact", "Galerkin"])),
+                .product(name: "Numeric", package: "numeric", condition: .when(traits: ["Contact", "Galerkin"])),
+                .product(name: "Strain", package: "strain", condition: .when(traits: ["Contact", "Galerkin"])),
+                .product(name: "Pressure", package: "pressure", condition: .when(traits: ["Contact", "Galerkin"])),
+                .product(name: "Stress", package: "stress", condition: .when(traits: ["Contact", "Galerkin"])),
+                .product(name: "Threefry", package: "threefry", condition: .when(traits: ["Contact", "Galerkin"])),
+            ]
+        ),
+        .testTarget(
+            name: "Acoustics Fracture Tests",
+            dependencies: [
+                .target(name: "Acoustics Fracture"),
+                .product(name: "Numeric", package: "numeric", condition: .when(traits: ["Contact", "Galerkin"])),
+            ]
+        ),
+        .target(
+            name: "Acoustics Membrane",
+            dependencies: [
+                .target(name: "Acoustics"),
+                .product(name: "Bessel", package: "bessel", condition: .when(traits: ["Bessel"])),
+                .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Bessel"])),
+                .product(name: "Angle", package: "angle", condition: .when(traits: ["Bessel"])),
+                .product(name: "Decay", package: "decay", condition: .when(traits: ["Bessel"])),
+                .product(name: "Density", package: "density"),
+                .product(name: "Frequency", package: "frequency", condition: .when(traits: ["Bessel"])),
+                .product(name: "Numeric", package: "numeric", condition: .when(traits: ["Bessel"])),
+                .product(name: "Space", package: "space", condition: .when(traits: ["Bessel"])),
+                .product(name: "Tension", package: "tension", condition: .when(traits: ["Bessel"])),
+                .product(name: "Wavenumber", package: "wavenumber", condition: .when(traits: ["Bessel"])),
+            ]
+        ),
+        .testTarget(
+            name: "Acoustics Membrane Tests",
+            dependencies: [
+                .target(name: "Acoustics Membrane")
+            ]
+        ),
+        .target(
+            name: "Acoustics Plate",
+            dependencies: [
+                .target(name: "Acoustics"),
+                .product(name: "Sparse", package: "sparse", condition: .when(traits: ["Galerkin"])),
+                .product(name: "Eigen", package: "eigen", condition: .when(traits: ["Galerkin"])),
+                .product(name: "Galerkin", package: "galerkin", condition: .when(traits: ["Galerkin"])),
+                .product(name: "Mesh", package: "mesh", condition: .when(traits: ["Galerkin"])),
+                .product(name: "Numeric", package: "numeric", condition: .when(traits: ["Galerkin"])),
+                .product(name: "Density", package: "density"),
+                .product(name: "Modulus", package: "modulus", condition: .when(traits: ["Galerkin"])),
+                .product(name: "Strain", package: "strain", condition: .when(traits: ["Galerkin"])),
+                .product(name: "Frequency", package: "frequency", condition: .when(traits: ["Galerkin"])),
+            ]
+        ),
+        .testTarget(
+            name: "Acoustics Plate Tests",
+            dependencies: [
+                .target(name: "Acoustics Plate"),
+                .product(name: "Bessel", package: "bessel", condition: .when(traits: ["Galerkin"])),
+                .product(name: "Numeric", package: "numeric", condition: .when(traits: ["Galerkin"])),
+            ]
+        ),
+        .target(
+            name: "Acoustics Radiation",
+            dependencies: [
+                .target(name: "Acoustics"),
+                .product(name: "Galerkin", package: "galerkin", condition: .when(traits: ["Galerkin"])),
+                .product(name: "Mesh", package: "mesh", condition: .when(traits: ["Galerkin"])),
+                .product(name: "Complex", package: "complex", condition: .when(traits: ["Galerkin"])),
+                .product(name: "Numeric", package: "numeric", condition: .when(traits: ["Galerkin"])),
+                .product(name: "Frequency", package: "frequency", condition: .when(traits: ["Galerkin"])),
+                .product(name: "Pressure", package: "pressure", condition: .when(traits: ["Galerkin"])),
+                .product(name: "Power", package: "power", condition: .when(traits: ["Galerkin"])),
+            ]
+        ),
+        .testTarget(
+            name: "Acoustics Radiation Tests",
+            dependencies: [
+                .target(name: "Acoustics Radiation"),
+                .target(name: "Acoustics Plate"),
+                .product(name: "Bessel", package: "bessel", condition: .when(traits: ["Galerkin"])),
+                .product(name: "Numeric", package: "numeric", condition: .when(traits: ["Galerkin"])),
+            ]
+        ),
+        .target(
+            name: "Acoustics Resonator",
+            dependencies: [
+                .target(name: "Acoustics"),
+                .target(name: "Acoustics Striker"),
+                .product(name: "Decay", package: "decay", condition: .when(traits: ["Contact"])),
+                .product(name: "Energy", package: "energy", condition: .when(traits: ["Contact"])),
+                .product(name: "Force", package: "force", condition: .when(traits: ["Contact"])),
+                .product(name: "Frequency", package: "frequency", condition: .when(traits: ["Contact"])),
+                .product(name: "Numeric", package: "numeric", condition: .when(traits: ["Contact"])),
+                .product(name: "Space", package: "space", condition: .when(traits: ["Contact"])),
+                .product(name: "Stiffness", package: "stiffness", condition: .when(traits: ["Contact"])),
+                .product(name: "Velocity", package: "velocity"),
+            ]
+        ),
+        .testTarget(
+            name: "Acoustics Resonator Tests",
+            dependencies: [
+                .target(name: "Acoustics Resonator")
+            ]
+        ),
+        .target(
+            name: "Acoustics Shell",
+            dependencies: [
+                .target(name: "Acoustics"),
+                .product(name: "Galerkin", package: "galerkin", condition: .when(traits: ["Galerkin"])),
+                .product(name: "Sparse", package: "sparse", condition: .when(traits: ["Galerkin"])),
+                .product(name: "Eigen", package: "eigen", condition: .when(traits: ["Galerkin"])),
+                .target(name: "Acoustics Plate"),
+            ]
+        ),
+        .testTarget(
+            name: "Acoustics Shell Tests",
+            dependencies: [
+                .target(name: "Acoustics Shell"),
+                .product(name: "Numeric", package: "numeric", condition: .when(traits: ["Galerkin"])),
+            ]
+        ),
+        .target(
+            name: "Acoustics Striker",
+            dependencies: [
+                .target(name: "Acoustics"),
+                .product(name: "Contact", package: "contact", condition: .when(traits: ["Contact"])),
+                .product(name: "Mass", package: "mass", condition: .when(traits: ["Contact"])),
+            ]
+        ),
+        .testTarget(
+            name: "Acoustics Striker Tests",
+            dependencies: [
+                .target(name: "Acoustics Striker")
+            ]
+        ),
+        .target(
+            name: "Acoustics String",
+            dependencies: [
+                .product(name: "Standard Library Extensions Span", package: "standard-library-extensions", condition: .when(traits: ["Contact"])),
+                .target(name: "Acoustics"),
+                .target(name: "Acoustics Resonator"),
+                .product(name: "Contact", package: "contact", condition: .when(traits: ["Contact"])),
+                .product(name: "Decay", package: "decay", condition: .when(traits: ["Contact"])),
+                .product(name: "Density", package: "density"),
+                .product(name: "Friction", package: "friction", condition: .when(traits: ["Contact"])),
+                .product(name: "Frequency", package: "frequency", condition: .when(traits: ["Contact"])),
+                .product(name: "Loss", package: "loss", condition: .when(traits: ["Contact"])),
+                .product(name: "Numeric", package: "numeric", condition: .when(traits: ["Contact"])),
+                .product(name: "Rigidity", package: "rigidity", condition: .when(traits: ["Contact"])),
+                .product(name: "Slowness", package: "slowness", condition: .when(traits: ["Contact"])),
+                .product(name: "Velocity", package: "velocity"),
+                .product(name: "Viscosity", package: "viscosity"),
+                .product(name: "Wavenumber", package: "wavenumber", condition: .when(traits: ["Contact"])),
+            ]
+        ),
+        .testTarget(
+            name: "Acoustics String Tests",
+            dependencies: [
+                .product(name: "Wavenumber", package: "wavenumber", condition: .when(traits: ["Contact"])),
+                .target(name: "Acoustics String"),
+            ]
+        ),
+        .target(
+            name: "Acoustics Turbulence",
+            dependencies: [
+                .target(name: "Acoustics"),
+                .product(name: "Frequency", package: "frequency", condition: .when(traits: ["Threefry"])),
+                .product(name: "Numeric", package: "numeric", condition: .when(traits: ["Threefry"])),
+                .product(name: "Power", package: "power", condition: .when(traits: ["Threefry"])),
+                .product(name: "Pressure", package: "pressure", condition: .when(traits: ["Threefry"])),
+                .product(name: "Threefry", package: "threefry", condition: .when(traits: ["Threefry"])),
+            ]
+        ),
+        .testTarget(
+            name: "Acoustics Turbulence Tests",
+            dependencies: [
+                .target(name: "Acoustics Turbulence"),
+                .product(name: "Numeric", package: "numeric", condition: .when(traits: ["Threefry"])),
+            ]
+        ),
+        .target(
+            name: "Acoustics Voice",
+            dependencies: [
+                .target(name: "Acoustics"),
+                .product(name: "Fourier", package: "fourier", condition: .when(traits: ["Fourier"])),
+                .product(name: "Numeric", package: "numeric", condition: .when(traits: ["Fourier"])),
+                .product(name: "Space", package: "space", condition: .when(traits: ["Fourier"])),
+                .product(name: "Frequency", package: "frequency", condition: .when(traits: ["Fourier"])),
+                .product(name: "Pressure", package: "pressure", condition: .when(traits: ["Fourier"])),
+                .product(name: "Flow", package: "flow", condition: .when(traits: ["Fourier"])),
+                .product(name: "Mass", package: "mass", condition: .when(traits: ["Fourier"])),
+                .product(name: "Stiffness", package: "stiffness", condition: .when(traits: ["Fourier"])),
+                .product(name: "Loss", package: "loss", condition: .when(traits: ["Fourier"])),
+            ]
+        ),
+        .testTarget(
+            name: "Acoustics Voice Tests",
+            dependencies: [
+                .target(name: "Acoustics Voice")
             ]
         ),
     ],
