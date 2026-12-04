@@ -108,6 +108,7 @@
                     ),
                     poisson: wood.poisson.longitudinalRadial
                 )
+
             case .flat:
                 self.init(
                     density: wood.density,

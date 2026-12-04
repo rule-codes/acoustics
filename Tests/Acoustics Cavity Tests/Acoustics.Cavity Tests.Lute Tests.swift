@@ -170,6 +170,7 @@
                 let modes = try Acoustics.Shell.Modes(alone, count: 20)
                 shells = [modes]
                 walls = [wall(modes, faces: top)]
+
             case .separate:
                 let above = try shell(top, ribs: false, top: true, held: rim.union(neck))
                 let below = try shell(bowl, ribs: true, top: false, held: rim.union(neck))
@@ -177,6 +178,7 @@
                 let lower = try Acoustics.Shell.Modes(below, count: 30)
                 shells = [upper, lower]
                 walls = [wall(upper, faces: top), wall(lower, faces: bowl)]
+
             case .joined:
                 let modes = try Acoustics.Shell.Modes(try shell(top + bowl, ribs: true, top: true, held: neck), count: 40)
                 shells = [modes]

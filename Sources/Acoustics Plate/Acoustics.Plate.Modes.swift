@@ -156,10 +156,13 @@
                 switch exceptions[vertex] ?? edge {
                 case .free:
                     break
+
                 case .pinned:
                     fixed[vertex] = [0]
+
                 case .clamped:
                     fixed[vertex] = [0, 1, 2]
+
                 case .supported:
                     let d = directions[vertex]
                     let turn = d.count == 2 ? d[0].x * d[1].x + d[0].y * d[1].y : 0
