@@ -28,7 +28,7 @@
         /// `nearest` and `farthest`, and alignments evenly in [−1, 1], so that their lift points every way. Each is
         /// `span` long, with lift coefficient `lift` and a correlation length of `correlation` diameters.
         public static func thicket(
-            count: Int,
+            count: Cardinal,
             thinnest: Space::Space.Length<Space.Physical, Double>,
             thickest: Space::Space.Length<Space.Physical, Double>,
             span: Space::Space.Length<Space.Physical, Double>,
@@ -38,6 +38,7 @@
             farthest: Space::Space.Length<Space.Physical, Double>,
             seed: UInt64 = 0
         ) -> [Self] {
+            let count = Int(clamping: count)
             let draws = Threefry.Draws(key: Threefry.Key(seed: seed), item: 0, stream: 0x7477_6967)
             let ratio = Double.math.log(thickest.underlying / thinnest.underlying)
             return (0..<count).map { index in
@@ -57,6 +58,37 @@
                     alignment: alignment
                 )
             }
+        }
+    }
+    extension Acoustics.Turbulence.Body {
+        @_disfavoredOverload
+        @available(
+            *,
+            deprecated,
+            message: "rewrite: thicket(count: Cardinal(UInt($0)), thinnest: $1, thickest: $2, span: $3, lift: $4, correlation: $5, nearest: $6, farthest: $7, seed: $8)"
+        )
+        public static func thicket(
+            count: Int,
+            thinnest: Space::Space.Length<Space.Physical, Double>,
+            thickest: Space::Space.Length<Space.Physical, Double>,
+            span: Space::Space.Length<Space.Physical, Double>,
+            lift: Double,
+            correlation: Double,
+            nearest: Space::Space.Length<Space.Physical, Double>,
+            farthest: Space::Space.Length<Space.Physical, Double>,
+            seed: UInt64 = 0
+        ) -> [Self] {
+            thicket(
+                count: Cardinal(UInt(count)),
+                thinnest: thinnest,
+                thickest: thickest,
+                span: span,
+                lift: lift,
+                correlation: correlation,
+                nearest: nearest,
+                farthest: farthest,
+                seed: seed
+            )
         }
     }
 #endif

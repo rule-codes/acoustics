@@ -35,7 +35,7 @@
         @Test func `a realization keeps the mean and the variance its bands carry`() {
             let interval = Time.Duration.amount(0.15)
             let count = 24_000
-            let speeds = gust.speeds(count: count, interval: interval, highest: Frequency.hertz(3), seed: 3)
+            let speeds = gust.speeds(count: Cardinal(UInt(count)), interval: interval, highest: Frequency.hertz(3), seed: 3)
             let mean = speeds.reduce(0.0) { $0 + $1.underlying } / Double(count)
             let variance = speeds.reduce(0.0) { $0 + ($1.underlying - mean) * ($1.underlying - mean) } / Double(count)
             // Bands from 1 / 3600 s to 3 Hz hold almost all of σ² = 2.25; the lowest bands are few cycles long, so

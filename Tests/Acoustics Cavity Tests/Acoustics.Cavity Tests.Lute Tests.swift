@@ -202,7 +202,7 @@
 
         /// The peaks of the admittance's magnitude at the bridge, along z, from 60 to 800 Hz.
         static func peaks(_ model: Model) -> [Double] {
-            let reach = model.body.reach(at: model.bridge, along: up)
+            let reach = model.body.reach(at: Index(_unchecked: Ordinal(UInt(model.bridge))), along: up)
             let frequencies = stride(from: 60.0, through: 800, by: 0.5).map { $0 }
             let magnitude = frequencies.map { Body.admittance(model.body, reach: reach, at: $0) }
             return (1..<(frequencies.count - 1)).filter {

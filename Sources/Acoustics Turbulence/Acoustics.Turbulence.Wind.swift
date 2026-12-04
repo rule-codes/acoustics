@@ -30,7 +30,8 @@
         /// Every 32 samples the gust speed is read at the middle of the block; each body's tone takes that speed's
         /// shedding frequency, and its amplitude, √2 times the root-mean-square pressure of `Cylinder.pressure`, glides
         /// there across the block. A tone at or above half the sampling rate is silent.
-        public func pressures(count: Int, interval: Time.Duration.Value<Double>) -> [Pressure.Value<Double>] {
+        public func pressures(count: Cardinal, interval: Time.Duration.Value<Double>) -> [Pressure.Value<Double>] {
+            let count = Int(clamping: count)
             let dt = interval.underlying
             let block = 32
             let bands = gust.bands(
@@ -83,6 +84,13 @@
                 start += n
             }
             return out.map { Pressure.pascals($0) }
+        }
+    }
+    extension Acoustics.Turbulence.Wind {
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: pressures(count: Cardinal(UInt($0)), interval: $1)")
+        public func pressures(count: Int, interval: Time.Duration.Value<Double>) -> [Pressure.Value<Double>] {
+            pressures(count: Cardinal(UInt(count)), interval: interval)
         }
     }
 #endif

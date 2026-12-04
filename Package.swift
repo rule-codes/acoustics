@@ -83,6 +83,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/slowness", branch: "main"),
         .package(url: "https://github.com/rule-codes/fourier", branch: "main"),
         .package(url: "https://github.com/rule-codes/flow", branch: "main"),
+        .package(url: "https://github.com/rule-codes/index", branch: "main"),
     ],
     targets: [
         .target(
@@ -103,6 +104,7 @@ let package = Package(
             name: "Acoustics Cavity",
             dependencies: [
                 .target(name: "Acoustics"),
+                .product(name: "Index", package: "index"),
                 .product(name: "Galerkin", package: "galerkin"),
                 .product(name: "Sparse", package: "sparse"),
                 .product(name: "Eigen", package: "eigen"),
@@ -177,6 +179,7 @@ let package = Package(
             name: "Acoustics Plate",
             dependencies: [
                 .target(name: "Acoustics"),
+                .product(name: "Index", package: "index"),
                 .product(name: "Sparse", package: "sparse"),
                 .product(name: "Eigen", package: "eigen"),
                 .product(name: "Galerkin", package: "galerkin"),
@@ -243,6 +246,7 @@ let package = Package(
             name: "Acoustics Shell",
             dependencies: [
                 .target(name: "Acoustics"),
+                .product(name: "Index", package: "index"),
                 .product(name: "Galerkin", package: "galerkin"),
                 .product(name: "Sparse", package: "sparse"),
                 .product(name: "Eigen", package: "eigen"),

@@ -1,5 +1,6 @@
 #if Plate
     public import Acoustics
+    public import Index
     internal import Eigen
     internal import Galerkin
     internal import Numeric
@@ -18,13 +19,13 @@
             /// The `count` lowest modes of `plate`, radiating into `air`.
             ///
             /// A free plate's first three modes are its rigid motions, at zero frequency to rounding.
-            public init(_ plate: Acoustics.Plate, count: Int, air: Acoustics.Air = .room) throws(Acoustics.Plate.Error) {
+            public init(_ plate: Acoustics.Plate, count: Cardinal, air: Acoustics.Air = .room) throws(Acoustics.Plate.Error) {
                 let system = try Acoustics.Plate.System(plate)
-                guard count <= system.order else { throw .count }
+                guard Int(clamping: count) <= system.order else { throw .count }
                 let pairs: [Eigen.Pair<Double>]
                 do throws(Eigen.Error) {
                     let pencil = try Eigen.Pencil(system.stiffness, system.mass)
-                    pairs = try pencil.lowest(Cardinal(UInt(count)))
+                    pairs = try pencil.lowest(count)
                 } catch {
                     throw .eigen(error)
                 }
@@ -35,12 +36,44 @@
         }
     }
 
+    extension Acoustics.Plate.Modes {
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: Modes.init($0, count: Cardinal(UInt($1)))")
+        public init(_ plate: Acoustics.Plate, count: Int) throws(Acoustics.Plate.Error) {
+            try self.init(plate, count: Cardinal(UInt(count)))
+        }
+
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: Modes.init($0, count: Cardinal(UInt($1)), air: $2)")
+        public init(_ plate: Acoustics.Plate, count: Int, air: Acoustics.Air) throws(Acoustics.Plate.Error) {
+            try self.init(plate, count: Cardinal(UInt(count)), air: air)
+        }
+    }
+
     extension Acoustics.Plate.Modes: Hashable {}
     extension Acoustics.Plate.Modes: Sendable {}
 
     extension Acoustics.Plate.Modes: RandomAccessCollection {
-        public var startIndex: Int { elements.startIndex }
-        public var endIndex: Int { elements.endIndex }
+        public typealias Index = Index::Index<Acoustics.Plate.Mode>
+
+        public var startIndex: Index { Index(_unchecked: .zero) }
+        public var endIndex: Index { Index(_unchecked: Ordinal(UInt(elements.count))) }
+        public var count: Int { elements.count }
+
+        public func index(after position: Index) -> Index {
+            Index(_unchecked: Ordinal(UInt(Int(bitPattern: position.underlying) + 1)))
+        }
+
+        public func index(before position: Index) -> Index {
+            Index(_unchecked: Ordinal(UInt(Int(bitPattern: position.underlying) - 1)))
+        }
+
+        public subscript(position: Index) -> Acoustics.Plate.Mode { elements[Int(bitPattern: position.underlying)] }
+    }
+
+    extension Acoustics.Plate.Modes {
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: [Index(_unchecked: Ordinal(UInt($0)))]")
         public subscript(position: Int) -> Acoustics.Plate.Mode { elements[position] }
     }
 #endif

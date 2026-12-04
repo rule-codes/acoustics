@@ -14,7 +14,7 @@
             let shatter = pane.shatter(x: Space.Physical.metres(0.15), y: Space.Physical.metres(0.1), rate: 30, seed: 1)
             let rate = 24_000
             let samples = shatter.pressures(
-                count: 2 * rate,
+                count: Cardinal(UInt(2 * rate)),
                 interval: Time.Duration.amount(1 / Double(rate)),
                 distance: Space.Physical.metres(2)
             ).map { $0.underlying }

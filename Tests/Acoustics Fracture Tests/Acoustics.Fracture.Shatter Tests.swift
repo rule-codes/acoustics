@@ -38,7 +38,7 @@
 
         func render(_ shatter: Acoustics.Fracture.Shatter, count: Int) -> [Double] {
             shatter.pressures(
-                count: count,
+                count: Cardinal(UInt(count)),
                 interval: Time.Duration.amount(1 / rate),
                 distance: Space.Physical.metres(1)
             ).map { $0.underlying }

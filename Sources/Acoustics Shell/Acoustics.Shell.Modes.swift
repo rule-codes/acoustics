@@ -1,5 +1,6 @@
 #if Shell
     public import Acoustics_Plate
+    public import Index
     internal import Galerkin
     internal import Sparse
 
@@ -14,13 +15,13 @@
             /// The `count` lowest modes of `shell`.
             ///
             /// A shell held nowhere has six modes at zero frequency to rounding first: its rigid motions.
-            public init(_ shell: Acoustics.Shell, count: Int) throws(Acoustics.Shell.Error) {
+            public init(_ shell: Acoustics.Shell, count: Cardinal) throws(Acoustics.Shell.Error) {
                 let system = try Acoustics.Shell.System(shell)
-                guard count >= 0, count <= system.order else { throw .count }
+                guard Int(clamping: count) <= system.order else { throw .count }
                 let pairs: [Eigen.Pair<Double>]
                 do throws(Eigen.Error) {
                     let pencil = try Eigen.Pencil(system.stiffness, system.mass)
-                    pairs = try pencil.lowest(Cardinal(UInt(count)))
+                    pairs = try pencil.lowest(count)
                 } catch {
                     throw .eigen(error)
                 }
@@ -30,12 +31,39 @@
         }
     }
 
+    extension Acoustics.Shell.Modes {
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: Modes.init($0, count: Cardinal(UInt($1)))")
+        public init(_ shell: Acoustics.Shell, count: Int) throws(Acoustics.Shell.Error) {
+            guard count >= 0 else { throw .count }
+            try self.init(shell, count: Cardinal(UInt(count)))
+        }
+    }
+
     extension Acoustics.Shell.Modes: Hashable {}
     extension Acoustics.Shell.Modes: Sendable {}
 
     extension Acoustics.Shell.Modes: RandomAccessCollection {
-        public var startIndex: Int { elements.startIndex }
-        public var endIndex: Int { elements.endIndex }
+        public typealias Index = Index::Index<Acoustics.Shell.Mode>
+
+        public var startIndex: Index { Index(_unchecked: .zero) }
+        public var endIndex: Index { Index(_unchecked: Ordinal(UInt(elements.count))) }
+        public var count: Int { elements.count }
+
+        public func index(after position: Index) -> Index {
+            Index(_unchecked: Ordinal(UInt(Int(bitPattern: position.underlying) + 1)))
+        }
+
+        public func index(before position: Index) -> Index {
+            Index(_unchecked: Ordinal(UInt(Int(bitPattern: position.underlying) - 1)))
+        }
+
+        public subscript(position: Index) -> Acoustics.Shell.Mode { elements[Int(bitPattern: position.underlying)] }
+    }
+
+    extension Acoustics.Shell.Modes {
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: [Index(_unchecked: Ordinal(UInt($0)))]")
         public subscript(position: Int) -> Acoustics.Shell.Mode { elements[position] }
     }
 

@@ -1,5 +1,6 @@
 #if Cavity
     public import Acoustics
+    public import Index
     internal import Eigen
     internal import Galerkin
 
@@ -36,14 +37,14 @@
                 _ air: Acoustics.Cavity.Modes,
                 walls: [Wall],
                 openings: [Opening] = [],
-                count: Int
+                count: Cardinal
             ) throws(Acoustics.Cavity.Error) {
                 let system = try System(air, walls: walls, openings: openings)
-                guard count >= 0, count <= system.order else { throw .count }
+                guard Int(clamping: count) <= system.order else { throw .count }
                 let pairs: [Eigen.Pair<Double>]
                 do throws(Eigen.Error) {
                     let pencil = try Eigen.Pencil(system.stiffness, system.mass)
-                    pairs = try pencil.lowest(Cardinal(UInt(count)))
+                    pairs = try pencil.lowest(count)
                 } catch {
                     throw .eigen(error)
                 }
@@ -55,13 +56,52 @@
         }
     }
 
+    extension Acoustics.Cavity.Coupling {
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: Coupling.init($0, walls: $1, count: Cardinal(UInt($2)))")
+        public init(_ air: Acoustics.Cavity.Modes, walls: [Acoustics.Cavity.Wall], count: Int) throws(Acoustics.Cavity.Error) {
+            guard count >= 0 else { throw .count }
+            try self.init(air, walls: walls, count: Cardinal(UInt(count)))
+        }
+
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: Coupling.init($0, walls: $1, openings: $2, count: Cardinal(UInt($3)))")
+        public init(
+            _ air: Acoustics.Cavity.Modes,
+            walls: [Acoustics.Cavity.Wall],
+            openings: [Acoustics.Cavity.Opening],
+            count: Int
+        ) throws(Acoustics.Cavity.Error) {
+            guard count >= 0 else { throw .count }
+            try self.init(air, walls: walls, openings: openings, count: Cardinal(UInt(count)))
+        }
+    }
+
     extension Acoustics.Cavity.Coupling: Hashable {}
     extension Acoustics.Cavity.Coupling: Sendable {}
 
     extension Acoustics.Cavity.Coupling: RandomAccessCollection {
-        public var startIndex: Int { elements.startIndex }
-        public var endIndex: Int { elements.endIndex }
-        public subscript(position: Int) -> Mode { elements[position] }
+        public typealias Index = Index::Index<Acoustics.Cavity.Coupling.Mode>
+
+        public var startIndex: Index { Index(_unchecked: .zero) }
+        public var endIndex: Index { Index(_unchecked: Ordinal(UInt(elements.count))) }
+        public var count: Int { elements.count }
+
+        public func index(after position: Index) -> Index {
+            Index(_unchecked: Ordinal(UInt(Int(bitPattern: position.underlying) + 1)))
+        }
+
+        public func index(before position: Index) -> Index {
+            Index(_unchecked: Ordinal(UInt(Int(bitPattern: position.underlying) - 1)))
+        }
+
+        public subscript(position: Index) -> Acoustics.Cavity.Coupling.Mode { elements[Int(bitPattern: position.underlying)] }
+    }
+
+    extension Acoustics.Cavity.Coupling {
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: [Index(_unchecked: Ordinal(UInt($0)))]")
+        public subscript(position: Int) -> Acoustics.Cavity.Coupling.Mode { elements[position] }
     }
 
     extension Acoustics.Cavity.Coupling {
@@ -69,8 +109,9 @@
         /// walls' modes' motions there, weighted by their shares. A vertex no wall covers does not move.
         ///
         /// Struck there along `direction`, each mode is a resonator of mass `mass / r²`.
-        public func reach(at vertex: Int, along direction: Vector<3, Double>) -> [Double] {
-            elements.map { mode in
+        public func reach(at vertex: Index::Index<Point<3, Double>>, along direction: Vector<3, Double>) -> [Double] {
+            let vertex = Int(bitPattern: vertex.underlying)
+            return elements.map { mode in
                 var sum = 0.0
                 for (wall, shares) in zip(walls, mode.walls) {
                     for (share, wallMode) in zip(shares, wall.modes) where vertex < wallMode.displacement.count {
@@ -79,6 +120,12 @@
                 }
                 return sum
             }
+        }
+
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: reach(at: Index(_unchecked: Ordinal(UInt($0))), along: $1)")
+        public func reach(at vertex: Int, along direction: Vector<3, Double>) -> [Double] {
+            reach(at: Index::Index(_unchecked: Ordinal(UInt(vertex))), along: direction)
         }
     }
 #endif

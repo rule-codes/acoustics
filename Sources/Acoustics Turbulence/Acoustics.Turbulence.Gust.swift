@@ -48,12 +48,14 @@
         /// u(t) = U + Σ √(2 S(fₖ) Δfₖ) cos(2π fₖ t + φₖ), with `components` bands spaced evenly in log frequency from one
         /// over the whole duration to `highest`, and each phase φₖ drawn from the seed.
         public func speeds(
-            count: Int,
+            count: Cardinal,
             interval: Time.Duration.Value<Double>,
             highest: Frequency.Value<Double> = Frequency.hertz(50),
-            components: Int = 256,
+            components: Cardinal = 256,
             seed: UInt64 = 0
         ) -> [Velocity.Value<Double>] {
+            let count = Int(clamping: count)
+            let components = Int(clamping: components)
             let bands = self.bands(
                 duration: interval.underlying * Double(Swift.max(count, 1)),
                 highest: highest.underlying,
@@ -85,6 +87,29 @@
                 bands.phases.append(2 * Double.pi * draws.unit(as: Double.self))
             }
             return bands
+        }
+    }
+    extension Acoustics.Turbulence.Gust {
+        @_disfavoredOverload
+        @available(
+            *,
+            deprecated,
+            message: "rewrite: speeds(count: Cardinal(UInt($0)), interval: $1, highest: $2, components: Cardinal(UInt($3)), seed: $4)"
+        )
+        public func speeds(
+            count: Int,
+            interval: Time.Duration.Value<Double>,
+            highest: Frequency.Value<Double> = Frequency.hertz(50),
+            components: Int = 256,
+            seed: UInt64 = 0
+        ) -> [Velocity.Value<Double>] {
+            speeds(
+                count: Cardinal(UInt(count)),
+                interval: interval,
+                highest: highest,
+                components: Cardinal(UInt(components)),
+                seed: seed
+            )
         }
     }
 #endif

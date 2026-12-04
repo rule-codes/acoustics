@@ -115,7 +115,7 @@
                 try Acoustics.Cavity.Modes(Acoustics.Cavity(vertices: vertices, cells: [folded]), count: 1)
             }
             #expect(throws: Acoustics.Cavity.Error.count) {
-                try Acoustics.Cavity.Modes(Self.box, count: Self.box.vertices.count + 1)
+                try Acoustics.Cavity.Modes(Self.box, count: Cardinal(UInt(Self.box.vertices.count + 1)))
             }
         }
     }

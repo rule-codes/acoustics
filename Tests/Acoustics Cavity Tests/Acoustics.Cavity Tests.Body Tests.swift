@@ -380,7 +380,7 @@
             // The input admittance at the treble end of the bridge, whose lowest peak Firth (1977) measured at 132 Hz
             // and named the air's (Rossing 2010, §3.10.1, p. 41). The lute is not Firth's, so within 15%.
             let bridge = `Acoustics.Cavity Tests`.Body.nearest(Point(x: Lute.along(11.5), y: -0.05), in: lute.mesh)
-            let reach = body.reach(at: bridge, along: Vector(x: 0, y: 0, z: 1))
+            let reach = body.reach(at: Index(_unchecked: Ordinal(UInt(bridge))), along: Vector(x: 0, y: 0, z: 1))
             let frequencies = stride(from: 60.0, through: 700, by: 0.5).map { $0 }
             let magnitude = frequencies.map { `Acoustics.Cavity Tests`.Body.admittance(body, reach: reach, at: $0) }
             let peak = (1..<(frequencies.count - 1)).first {

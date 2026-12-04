@@ -98,10 +98,11 @@
         ///   mean over its interval, the change of the moment across it over the interval's length, so the tick is
         ///   heard whatever the fragment's size, even where its modes are above hearing.
         public func pressures(
-            count: Int,
+            count: Cardinal,
             interval: Time.Duration.Value<Double>,
             distance: Space::Space.Length<Space.Physical, Double>
         ) -> [Pressure.Value<Double>] {
+            let count = Int(clamping: count)
             let dt = interval.underlying
             let r = distance.underlying
             let eta = material.loss.underlying
@@ -174,6 +175,17 @@
                 out[start + j] += zr
                 (zr, zi) = (zr * tr - zi * ti, zr * ti + zi * tr)
             }
+        }
+    }
+    extension Acoustics.Fracture.Shatter {
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: pressures(count: Cardinal(UInt($0)), interval: $1, distance: $2)")
+        public func pressures(
+            count: Int,
+            interval: Time.Duration.Value<Double>,
+            distance: Space::Space.Length<Space.Physical, Double>
+        ) -> [Pressure.Value<Double>] {
+            pressures(count: Cardinal(UInt(count)), interval: interval, distance: distance)
         }
     }
 #endif

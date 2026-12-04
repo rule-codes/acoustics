@@ -106,7 +106,7 @@
                 openings: [Self.hole],
                 count: 2
             )
-            let reach = body.reach(at: Self.box.vertices.firstIndex { $0.z == 0.2 }!, along: Vector(x: 0, y: 0, z: 1))
+            let reach = body.reach(at: Index(_unchecked: Ordinal(UInt(Self.box.vertices.firstIndex { $0.z == 0.2 }!))), along: Vector(x: 0, y: 0, z: 1))
             func compliance(_ f: Double) -> Double {
                 var sum = 0.0
                 for (mode, r) in zip(body, reach) {
@@ -134,7 +134,7 @@
             let wall = Self.piston(frequency: 150, mass: 0.05)
             var previous = Double.infinity
             for count in [1, 4, 8, 16] {
-                let air = try Acoustics.Cavity.Modes(Self.box, count: count)
+                let air = try Acoustics.Cavity.Modes(Self.box, count: Cardinal(UInt(count)))
                 let body = try Acoustics.Cavity.Coupling(air, walls: [wall], count: 1)
                 let f = body[0].frequency.underlying
                 #expect(f <= previous * (1 + 1e-12))
