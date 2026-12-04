@@ -13,8 +13,8 @@
         static func box(_ x: Double, _ y: Double, _ z: Double, count: Int) -> [Double] {
             var result: [Double] = []
             (0...6).forEach { l in
-                for m in 0...6 {
-                    for n in 0...6 {
+                (0...6).forEach { m in
+                    (0...6).forEach { n in
                         let a = Double(l) / x
                         let b = Double(m) / y
                         let d = Double(n) / z

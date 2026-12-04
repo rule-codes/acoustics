@@ -126,7 +126,7 @@
                 let level = modes[j].shape.first ?? 1
                 let g = (0..<structural).map { k in k < walled ? coupling[k][j] : swept[k] * level }
                 (0..<structural).forEach { k in
-                    for l in 0..<structural { uniform[k][l] += b * g[k] * g[l] }
+                    (0..<structural).forEach { l in uniform[k][l] += b * g[k] * g[l] }
                 }
             }
             var d = [[Double]](repeating: [Double](repeating: 0, count: dynamic.count), count: walled)
@@ -136,7 +136,7 @@
                 (0..<walled).forEach { k in d[k][column] = coupling[k][j] * scale }
             }
             (0..<structural).forEach { k in
-                for l in k..<structural {
+                (k..<structural).forEach { l in
                     let own = k == l && k < walled ? wallStiffness[k] : 0
                     let value = own + uniform[k][l]
                     if value != 0 { stiffness.append(entry(k, l, value)) }

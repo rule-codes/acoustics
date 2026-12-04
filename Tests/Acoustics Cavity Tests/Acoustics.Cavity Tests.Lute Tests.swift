@@ -205,7 +205,7 @@
             let reach = model.body.reach(at: Index(_unchecked: Ordinal(UInt(model.bridge))), along: up)
             let frequencies = stride(from: 60.0, through: 800, by: 0.5).map { $0 }
             let magnitude = frequencies.map { Body.admittance(model.body, reach: reach, at: $0) }
-            return (1..<(frequencies.count - 1)).filter {
+            return frequencies.indices.dropFirst().dropLast().filter {
                 magnitude[$0] > magnitude[$0 - 1] && magnitude[$0] > magnitude[$0 + 1]
             }.map { frequencies[$0] }
         }

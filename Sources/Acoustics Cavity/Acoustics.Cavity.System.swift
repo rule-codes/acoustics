@@ -63,8 +63,8 @@
                 for (point, (shape, jacobian)) in zip(rule.weights, zip(rule.shapes, jacobians)) {
                     let volume = point * jacobian.determinant
                     let gradient = jacobian.gradients(shape)
-                    for a in 0..<n {
-                        for b in a..<n {
+                    (0..<n).forEach { a in
+                        (a..<n).forEach { b in
                             let dot =
                                 gradient.x[a] * gradient.x[b] + gradient.y[a] * gradient.y[b]
                                 + gradient.z[a] * gradient.z[b]
@@ -73,8 +73,8 @@
                         }
                     }
                 }
-                for a in 0..<n {
-                    for b in 0..<a {
+                (0..<n).forEach { a in
+                    (0..<a).forEach { b in
                         k[n * a + b] = k[n * b + a]
                         m[n * a + b] = m[n * b + a]
                     }

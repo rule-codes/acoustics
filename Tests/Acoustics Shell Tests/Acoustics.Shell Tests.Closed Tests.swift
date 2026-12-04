@@ -17,21 +17,22 @@
             for _ in 0..<100 {
                 var off = 0.0
                 (0..<3).forEach { p in
-                    for q in (p + 1)..<3 { off += a[p][q] * a[p][q] }
+                    ((p + 1)..<3).forEach { q in off += a[p][q] * a[p][q] }
                 }
                 if off < 1e-30 * (a[0][0] * a[0][0] + a[1][1] * a[1][1] + a[2][2] * a[2][2]) { break }
                 (0..<3).forEach { p in
-                    for q in (p + 1)..<3 where a[p][q] != 0 {
+                    ((p + 1)..<3).forEach { q in
+                        guard a[p][q] != 0 else { return }
                         let theta = (a[q][q] - a[p][p]) / (2 * a[p][q])
                         let t = (theta >= 0 ? 1.0 : -1.0) / (abs(theta) + (theta * theta + 1).squareRoot())
                         let c = 1 / (t * t + 1).squareRoot()
                         let s = t * c
-                        for k in 0..<3 {
+                        (0..<3).forEach { k in
                             let (akp, akq) = (a[k][p], a[k][q])
                             a[k][p] = c * akp - s * akq
                             a[k][q] = s * akp + c * akq
                         }
-                        for k in 0..<3 {
+                        (0..<3).forEach { k in
                             let (apk, aqk) = (a[p][k], a[q][k])
                             a[p][k] = c * apk - s * aqk
                             a[q][k] = s * apk + c * aqk
@@ -73,7 +74,7 @@
             let tw = [0, lambda / a, lambda * nn / a]
             var k = [[Double]](repeating: [0, 0, 0], count: 3)
             (0..<3).forEach { i in
-                for j in 0..<3 {
+                (0..<3).forEach { j in
                     let normal = ex[i] * ex[j] + et[i] * et[j] + nu * (ex[i] * et[j] + et[i] * ex[j])
                     let stretch = normal + (1 - nu) / 2 * g[i] * g[j]
                     let curving = kx[i] * kx[j] + kt[i] * kt[j] + nu * (kx[i] * kt[j] + kt[i] * kx[j])
@@ -165,14 +166,14 @@
                     z: Double(cube[2]) / Double(cells) - 1
                 )
                 vertices.append(Point(coordinates: v.scaled(by: radius / v.length)))
-                numbers[cube] = vertices.count - 1
-                return vertices.count - 1
+                numbers[cube] = vertices.endIndex - 1
+                return vertices.endIndex - 1
             }
             let top = 2 * cells
             try (0..<3).forEach { axis in
                 for level in [0, top] {
-                    for i in 0..<top {
-                        for j in 0..<top {
+                    try (0..<top).forEach { i in
+                        try (0..<top).forEach { j in
                             func at(_ p: Int, _ q: Int) -> Int {
                                 var cube = [0, 0, 0]
                                 cube[axis] = level

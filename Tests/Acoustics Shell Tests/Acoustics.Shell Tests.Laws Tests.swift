@@ -83,7 +83,7 @@
                     vertices: mesh.vertices.map { Point(coordinates: place(curved($0))) },
                     faces: mesh.faces
                 )
-                let corners = [0, 8, mesh.vertices.count - 9, mesh.vertices.count - 1]
+                let corners = [0, 8, mesh.vertices.endIndex - 9, mesh.vertices.endIndex - 1]
                 return Acoustics.Shell(
                     mesh: moved,
                     thickness: T.metres(0.003),

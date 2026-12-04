@@ -347,7 +347,7 @@
             let shortest = Int(1 / (near * 1.5 * interval))
             let longest = Int(1 / (near / 1.5 * interval)) + 1
             guard trace.count > 2 * longest else { return 0 }
-            let span = trace.count - longest - 1
+            let span = trace.endIndex - longest - 1
             func match(_ lag: Int) -> Double {
                 var both = 0.0
                 var first = 0.0
@@ -361,7 +361,10 @@
             }
             let matches = (shortest - 1...longest + 1).map(match)
             var best = 1
-            for index in 1..<(matches.count - 1) where matches[index] > matches[best] { best = index }
+            (matches.indices.dropFirst().dropLast()).forEach { index in
+                guard matches[index] > matches[best] else { return }
+                best = index
+            }
             let bend = matches[best - 1] - 2 * matches[best] + matches[best + 1]
             let shift = bend < 0 ? (matches[best - 1] - matches[best + 1]) / (2 * bend) : 0
             return 1 / ((Double(shortest - 1 + best) + shift) * interval)

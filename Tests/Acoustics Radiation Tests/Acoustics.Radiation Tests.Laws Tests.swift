@@ -29,7 +29,7 @@
             var power = 0.0
             (0..<polar).forEach { i in
                 let theta = Double.pi * (Double(i) + 0.5) / Double(polar)
-                for j in 0..<around {
+                (0..<around).forEach { j in
                     let phi = 2 * Double.pi * (Double(j) + 0.5) / Double(around)
                     let direction = Vector<3, Double>(
                         x: Double.sin(theta) * Double.cos(phi),

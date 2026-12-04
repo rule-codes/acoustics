@@ -383,7 +383,7 @@
             let reach = body.reach(at: Index(_unchecked: Ordinal(UInt(bridge))), along: Vector(x: 0, y: 0, z: 1))
             let frequencies = stride(from: 60.0, through: 700, by: 0.5).map { $0 }
             let magnitude = frequencies.map { `Acoustics.Cavity Tests`.Body.admittance(body, reach: reach, at: $0) }
-            let peak = (1..<(frequencies.count - 1)).first {
+            let peak = frequencies.indices.dropFirst().dropLast().first {
                 magnitude[$0] > magnitude[$0 - 1] && magnitude[$0] > magnitude[$0 + 1]
             }!
             #expect(abs(frequencies[peak] / 132 - 1) < 0.15, "\(frequencies[peak])")

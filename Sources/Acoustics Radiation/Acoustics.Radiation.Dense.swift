@@ -37,14 +37,14 @@
             var normal = [Complex.Number<Double>](repeating: .zero, count: n * n)
             var right = [Complex.Number<Double>](repeating: .zero, count: n)
             (0..<rows).forEach { row in
-                for i in 0..<n {
+                (0..<n).forEach { i in
                     let conjugate = entries[row * n + i].conjugate
                     right[i] += conjugate * b[row]
-                    for j in i..<n { normal[i * n + j] += conjugate * entries[row * n + j] }
+                    (i..<n).forEach { j in normal[i * n + j] += conjugate * entries[row * n + j] }
                 }
             }
             (0..<n).forEach { i in
-                for j in 0..<i { normal[i * n + j] = normal[j * n + i].conjugate }
+                (0..<i).forEach { j in normal[i * n + j] = normal[j * n + i].conjugate }
             }
             return Self.eliminate(normal, right, order: n)
         }

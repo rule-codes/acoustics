@@ -161,7 +161,7 @@
                 cy[index] = moments.y / moments.area
                 let overlap = element.overlap
                 (0..<4).forEach { i in
-                    for l in 0..<4 { square += overlap[4 * i + l] * shape[corners[i]] * shape[corners[l]] }
+                    (0..<4).forEach { l in square += overlap[4 * i + l] * shape[corners[i]] * shape[corners[l]] }
                 }
             }
             let area = strength.reduce(0, +)

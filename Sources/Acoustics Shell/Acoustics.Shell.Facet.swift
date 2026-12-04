@@ -109,7 +109,7 @@
             (0..<12).forEach { a in
                 let (ra, sa) = place[a % 3]
                 let row = 6 * (a / 3) + ra
-                for b in 0..<12 {
+                (0..<12).forEach { b in
                     let (rb, sb) = place[b % 3]
                     let column = 6 * (b / 3) + rb
                     k[24 * row + column] += sa * sb * bending[12 * a + b]
@@ -142,7 +142,8 @@
                     drill[6 * i] = 0.5 * g.y[i]
                     drill[6 * i + 1] = -0.5 * g.x[i]
                 }
-                for a in 0..<24 where ex[a] != 0 || ey[a] != 0 || gxy[a] != 0 || drill[a] != 0 {
+                (0..<24).forEach { a in
+                    guard ex[a] != 0 || ey[a] != 0 || gxy[a] != 0 || drill[a] != 0 else { return }
                     let nx = q11 * ex[a] + q12 * ey[a]
                     let ny = q12 * ex[a] + q22 * ey[a]
                     let nxy = q66 * gxy[a]
@@ -152,7 +153,7 @@
                     }
                 }
                 (0..<4).forEach { i in
-                    for j in 0..<4 {
+                    (0..<4).forEach { j in
                         let nn = dA * g.values[i] * g.values[j]
                         m[24 * (6 * i) + 6 * j] += rho * h * nn
                         m[24 * (6 * i + 1) + 6 * j + 1] += rho * h * nn
@@ -230,8 +231,12 @@
             var k = [Double](repeating: 0, count: 576)
             var m = [Double](repeating: 0, count: 576)
             func add(_ matrix: inout [Double], _ row: [Double], _ scale: Double) {
-                for a in 0..<24 where row[a] != 0 {
-                    for c in 0..<24 where row[c] != 0 { matrix[24 * a + c] += scale * row[a] * row[c] }
+                (0..<24).forEach { a in
+                    guard row[a] != 0 else { return }
+                    (0..<24).forEach { c in
+                        guard row[c] != 0 else { return }
+                        matrix[24 * a + c] += scale * row[a] * row[c]
+                    }
                 }
             }
             func rows(at s: Double) -> Strains {
@@ -299,20 +304,20 @@
             }
             var at = [Double](repeating: 0, count: 576)
             (0..<24).forEach { row in
-                for block in 0..<8 {
-                    for j in 0..<3 {
+                (0..<8).forEach { block in
+                    (0..<3).forEach { j in
                         var sum = 0.0
-                        for i in 0..<3 { sum += matrix[24 * row + 3 * block + i] * r[3 * i + j] }
+                        (0..<3).forEach { i in sum += matrix[24 * row + 3 * block + i] * r[3 * i + j] }
                         at[24 * row + 3 * block + j] = sum
                     }
                 }
             }
             var result = [Double](repeating: 0, count: 576)
             (0..<8).forEach { block in
-                for j in 0..<3 {
-                    for column in 0..<24 {
+                (0..<3).forEach { j in
+                    (0..<24).forEach { column in
                         var sum = 0.0
-                        for i in 0..<3 { sum += r[3 * i + j] * at[24 * (3 * block + i) + column] }
+                        (0..<3).forEach { i in sum += r[3 * i + j] * at[24 * (3 * block + i) + column] }
                         result[24 * (3 * block + j) + column] = sum
                     }
                 }

@@ -99,7 +99,7 @@
             // Crows' most distinct band, 1737 ± 60 Hz in White Leghorns' last syllable and 1974–2426 Hz in red
             // junglefowl (Wright et al. 2025, Phil. Trans. R. Soc. B 380, 20240199, Table 2): between 1.5 and 2.5 kHz.
             let crow = Self.render(.rooster)
-            let resonance = Acoustics.Voice.rooster.tract.formants(count: Cardinal(1))[0].underlying
+            let resonance = Acoustics.Voice.rooster.tract.formants(count: .one)[0].underlying
             let last = Self.stretch(crow, 0.66, 1.47)
             let f0 = Base.fundamental(last, rate: Self.rate, low: 150, high: 1500)
             #expect(f0 > 300 && f0 < resonance, "\(f0) Hz, resonance \(resonance) Hz")

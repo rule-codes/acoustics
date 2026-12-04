@@ -42,8 +42,8 @@
                     var xx = 0.0
                     var yy = 0.0
                     var xy = 0.0
-                    for row in 0...n {
-                        for column in 0...n {
+                    (0...n).forEach { row in
+                        (0...n).forEach { column in
                             let w = weight(row) * weight(column) / Double(n * n)
                             let phi = mode.shape[row * (n + 1) + column] * scale
                             let x = Double(column) / Double(n) - 0.5

@@ -81,7 +81,7 @@
             )
             var expected: [Double] = []
             try (1...8).forEach { m in
-                for n in 1...6 { expected.append(try Self.navier(plate, a: a, b: b, m: m, n: n)) }
+                try (1...6).forEach { n in expected.append(try Self.navier(plate, a: a, b: b, m: m, n: n)) }
             }
             expected.sort()
             let found = `Acoustics.Plate Tests`.frequencies(try Acoustics.Plate.Modes(plate, count: 10))

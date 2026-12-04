@@ -128,12 +128,12 @@
                     let mxy = d.d66 * kxy[a]
                     let qx = s.xz * gxz[a]
                     let qy = s.yz * gyz[a]
-                    for b in 0..<12 {
+                    (0..<12).forEach { b in
                         k[12 * a + b] += det * (mxx * kxx[b] + myy * kyy[b] + mxy * kxy[b] + qx * gxz[b] + qy * gyz[b])
                     }
                 }
                 (0..<4).forEach { i in
-                    for l in 0..<4 {
+                    (0..<4).forEach { l in
                         let nn = det * sh.values[i] * sh.values[l]
                         m[12 * (3 * i) + 3 * l] += translational * nn
                         m[12 * (3 * i + 1) + 3 * l + 1] += rotary * nn
@@ -170,7 +170,7 @@
                 let (sh, j) = map(point)
                 let det = weight * j.determinant
                 (0..<4).forEach { i in
-                    for l in 0..<4 { result[4 * i + l] += det * sh.values[i] * sh.values[l] }
+                    (0..<4).forEach { l in result[4 * i + l] += det * sh.values[i] * sh.values[l] }
                 }
             }
             return result
