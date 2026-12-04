@@ -17,11 +17,13 @@
                 self.columns = columns
                 self.entries = [Complex.Number<Double>](repeating: .zero, count: rows * columns)
             }
+        }
+    }
 
-            subscript(row: Int, column: Int) -> Complex.Number<Double> {
-                get { entries[row * columns + column] }
-                set { entries[row * columns + column] = newValue }
-            }
+    extension Acoustics.Radiation.Dense {
+        subscript(row: Int, column: Int) -> Complex.Number<Double> {
+            get { entries[row * columns + column] }
+            set { entries[row * columns + column] = newValue }
         }
     }
 

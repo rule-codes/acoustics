@@ -42,44 +42,46 @@
                 self.memory = memory
                 self.interval = interval
             }
+        }
+    }
 
-            /// The pull of all the memory's parts together when the string moves too fast for any of them to follow.
-            @usableFromInline
-            var strength: Double { memory.reduce(0) { $0 + $1.strength } }
+    extension Acoustics.String.Damping {
+        /// The pull of all the memory's parts together when the string moves too fast for any of them to follow.
+        @usableFromInline
+        var strength: Double { memory.reduce(0) { $0 + $1.strength } }
 
-            /// The decay of a partial of wavenumber `beta` and angular frequency `angular` on a grid of this spacing, in
-            /// 1/s: the grid's second difference sees β² as (2/h · sin(βh/2))².
-            @usableFromInline
-            func decay(_ beta: Double, angular: Double, spacing: Double) -> Double {
-                let square = Self.felt(beta, spacing)
-                var total = steady.underlying + rising.underlying * square + steep * square * square
-                for part in memory { total += part.strength * square * Self.lagging(angular, part.time, interval) }
-                return total
-            }
+        /// The decay of a partial of wavenumber `beta` and angular frequency `angular` on a grid of this spacing, in
+        /// 1/s: the grid's second difference sees β² as (2/h · sin(βh/2))².
+        @usableFromInline
+        func decay(_ beta: Double, angular: Double, spacing: Double) -> Double {
+            let square = Self.felt(beta, spacing)
+            var total = steady.underlying + rising.underlying * square + steep * square * square
+            for part in memory { total += part.strength * square * Self.lagging(angular, part.time, interval) }
+            return total
+        }
 
-            /// How much of a part's pull lags the string, as a decay per pull and squared wavenumber: τ / (2 (1 + ω² τ²))
-            /// when followed continuously.
-            ///
-            /// WHY: the shortest lags are a sample or two, where stepping changes the lag. Stepped every k, followed by
-            /// α = 1 − e^(−k/τ) a step and pulling on the step before, a partial at θ = ω k decays by
-            /// k α (1 − α) / (2 ((cos θ − 1 + α)² + sin² θ)) per pull and squared wavenumber.
-            @usableFromInline
-            static func lagging(_ angular: Double, _ time: Double, _ interval: Double) -> Double {
-                guard interval > 0 else { return time / (2 * (1 + angular * angular * time * time)) }
-                let follow = 1 - Double.math.exp(-interval / time)
-                let turn = angular * interval
-                let real = Double.math.cos(turn) - 1 + follow
-                let imaginary = Double.math.sin(turn)
-                return interval * follow * (1 - follow) / (2 * (real * real + imaginary * imaginary))
-            }
+        /// How much of a part's pull lags the string, as a decay per pull and squared wavenumber: τ / (2 (1 + ω² τ²))
+        /// when followed continuously.
+        ///
+        /// WHY: the shortest lags are a sample or two, where stepping changes the lag. Stepped every k, followed by
+        /// α = 1 − e^(−k/τ) a step and pulling on the step before, a partial at θ = ω k decays by
+        /// k α (1 − α) / (2 ((cos θ − 1 + α)² + sin² θ)) per pull and squared wavenumber.
+        @usableFromInline
+        static func lagging(_ angular: Double, _ time: Double, _ interval: Double) -> Double {
+            guard interval > 0 else { return time / (2 * (1 + angular * angular * time * time)) }
+            let follow = 1 - Double.math.exp(-interval / time)
+            let turn = angular * interval
+            let real = Double.math.cos(turn) - 1 + follow
+            let imaginary = Double.math.sin(turn)
+            return interval * follow * (1 - follow) / (2 * (real * real + imaginary * imaginary))
+        }
 
-            /// The square of the wavenumber the grid's second difference sees.
-            @usableFromInline
-            static func felt(_ beta: Double, _ spacing: Double) -> Double {
-                guard spacing > 0 else { return beta * beta }
-                let half = Double.math.sin(beta * spacing / 2) * 2 / spacing
-                return half * half
-            }
+        /// The square of the wavenumber the grid's second difference sees.
+        @usableFromInline
+        static func felt(_ beta: Double, _ spacing: Double) -> Double {
+            guard spacing > 0 else { return beta * beta }
+            let half = Double.math.sin(beta * spacing / 2) * 2 / spacing
+            return half * half
         }
     }
 

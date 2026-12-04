@@ -18,9 +18,11 @@
             let swept: [Double]
             let density: Double
             let speed: Double
-
-            var order: Int { stiffness.order }
         }
+    }
+
+    extension Acoustics.Cavity.Coupling.System {
+        var order: Int { stiffness.order }
     }
 
     extension Acoustics.Cavity.Coupling.System {

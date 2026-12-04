@@ -29,25 +29,27 @@
                 self.centroid = (corners[0] + corners[1] + corners[2]).scaled(by: 1.0 / 3)
                 self.size = Swift.max(ab.length, ac.length, (corners[2] - corners[1]).length)
             }
+        }
+    }
 
-            /// Its mirror image in the plane z = 0.
-            var image: Self {
-                Self(
-                    corners: corners.map { Vector(x: $0.x, y: $0.y, z: -$0.z) },
-                    normal: Vector(x: normal.x, y: normal.y, z: -normal.z),
-                    velocity: velocity
-                )
-            }
+    extension Acoustics.Radiation.Kernel.Source {
+        /// Its mirror image in the plane z = 0.
+        var image: Self {
+            Self(
+                corners: corners.map { Vector(x: $0.x, y: $0.y, z: -$0.z) },
+                normal: Vector(x: normal.x, y: normal.y, z: -normal.z),
+                velocity: velocity
+            )
+        }
 
-            /// The point at (ξ, η) on the reference triangle.
-            func point(_ xi: Double, _ eta: Double) -> Vector<3, Double> {
-                corners[0] + ab.scaled(by: xi) + ac.scaled(by: eta)
-            }
+        /// The point at (ξ, η) on the reference triangle.
+        func point(_ xi: Double, _ eta: Double) -> Vector<3, Double> {
+            corners[0] + ab.scaled(by: xi) + ac.scaled(by: eta)
+        }
 
-            /// The velocity at (ξ, η), linear between the corners.
-            func velocity(_ xi: Double, _ eta: Double) -> Double {
-                (1 - xi - eta) * velocity[0] + xi * velocity[1] + eta * velocity[2]
-            }
+        /// The velocity at (ξ, η), linear between the corners.
+        func velocity(_ xi: Double, _ eta: Double) -> Double {
+            (1 - xi - eta) * velocity[0] + xi * velocity[1] + eta * velocity[2]
         }
     }
 #endif

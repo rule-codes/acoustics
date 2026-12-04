@@ -11,9 +11,11 @@
             let mass: Sparse.Symmetric<Double>
             /// For each vertex, the unknowns of its motion along x, y and z, or nil where held.
             let motion: [[Int?]]
-
-            var order: Int { stiffness.order }
         }
+    }
+
+    extension Acoustics.Shell.System {
+        var order: Int { stiffness.order }
     }
 
     extension Acoustics.Shell.System {

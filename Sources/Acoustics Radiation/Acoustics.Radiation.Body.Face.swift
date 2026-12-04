@@ -32,28 +32,30 @@
                 )
                 self.planar = corners.allSatisfy { $0.z == 0 }
             }
+        }
+    }
 
-            /// How far from `origin` along the unit `direction` the ray meets this face, if it does (Möller and
-            /// Trumbore, 1997).
-            func hit(from origin: Vector<3, Double>, along direction: Vector<3, Double>) -> Double? {
-                let ab = corners[1] - corners[0]
-                let ac = corners[2] - corners[0]
-                let p = direction.cross(ac)
-                let determinant = ab.dot(p)
-                guard Swift.abs(determinant) > 1e-14 * ab.length * ac.length else { return nil }
-                let offset = origin - corners[0]
-                let u = offset.dot(p) / determinant
-                guard u >= 0, u <= 1 else { return nil }
-                let q = offset.cross(ab)
-                let v = direction.dot(q) / determinant
-                guard v >= 0, u + v <= 1 else { return nil }
-                let distance = ac.dot(q) / determinant
-                return distance > 0 ? distance : nil
-            }
+    extension Acoustics.Radiation.Body.Face {
+        /// How far from `origin` along the unit `direction` the ray meets this face, if it does (Möller and
+        /// Trumbore, 1997).
+        func hit(from origin: Vector<3, Double>, along direction: Vector<3, Double>) -> Double? {
+            let ab = corners[1] - corners[0]
+            let ac = corners[2] - corners[0]
+            let p = direction.cross(ac)
+            let determinant = ab.dot(p)
+            guard Swift.abs(determinant) > 1e-14 * ab.length * ac.length else { return nil }
+            let offset = origin - corners[0]
+            let u = offset.dot(p) / determinant
+            guard u >= 0, u <= 1 else { return nil }
+            let q = offset.cross(ab)
+            let v = direction.dot(q) / determinant
+            guard v >= 0, u + v <= 1 else { return nil }
+            let distance = ac.dot(q) / determinant
+            return distance > 0 ? distance : nil
+        }
 
-            var reversed: Self {
-                Self(vertices: [vertices[0], vertices[2], vertices[1]], corners: [corners[0], corners[2], corners[1]])
-            }
+        var reversed: Self {
+            Self(vertices: [vertices[0], vertices[2], vertices[1]], corners: [corners[0], corners[2], corners[1]])
         }
     }
     extension Acoustics.Radiation.Body.Face: Sendable {}

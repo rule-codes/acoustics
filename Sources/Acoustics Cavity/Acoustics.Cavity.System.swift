@@ -11,9 +11,11 @@
             let mass: Sparse.Symmetric<Double>
             /// For each vertex, the unknown its pressure is, or nil where it is open.
             let pressure: [Int?]
-
-            var order: Int { stiffness.order }
         }
+    }
+
+    extension Acoustics.Cavity.System {
+        var order: Int { stiffness.order }
     }
 
     extension Acoustics.Cavity.System {

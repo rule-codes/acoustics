@@ -15,9 +15,11 @@
             /// Each face's corners, counterclockwise, as vertex indices, and the element over them.
             let faces: [[Int]]
             let elements: [Element]
-
-            var order: Int { stiffness.order }
         }
+    }
+
+    extension Acoustics.Plate.System {
+        var order: Int { stiffness.order }
     }
 
     extension Acoustics.Plate.System {
