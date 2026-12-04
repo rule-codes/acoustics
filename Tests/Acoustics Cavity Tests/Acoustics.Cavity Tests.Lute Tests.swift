@@ -129,7 +129,7 @@
                 var thicknesses: [Int: Space::Space.Measure<1, Space.Physical>.Value<Double>] = [:]
                 var materials: [Int: Acoustics.Plate.Material] = [:]
                 let topCount = top ? (ribs ? faces.count - bowl.count : faces.count) : 0
-                for index in 0..<topCount {
+                (0..<topCount).forEach { index in
                     thicknesses[index] = Space.Physical.metres(options.top)
                     materials[index] = spruce
                 }

@@ -16,61 +16,6 @@
     }
 
     extension Acoustics.Radiation.Kernel {
-        /// What a face adds to the equation of one point: ∫ G v dS and ∫ ∂G/∂n_y dS over it, with v the normal
-        /// velocity, linear over the face.
-        struct Integrals {
-            var single: Complex.Number<Double> = .zero
-            var double: Complex.Number<Double> = .zero
-
-            static func + (lhs: Self, rhs: Self) -> Self {
-                Self(single: lhs.single + rhs.single, double: lhs.double + rhs.double)
-            }
-        }
-
-        /// A face as the integrals see it: its corners, its normal, and the velocity at each corner.
-        struct Source {
-            let corners: [Vector<3, Double>]
-            let normal: Vector<3, Double>
-            let velocity: [Double]
-            /// The edges from the first corner to the second and to the third.
-            let ab: Vector<3, Double>
-            let ac: Vector<3, Double>
-            /// Twice the area: the map's determinant from the reference triangle.
-            let determinant: Double
-            let centroid: Vector<3, Double>
-            /// The longest edge.
-            let size: Double
-
-            init(corners: [Vector<3, Double>], normal: Vector<3, Double>, velocity: [Double]) {
-                self.corners = corners
-                self.normal = normal
-                self.velocity = velocity
-                self.ab = corners[1] - corners[0]
-                self.ac = corners[2] - corners[0]
-                self.determinant = ab.cross(ac).length
-                self.centroid = (corners[0] + corners[1] + corners[2]).scaled(by: 1.0 / 3)
-                self.size = Swift.max(ab.length, ac.length, (corners[2] - corners[1]).length)
-            }
-
-            /// Its mirror image in the plane z = 0.
-            var image: Self {
-                Self(
-                    corners: corners.map { Vector(x: $0.x, y: $0.y, z: -$0.z) },
-                    normal: Vector(x: normal.x, y: normal.y, z: -normal.z),
-                    velocity: velocity
-                )
-            }
-
-            /// The point at (ξ, η) on the reference triangle.
-            func point(_ xi: Double, _ eta: Double) -> Vector<3, Double> {
-                corners[0] + ab.scaled(by: xi) + ac.scaled(by: eta)
-            }
-
-            /// The velocity at (ξ, η), linear between the corners.
-            func velocity(_ xi: Double, _ eta: Double) -> Double {
-                (1 - xi - eta) * velocity[0] + xi * velocity[1] + eta * velocity[2]
-            }
-        }
 
         /// The rule on each face, or on each piece of one, away from the point that sees it.
         static let rule = Galerkin.Reference.Triangle.quadrature(degree: 4, Double.self)
@@ -103,7 +48,6 @@
             }
             func piece(_ p: [Point<2, Double>], share: Double, depth: Int) {
                 let centroid = source.point((p[0].x + p[1].x + p[2].x) / 3, (p[0].y + p[1].y + p[2].y) / 3)
-                // Each cut halves the edges.
                 let size = source.size / Double(1 << depth)
                 guard depth < 8 && (x - centroid).length < 2 * size else { return rule(p, share: share) }
                 func middle(_ i: Int, _ j: Int) -> Point<2, Double> {
@@ -166,7 +110,6 @@
                 let w = weight * source.determinant
                 let v = source.velocity(reference.x, reference.y)
                 let e = phase(distance)
-                // G v − v̄ / 4πR = (e^{ikR} − 1) v̄ / 4πR + e^{ikR} (v − v̄) / 4πR, bounded.
                 single += (e - Complex.Number<Double>.one) * Complex.Real(w * mean / (fourPi * distance))
                 single += e * Complex.Real(w * (v - mean) / (fourPi * distance))
             }
@@ -178,7 +121,7 @@
         /// h (asinh(s₂/h) − asinh(s₁/h)).
         static func inverse(over corners: [Vector<3, Double>], from x: Vector<3, Double>) -> Double {
             var sum = 0.0
-            for edge in 0..<corners.count {
+            (0..<corners.count).forEach { edge in
                 let a = corners[edge]
                 let b = corners[(edge + 1) % corners.count]
                 let tangent = (b - a).scaled(by: 1 / (b - a).length)

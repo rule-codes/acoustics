@@ -106,9 +106,8 @@
             var k = [Double](repeating: 0, count: 576)
             var m = [Double](repeating: 0, count: 576)
             let (bending, inertia) = plate.matrices(thickness: Space.Physical.metres(h), material: material)
-            // The plate's (w, βx, βy) are (w, θ₂, −θ₁).
             let place = [(2, 1.0), (4, 1.0), (3, -1.0)]
-            for a in 0..<12 {
+            (0..<12).forEach { a in
                 let (ra, sa) = place[a % 3]
                 let row = 6 * (a / 3) + ra
                 for b in 0..<12 {
@@ -135,7 +134,7 @@
                 var ey = ex
                 var gxy = ex
                 var drill = ex
-                for i in 0..<4 {
+                (0..<4).forEach { i in
                     ex[6 * i] = g.x[i]
                     ey[6 * i + 1] = g.y[i]
                     gxy[6 * i] = g.y[i]
@@ -149,11 +148,11 @@
                     let ny = q12 * ex[a] + q22 * ey[a]
                     let nxy = q66 * gxy[a]
                     let p = penalty * drill[a]
-                    for b in 0..<24 {
+                    (0..<24).forEach { b in
                         k[24 * a + b] += dA * (nx * ex[b] + ny * ey[b] + nxy * gxy[b] + p * drill[b])
                     }
                 }
-                for i in 0..<4 {
+                (0..<4).forEach { i in
                     for j in 0..<4 {
                         let nn = dA * g.values[i] * g.values[j]
                         m[24 * (6 * i) + 6 * j] += rho * h * nn
@@ -188,7 +187,6 @@
             for index in 0..<4 {
                 let p = corners[index]
                 let q = corners[(index + 1) % 4]
-                // The inward normal of the edge from p to q of a counterclockwise polygon is (−(q.y − p.y), q.x − p.x).
                 let nx = -(q.y - p.y)
                 let ny = q.x - p.x
                 let length = (nx * nx + ny * ny).squareRoot()
@@ -244,9 +242,8 @@
                 var curvature = axial
                 var turning = axial
                 var shearing = axial
-                for i in 0..<4 {
+                (0..<4).forEach { i in
                     let along = sx * g.x[i] + sy * g.y[i]
-                    // ε_s = s·∇(u·s); κ_s = s·∇(β·s) with βx = θ₂, βy = −θ₁; τ = s·∇(θ·s); γ = w,s + β·s.
                     axial[6 * i] = sx * along
                     axial[6 * i + 1] = sy * along
                     curvature[6 * i + 4] = sx * along
@@ -265,14 +262,14 @@
                 let ds = piece.share * weight * length / 2
                 let at = rows(at: s)
                 var stretch = at.axial
-                for a in 0..<24 { stretch[a] += e * at.curvature[a] }
+                (0..<24).forEach { a in stretch[a] += e * at.curvature[a] }
                 add(&k, stretch, ds * young * area)
                 add(&k, at.curvature, ds * young * own)
                 add(&k, at.twist, ds * twist * torsion)
                 var mx = [Double](repeating: 0, count: 24)
                 var my = mx
                 var mz = mx
-                for i in 0..<4 {
+                (0..<4).forEach { i in
                     let n = at.values[i]
                     mx[6 * i] = n
                     mx[6 * i + 4] = e * n
@@ -284,7 +281,6 @@
                 add(&m, my, ds * rho * area)
                 add(&m, mz, ds * rho * area)
             }
-            // The bar's shear at the middle of the piece alone, so that a short piece does not lock.
             let middle = rows(at: 0.5)
             add(&k, middle.shear, piece.share * length * 5.0 / 6 * shear * area)
             return (k, m)
@@ -296,16 +292,14 @@
         /// and turn in space to the facet's axes.
         func turned(_ matrix: [Double]) -> [Double] {
             let rows = [axes.first, axes.second, axes.normal]
-            // R[i][j] = eᵢ · xⱼ
             var r = [Double](repeating: 0, count: 9)
-            for i in 0..<3 {
+            (0..<3).forEach { i in
                 r[3 * i] = rows[i].x
                 r[3 * i + 1] = rows[i].y
                 r[3 * i + 2] = rows[i].z
             }
-            // A T, block by block of three.
             var at = [Double](repeating: 0, count: 576)
-            for row in 0..<24 {
+            (0..<24).forEach { row in
                 for block in 0..<8 {
                     for j in 0..<3 {
                         var sum = 0.0
@@ -315,7 +309,7 @@
                 }
             }
             var result = [Double](repeating: 0, count: 576)
-            for block in 0..<8 {
+            (0..<8).forEach { block in
                 for j in 0..<3 {
                     for column in 0..<24 {
                         var sum = 0.0

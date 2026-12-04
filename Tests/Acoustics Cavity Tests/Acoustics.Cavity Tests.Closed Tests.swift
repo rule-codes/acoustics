@@ -12,7 +12,7 @@
         /// f = (c / 2) √((l / x)² + (m / y)² + (n / z)²), every (l, m, n), sorted.
         static func box(_ x: Double, _ y: Double, _ z: Double, count: Int) -> [Double] {
             var result: [Double] = []
-            for l in 0...6 {
+            (0...6).forEach { l in
                 for m in 0...6 {
                     for n in 0...6 {
                         let a = Double(l) / x

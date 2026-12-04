@@ -16,11 +16,11 @@
             var a = matrix
             for _ in 0..<100 {
                 var off = 0.0
-                for p in 0..<3 {
+                (0..<3).forEach { p in
                     for q in (p + 1)..<3 { off += a[p][q] * a[p][q] }
                 }
                 if off < 1e-30 * (a[0][0] * a[0][0] + a[1][1] * a[1][1] + a[2][2] * a[2][2]) { break }
-                for p in 0..<3 {
+                (0..<3).forEach { p in
                     for q in (p + 1)..<3 where a[p][q] != 0 {
                         let theta = (a[q][q] - a[p][p]) / (2 * a[p][q])
                         let t = (theta >= 0 ? 1.0 : -1.0) / (abs(theta) + (theta * theta + 1).squareRoot())
@@ -72,7 +72,7 @@
             let kt = [0, nn / (a * a), nn * nn / (a * a)]
             let tw = [0, lambda / a, lambda * nn / a]
             var k = [[Double]](repeating: [0, 0, 0], count: 3)
-            for i in 0..<3 {
+            (0..<3).forEach { i in
                 for j in 0..<3 {
                     let normal = ex[i] * ex[j] + et[i] * et[j] + nu * (ex[i] * et[j] + et[i] * ex[j])
                     let stretch = normal + (1 - nu) / 2 * g[i] * g[j]
@@ -169,7 +169,7 @@
                 return vertices.count - 1
             }
             let top = 2 * cells
-            for axis in 0..<3 {
+            try (0..<3).forEach { axis in
                 for level in [0, top] {
                     for i in 0..<top {
                         for j in 0..<top {

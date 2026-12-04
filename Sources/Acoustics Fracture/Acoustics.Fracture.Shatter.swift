@@ -170,7 +170,7 @@
             let fade = Double.math.exp(-sigma * dt)
             let tr = fade * Double.math.cos(omega * dt)
             let ti = fade * Double.math.sin(omega * dt)
-            for j in 0..<length {
+            (0..<length).forEach { j in
                 out[start + j] += zr
                 (zr, zi) = (zr * tr - zi * ti, zr * ti + zi * tr)
             }

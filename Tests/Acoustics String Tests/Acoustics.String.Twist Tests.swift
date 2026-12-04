@@ -62,7 +62,7 @@
             var end = 0.0
             var starts: [Int] = []
             var was = false
-            for step in 0..<Int(0.5 / interval) {
+            (0..<Int(0.5 / interval)).forEach { step in
                 end += interval * string.pull.across.underlying / dashpot
                 string.advance(end: .init(up: .zero, across: Space.Physical.metres(end)))
                 let slips = string.rubbing.underlying.magnitude > 1e-6
@@ -91,7 +91,7 @@
         @Test func `With no bow the twist changes no bit`() {
             var plain = Self.string(twisting: false)
             var twisted = Self.string(twisting: true)
-            for index in 0..<2 {
+            (0..<2).forEach { index in
                 let shaped: (Space::Space.Length<Space.Physical, Double>) -> Acoustics.String.Offset<Space::Space.Measure<1, Space.Physical>> = {
                     let along = $0.underlying / Self.length
                     let tent = Swift.min(along / 0.2, (1 - along) / 0.8)
@@ -168,7 +168,7 @@
             string.bow = .init(place: Space.Physical.metres(0.9 * Self.length), speed: .zero, force: Force.newtons(0.3))
             let first = string.energy.underlying
             var last = first
-            for step in 0..<6_000 {
+            (0..<6_000).forEach { step in
                 if step == 3_000 { string.bow = nil }
                 string.advance()
                 let now = string.energy.underlying

@@ -35,51 +35,6 @@
                 self.width = width
             }
         }
-
-        /// How rosin's friction falls as the string slides faster under the hair: μ(v) = μ_d + a e^(−|v|/v_a) +
-        /// b e^(−|v|/v_b).
-        ///
-        /// The values are the steady-sliding curve Smith and Woodhouse (2000, "The tribology of rosin", J. Mech. Phys.
-        /// Solids 48, 1633–1681) fitted to rosin: μ_d = 0.35, a = 0.4 at 0.01 m/s, b = 0.45 at 0.1 m/s, so 1.2 held
-        /// still. They also show the friction of rosin in stick and slip follows its temperature, not only its speed
-        /// (their "thermal" model); this curve leaves that out.
-        public struct Rosin: Hashable, Sendable {
-            /// The friction left at high sliding speed.
-            public var sliding: Friction.Value<Double>
-            /// The first rise above `sliding` toward rest, and the speed it falls away over.
-            public var slow: Friction.Value<Double>
-            public var slowSpeed: Velocity.Value<Double>
-            /// The second rise, and the speed it falls away over.
-            public var fast: Friction.Value<Double>
-            public var fastSpeed: Velocity.Value<Double>
-
-            public init(
-                sliding: Friction.Value<Double> = Friction.amount(0.35),
-                slow: Friction.Value<Double> = Friction.amount(0.4),
-                slowSpeed: Velocity.Value<Double> = Velocity.amount(0.01),
-                fast: Friction.Value<Double> = Friction.amount(0.45),
-                fastSpeed: Velocity.Value<Double> = Velocity.amount(0.1)
-            ) {
-                self.sliding = sliding
-                self.slow = slow
-                self.slowSpeed = slowSpeed
-                self.fast = fast
-                self.fastSpeed = fastSpeed
-            }
-        }
-    }
-
-    extension Acoustics.String.Rosin {
-        /// The friction held still: the most the bow can grip with.
-        public var still: Friction.Value<Double> { sliding + slow + fast }
-
-        /// The friction at sliding speed `speed`, either way.
-        @inlinable
-        public func friction(sliding speed: Double) -> Double {
-            let speed = speed.magnitude
-            return sliding.underlying + slow.underlying * Double.math.exp(-speed / slowSpeed.underlying)
-                + fast.underlying * Double.math.exp(-speed / fastSpeed.underlying)
-        }
     }
 
     extension Acoustics.String {
@@ -119,8 +74,6 @@
                 slipping = 0
                 return -free / give
             }
-            // The slips: where `excess` crosses zero on (0, ahead]. It is below zero at rest unless the bow holds, and
-            // above zero at `ahead`.
             var roots = InlineArray<4, Double>(repeating: 0)
             var found = 0
             let samples = 48
@@ -154,7 +107,6 @@
                 sample += 1
             }
             guard found > 0 else {
-                // Only holding solves it.
                 slipping = 0
                 return -free / give
             }
@@ -192,7 +144,7 @@
             let last = reach > 1 ? Int((along + reach).rounded(.down)) : first + 1
             var whole = 0.0
             if reach > 1 {
-                for index in first...last { whole += Self.cover((Double(index) - along) / reach) }
+                (first...last).forEach { index in whole += Self.cover((Double(index) - along) / reach) }
             }
             var moving = 0.0
             var spread = 0.0

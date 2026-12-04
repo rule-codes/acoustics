@@ -50,11 +50,9 @@
                 self.air = air
                 self.frequency = frequency
                 self.velocity = velocity
-                // p = iωρ₀ times the solution for unit ∂p/∂n per (m/s), which is what `Solution` solves for.
                 let scale = Complex.Number<Double>(0, omega * rho)
                 let pressure = solution.pressure.map { $0 * scale }
                 self.pressure = pressure.map { Pressure.pascals($0) }
-                // W = ½ Re Σ pⱼ ∫ⱼ v dS, and ∫ |v|² dS with v linear over each face.
                 var flux = 0.0
                 var square = 0.0
                 for (index, face) in body.faces.enumerated() {

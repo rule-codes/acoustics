@@ -27,7 +27,7 @@
             let polar = 24
             let around = 24
             var power = 0.0
-            for i in 0..<polar {
+            (0..<polar).forEach { i in
                 let theta = Double.pi * (Double(i) + 0.5) / Double(polar)
                 for j in 0..<around {
                     let phi = 2 * Double.pi * (Double(j) + 0.5) / Double(around)

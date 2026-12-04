@@ -16,62 +16,6 @@
                 self.share = share
             }
         }
-
-        /// Where fingertips press the string, solved together each step: the points near the tips, and a node of the
-        /// string without mass under each press.
-        @usableFromInline
-        struct Region: Sendable {
-            /// Nut to bridge: a point's index, or `-1 - press` for the node under a press.
-            @usableFromInline var vertices: [Int] = []
-            @usableFromInline var places: [Double] = []
-            /// What tension stores along the region above what the grid's straight stretches store: `c / 2 (w_a − w_b)²`.
-            @usableFromInline var springs: [Spring] = []
-            /// What bending stores: `weight × (slope after − slope before)²` at a vertex, its neighbours in the bending.
-            @usableFromInline var bends: [Bend] = []
-            /// The grid's own bending is left out at these points: the region bends them instead.
-            @usableFromInline var removed: Range<Int> = 0..<0
-            /// How far apart, in unknowns, two unknowns of the region can be and still act on each other.
-            @usableFromInline var band = 0
-
-            @usableFromInline
-            init() {}
-        }
-
-        @usableFromInline
-        struct Spring: Sendable {
-            @usableFromInline var a: Int
-            @usableFromInline var b: Int
-            @usableFromInline var stiffness: Double
-
-            @usableFromInline
-            init(a: Int, b: Int, stiffness: Double) {
-                self.a = a
-                self.b = b
-                self.stiffness = stiffness
-            }
-        }
-
-        @usableFromInline
-        struct Bend: Sendable {
-            @usableFromInline var a: Int
-            @usableFromInline var b: Int
-            @usableFromInline var c: Int
-            @usableFromInline var ca: Double
-            @usableFromInline var cb: Double
-            @usableFromInline var cc: Double
-            @usableFromInline var weight: Double
-
-            @usableFromInline
-            init(a: Int, b: Int, c: Int, ca: Double, cb: Double, cc: Double, weight: Double) {
-                self.a = a
-                self.b = b
-                self.c = c
-                self.ca = ca
-                self.cb = cb
-                self.cc = cc
-                self.weight = weight
-            }
-        }
     }
 
     extension Acoustics.String {
@@ -101,8 +45,8 @@
                 let reach = finger.width.underlying / 2
                 let count = samples(finger)
                 var whole = 0.0
-                for sample in 0..<count { whole += Self.cover(-1 + Double(2 * sample + 1) / Double(count)) }
-                for sample in 0..<count {
+                (0..<count).forEach { sample in whole += Self.cover(-1 + Double(2 * sample + 1) / Double(count)) }
+                (0..<count).forEach { sample in
                     let off = -1 + Double(2 * sample + 1) / Double(count)
                     presses.append(
                         Press(
@@ -129,7 +73,6 @@
         func regions(_ presses: [Press]) -> [Region] {
             guard !presses.isEmpty else { return [] }
             let spacing = self.spacing.underlying
-            // Each finger's presses, the points they reach, and where the tip's edges are, in spacings.
             var spans: [(first: Int, last: Int, low: Int, high: Int)] = []
             var start = 0
             while start < presses.count {
@@ -174,10 +117,8 @@
             let last = Swift.min(count, highest + 2)
             region.removed = Swift.max(1, lowest - 1)..<Swift.max(Swift.max(1, lowest - 1), Swift.min(count - 1, highest + 1) + 1)
 
-            // The vertices in order: a node at a point's place goes after it on the tip's nut side and before it on the
-            // tip's bridge side, so a tip's nodes are never on the far side of a point they reach.
             var keys: [(place: Double, order: Int, vertex: Int)] = []
-            for point in first...last { keys.append((Double(point), 1, point)) }
+            (first...last).forEach { point in keys.append((Double(point), 1, point)) }
             for span in spans {
                 let middle = (presses[span.first].place + presses[span.last].place) / 2
                 for press in span.first...span.last {
@@ -190,7 +131,6 @@
             let vertices = region.vertices
             let places = region.places
 
-            // Tension: each stretch with nodes stores what its pieces store above what the straight stretch does.
             var widest = 1
             var previous = 0
             for index in 1..<vertices.count where vertices[index] >= 0 {
@@ -205,7 +145,6 @@
                 previous = index
             }
 
-            // Bending: the vertices it is taken through, every node and every point no tip covers.
             func covered(_ point: Int) -> Bool {
                 let place = Double(point)
                 for span in spans
@@ -225,7 +164,6 @@
                 return vertex > 0 && vertex < count
             }
 
-            // The points handed out at the tips' edges: each with how much it still bends, and the members it touches.
             var edges: [(member: Int, kept: Double)] = []
             var touched = [Bool](repeating: false, count: members.count)
             func hand(_ edge: Int, _ node: Int) {
@@ -392,47 +330,6 @@
     }
 
     extension Acoustics.String {
-        /// What a solve writes as it goes, kept from step to step so a step allocates nothing for it.
-        @usableFromInline
-        struct Work: Sendable {
-            @usableFromInline var unknown: [Int] = []
-            @usableFromInline var columns: [Int] = []
-            @usableFromInline var matrix: [Double] = []
-            @usableFromInline var miss: [Double] = []
-            @usableFromInline var saved: [Double] = []
-            @usableFromInline var savedMiss: [Double] = []
-            @usableFromInline var change: [Double] = []
-            @usableFromInline var middleUp: [Double] = []
-            @usableFromInline var middleAcross: [Double] = []
-            @usableFromInline var reaches: [Double] = []
-            @usableFromInline var sites: [Site] = []
-            /// A region's vertices two steps before, where they would coast, and where its solve starts and ends.
-            @usableFromInline var from: (up: [Double], across: [Double]) = ([], [])
-            @usableFromInline var toward: (up: [Double], across: [Double]) = ([], [])
-            @usableFromInline var level: (up: [Double], across: [Double]) = ([], [])
-            /// Whether each point is in a region.
-            @usableFromInline var inside: [Bool] = []
-
-            @usableFromInline
-            init() {}
-        }
-
-        /// The fingers' presses and the regions they make.
-        ///
-        /// WHY: both follow from where the tips are along the string and how wide they are, and nothing else that changes;
-        /// they are kept while no tip moves along the string, so a held or lifted tip doesn't lay them out every step.
-        @usableFromInline
-        struct Layout: Sendable {
-            /// Each finger's place and width, in turn.
-            @usableFromInline var tips: [Double] = []
-            @usableFromInline var presses: [Press] = []
-            @usableFromInline var regions: [Region] = []
-            /// Each region's matrix as laid by its masses, springs and bending, once a step has laid it.
-            @usableFromInline var assembled: [[Double]] = []
-
-            @usableFromInline
-            init() {}
-        }
 
         /// The presses and regions for the fingers as they are now, laid out afresh only when a tip has moved along the
         /// string or changed width.
@@ -471,15 +368,6 @@
     }
 
     extension Acoustics.String {
-        /// How a region is solved.
-        @usableFromInline
-        enum Solve {
-            /// One step on: the points move as their masses and the explicit step say, the nodes balance, and every store
-            /// pushes by its change across the two steps, so what the string loses the stores gain exactly.
-            case step(slack: Double)
-            /// The nodes alone, at rest where the stores balance, the points held.
-            case rest
-        }
 
         /// Solves a region: `from` is where its vertices were two steps before (or, at rest, where the points are),
         /// `toward` where the points would coast, and the result where every vertex is one step on.
@@ -539,13 +427,12 @@
             case .step(let given): slack = given
             case .rest: resting = true
             }
-            // The unknowns: up and across at each vertex that moves, in order.
             var unknown: [Int] = []
             swap(&unknown, &work.unknown)
             defer { swap(&unknown, &work.unknown) }
             Self.fill(&unknown, -1, total)
             var unknowns = 0
-            for index in 0..<total {
+            (0..<total).forEach { index in
                 let vertex = vertices[index]
                 let moves = resting ? vertex < 0 : vertex < 0 || (vertex > 0 && vertex < count)
                 if moves {
@@ -606,22 +493,18 @@
             Self.size(&middleAcross, total)
             Self.size(&columns, band)
             sites.removeAll(keepingCapacity: true)
-            // A Jacobian of the springs at the middle is half their stiffness; at rest, all of it.
             let half = resting ? 1.0 : 0.5
 
             var building = true
             // WHY: the matrix's place for row `i`, column `j`.
             func at(_ i: Int, _ j: Int) -> Int { i * row + j - i + band }
 
-            // What the losses push with, frozen two steps before.
             var lossy = false
             if case .step = way {
                 for finger in fingers where finger.friction > .zero || finger.damping > .zero { lossy = true }
                 if let board, board.friction > .zero || board.damping > .zero { lossy = true }
             }
 
-            // Each friction (in `sites`): the unknowns it slides along and by how much, how far it has slid, its most and
-            // its creep.
             // WHY: the arrays a round writes are handed in, so each is written through one span, not looked up afresh.
             func assemble(
                 _ matrix: inout [Double],
@@ -657,7 +540,7 @@
                 }
                 for index in 0..<r.count { r[index] = 0 }
                 sites.removeAll(keepingCapacity: true)
-                for index in 0..<total {
+                (0..<total).forEach { index in
                     let fromUp = resting ? ups[index] : from.up[index]
                     let fromAcross = resting ? acrosses[index] : from.across[index]
                     mu[index] = (fromUp + ups[index]) / 2
@@ -723,13 +606,12 @@
                 }
                 // WHY: where nothing touches, now or two steps before, nothing below adds anything.
                 if !untouched {
-                    for index in 0..<total {
+                    (0..<total).forEach { index in
                         let at = unknown[index]
-                        guard at >= 0 else { continue }
+                        guard at >= 0 else { return }
                         let vertex = vertices[index]
                         let fromUp = resting ? ups[index] : from.up[index]
                         let fromAcross = resting ? acrosses[index] : from.across[index]
-                        // The board under the vertex.
                         var length = spacing
                         var level: Double?
                         var press: Press?
@@ -781,8 +663,7 @@
                                 }
                             }
                         }
-                        guard let press else { continue }
-                        // The flesh on the node.
+                        guard let press else { return }
                         let finger = fingers[press.finger]
                         let radius = finger.radius.underlying
                         let contact = finger.contact
@@ -868,12 +749,12 @@
             func factor(_ matrix: inout [Double]) {
                 var m = matrix.mutableSpan
                 var nonzero = columns.mutableSpan
-                for pivot in 0..<unknowns {
+                (0..<unknowns).forEach { pivot in
                     // WHY: row `i`'s entry in column `j` is at `i × (row − 1) + band + j`.
                     let pivots = pivot * (row - 1) + band
                     let diagonal = m[pivots + pivot]
                     let reach = Swift.min(unknowns - 1, pivot + band)
-                    guard pivot < reach else { continue }
+                    guard pivot < reach else { return }
                     var count = 0
                     for column in (pivot + 1)..<(reach + 1) where plain || m[pivots + column] != 0 {
                         nonzero[count] = pivots &+ column
@@ -900,10 +781,10 @@
             }
             /// The same for the `unknowns` entries of `r` from `base` on.
             func through(_ m: Span<Double>, _ r: inout Span<Double>.Mutable, from base: Int) {
-                for pivot in 0..<unknowns {
+                (0..<unknowns).forEach { pivot in
                     let reach = Swift.min(unknowns - 1, pivot + band)
                     let value = r[base + pivot]
-                    guard pivot < reach, value != 0 else { continue }
+                    guard pivot < reach, value != 0 else { return }
                     // WHY: row `lower`'s entry in column `pivot` is at `lower × (row − 1) + band + pivot`.
                     var entry = (pivot + 1) * (row - 1) + band + pivot
                     for lower in (base + pivot + 1)..<(base + reach + 1) {
@@ -918,7 +799,7 @@
                     let pivots = pivot * (row - 1) + band
                     if pivot < reach {
                         let shift = base - pivots
-                        for entry in (pivots + pivot + 1)..<(pivots + reach + 1) {
+                        ((pivots + pivot + 1)..<(pivots + reach + 1)).forEach { entry in
                             sum -= m[entry] * r[entry &+ shift]
                         }
                     }
@@ -1042,7 +923,7 @@
                         }
                     }
                     for (k, site) in sites.enumerated() {
-                        for j in 0..<count {
+                        (0..<count).forEach { j in
                             let reach = j * unknowns
                             weights[k * count + j] =
                                 site.along * reaches[reach + site.first] + site.besides * reaches[reach + site.second]
@@ -1050,17 +931,17 @@
                     }
                     let pushes = Self.box(weights, free, sites)
                     for k in 0..<count where pushes[k] != 0 {
-                        for index in 0..<unknowns { change[index] -= reaches[k * unknowns + index] * pushes[k] }
+                        (0..<unknowns).forEach { index in change[index] -= reaches[k * unknowns + index] * pushes[k] }
                     }
                 }
                 var size = 0.0
                 do {
                     var u = ups.mutableSpan
                     var a = acrosses.mutableSpan
-                    for index in 0..<total {
+                    (0..<total).forEach { index in
                         scale = Swift.max(scale, u[index].magnitude, a[index].magnitude)
                         let at = unknown[index]
-                        guard at >= 0 else { continue }
+                        guard at >= 0 else { return }
                         u[index] += change[at]
                         a[index] += change[at + 1]
                         size = Swift.max(size, change[at].magnitude, change[at + 1].magnitude)
@@ -1120,15 +1001,13 @@
         static func box(_ weights: [Double], _ free: [Double], _ sites: [Site]) -> [Double] {
             let count = sites.count
             var matrix = weights
-            for k in 0..<count { matrix[k * count + k] += sites[k].creep / sites[k].most }
-            // At a bound: +1 or −1; free: 0.
+            (0..<count).forEach { k in matrix[k * count + k] += sites[k].creep / sites[k].most }
             var bound = [Int](repeating: 0, count: count)
             var pushes = [Double](repeating: 0, count: count)
             var settled = false
             var rounds = 0
             while rounds < 2 * count + 4 {
                 rounds += 1
-                // Solve the free pushes with the bound ones held at their most.
                 let open = (0..<count).filter { bound[$0] == 0 }
                 for k in 0..<count where bound[k] != 0 { pushes[k] = Double(bound[k]) * sites[k].most }
                 if !open.isEmpty {
@@ -1140,7 +1019,6 @@
                         for j in 0..<count where bound[j] != 0 { right[i] -= matrix[k * count + j] * pushes[j] }
                         for (l, j) in open.enumerated() { system[i * size + l] = matrix[k * count + j] }
                     }
-                    // Cholesky, in place.
                     var positive = true
                     for i in 0..<size where positive {
                         for l in 0..<(i + 1) {
@@ -1154,7 +1032,7 @@
                         }
                     }
                     guard positive else { break }
-                    for i in 0..<size {
+                    (0..<size).forEach { i in
                         var sum = right[i]
                         for m in 0..<i { sum -= system[i * size + m] * right[m] }
                         right[i] = sum / system[i * size + i]
@@ -1162,15 +1040,14 @@
                     var i = size - 1
                     while i >= 0 {
                         var sum = right[i]
-                        for m in (i + 1)..<size { sum -= system[m * size + i] * right[m] }
+                        ((i + 1)..<size).forEach { m in sum -= system[m * size + i] * right[m] }
                         right[i] = sum / system[i * size + i]
                         i -= 1
                     }
                     for (i, k) in open.enumerated() { pushes[k] = right[i] }
                 }
-                // Mend the guess: a free push past its most goes to it; a bound push whose slide has turned is freed.
                 var changed = false
-                for k in 0..<count {
+                (0..<count).forEach { k in
                     if bound[k] == 0 {
                         if pushes[k].magnitude > sites[k].most {
                             bound[k] = pushes[k] > 0 ? 1 : -1
@@ -1179,7 +1056,6 @@
                     } else {
                         var slid = free[k]
                         for j in 0..<count { slid -= matrix[k * count + j] * pushes[j] }
-                        // The spring would push less than the most: it holds after all.
                         if slid * Double(bound[k]) < 0 {
                             bound[k] = 0
                             changed = true
@@ -1192,12 +1068,12 @@
                 }
             }
             if settled { return pushes }
-            for k in 0..<count { pushes[k] = Swift.min(sites[k].most, Swift.max(-sites[k].most, pushes[k])) }
+            (0..<count).forEach { k in pushes[k] = Swift.min(sites[k].most, Swift.max(-sites[k].most, pushes[k])) }
             var sweeps = 0
             while sweeps < 400 {
                 sweeps += 1
                 var moved = 0.0
-                for k in 0..<count {
+                (0..<count).forEach { k in
                     var slid = free[k]
                     for j in 0..<count where j != k { slid -= matrix[k * count + j] * pushes[j] }
                     let push = Swift.min(sites[k].most, Swift.max(-sites[k].most, slid / matrix[k * count + k]))
@@ -1207,30 +1083,6 @@
                 if moved < 0x1p-40 { break }
             }
             return pushes
-        }
-
-        /// A friction in a solve: it slides by `along` the unknown `first` and `besides` the unknown `second`, has slid
-        /// `slid` so far, pushes with at most `most`, and holds like a spring below `creep`.
-        @usableFromInline
-        struct Site: Sendable {
-            @usableFromInline var first: Int
-            @usableFromInline var second: Int
-            @usableFromInline var along: Double
-            @usableFromInline var besides: Double
-            @usableFromInline var slid: Double
-            @usableFromInline var most: Double
-            @usableFromInline var creep: Double
-
-            @usableFromInline
-            init(first: Int, second: Int, along: Double, besides: Double, slid: Double, most: Double, creep: Double) {
-                self.first = first
-                self.second = second
-                self.along = along
-                self.besides = besides
-                self.slid = slid
-                self.most = most
-                self.creep = creep
-            }
         }
     }
 #endif

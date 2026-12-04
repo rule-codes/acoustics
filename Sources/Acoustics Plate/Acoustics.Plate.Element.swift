@@ -71,7 +71,7 @@
             let dx = along ? j.xXi : j.xEta
             let dy = along ? j.yXi : j.yEta
             var row = [Double](repeating: 0, count: 12)
-            for i in 0..<4 {
+            (0..<4).forEach { i in
                 row[3 * i] = d[i]
                 row[3 * i + 1] = s.values[i] * dx
                 row[3 * i + 2] = s.values[i] * dy
@@ -105,27 +105,25 @@
                 let (sh, j) = map(point)
                 let det = weight * j.determinant
                 let (dx, dy) = j.gradients(sh)
-                // Curvatures κxx = βx,x, κyy = βy,y, κxy = βx,y + βy,x.
                 var kxx = [Double](repeating: 0, count: 12)
                 var kyy = kxx
                 var kxy = kxx
-                for i in 0..<4 {
+                (0..<4).forEach { i in
                     kxx[3 * i + 1] = dx[i]
                     kyy[3 * i + 2] = dy[i]
                     kxy[3 * i + 1] = dy[i]
                     kxy[3 * i + 2] = dx[i]
                 }
-                // The assumed covariant shear strains, then the Cartesian ones through J⁻¹.
                 var gxi = [Double](repeating: 0, count: 12)
                 var geta = gxi
                 var gxz = gxi
                 var gyz = gxi
-                for a in 0..<12 {
+                (0..<12).forEach { a in
                     gxi[a] = 0.5 * (1 + eta) * tie.a[a] + 0.5 * (1 - eta) * tie.c[a]
                     geta[a] = 0.5 * (1 + xi) * tie.dd[a] + 0.5 * (1 - xi) * tie.b[a]
                     (gxz[a], gyz[a]) = j.cartesian(xi: gxi[a], eta: geta[a])
                 }
-                for a in 0..<12 {
+                (0..<12).forEach { a in
                     let mxx = d.d11 * kxx[a] + d.d12 * kyy[a]
                     let myy = d.d12 * kxx[a] + d.d22 * kyy[a]
                     let mxy = d.d66 * kxy[a]
@@ -135,7 +133,7 @@
                         k[12 * a + b] += det * (mxx * kxx[b] + myy * kyy[b] + mxy * kxy[b] + qx * gxz[b] + qy * gyz[b])
                     }
                 }
-                for i in 0..<4 {
+                (0..<4).forEach { i in
                     for l in 0..<4 {
                         let nn = det * sh.values[i] * sh.values[l]
                         m[12 * (3 * i) + 3 * l] += translational * nn
@@ -156,7 +154,7 @@
             for (point, weight) in zip(Self.quadrature.points, Self.quadrature.weights) {
                 let (sh, j) = map(point)
                 let det = weight * j.determinant
-                for i in 0..<4 {
+                (0..<4).forEach { i in
                     weights[i] += det * sh.values[i]
                     mx += det * sh.values[i] * corners[i].x
                     my += det * sh.values[i] * corners[i].y
@@ -172,7 +170,7 @@
             for (point, weight) in zip(Self.quadrature.points, Self.quadrature.weights) {
                 let (sh, j) = map(point)
                 let det = weight * j.determinant
-                for i in 0..<4 {
+                (0..<4).forEach { i in
                     for l in 0..<4 { result[4 * i + l] += det * sh.values[i] * sh.values[l] }
                 }
             }

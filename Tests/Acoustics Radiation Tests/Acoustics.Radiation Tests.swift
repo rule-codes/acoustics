@@ -23,7 +23,7 @@
                 )
             }
             var polygons: [Polygon<Point<3, Double>>] = []
-            for band in 0..<last {
+            (0..<last).forEach { band in
                 for meridian in 0..<around {
                     let a = point(band, meridian)
                     let b = point(band + 1, meridian)

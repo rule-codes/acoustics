@@ -118,7 +118,7 @@
         /// The impulse, ∫ F dt, by the trapezoid rule.
         public var impulse: Double {
             var sum = 0.0
-            for index in 1..<forces.count { sum += 0.5 * (forces[index - 1].underlying + forces[index].underlying) }
+            (1..<forces.count).forEach { index in sum += 0.5 * (forces[index - 1].underlying + forces[index].underlying) }
             return sum * step.underlying
         }
 

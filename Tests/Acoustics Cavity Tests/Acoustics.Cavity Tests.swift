@@ -18,7 +18,7 @@
             ) -> Acoustics.Cavity {
                 let (nx, ny, nz) = cells
                 var vertices: [Point<3, Double>] = []
-                for k in 0...nz {
+                (0...nz).forEach { k in
                     for j in 0...ny {
                         for i in 0...nx {
                             let u = Double(i) / Double(nx)
@@ -30,7 +30,7 @@
                 }
                 func index(_ i: Int, _ j: Int, _ k: Int) -> Int { (k * (ny + 1) + j) * (nx + 1) + i }
                 var result: [[Int]] = []
-                for k in 0..<nz {
+                (0..<nz).forEach { k in
                     for j in 0..<ny {
                         for i in 0..<nx {
                             let c = [
@@ -85,7 +85,7 @@
                 /// `within`.
                 func quads(within: Int) -> [[(Int, Int)]] {
                     var result: [[(Int, Int)]] = []
-                    for j in -half..<half {
+                    (-half..<half).forEach { j in
                         for i in -half..<half {
                             let quad = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
                             if quad.allSatisfy({ ring($0.0, $0.1) <= within }) { result.append(quad) }
@@ -118,7 +118,7 @@
                     return vertices.count - 1
                 }
                 var cells: [[Int]] = []
-                for k in 0..<(levels.count - 1) {
+                (0..<(levels.count - 1)).forEach { k in
                     for quad in section.quads(within: within[k]) {
                         cells.append(quad.map { number($0.0, $0.1, k) } + quad.map { number($0.0, $0.1, k + 1) })
                     }
@@ -143,7 +143,7 @@
                 let half = core + shells
                 let width = 2 * half + 1
                 var vertices: [Point<3, Double>] = []
-                for k in -half...half {
+                (-half...half).forEach { k in
                     for j in -half...half {
                         for i in -half...half {
                             let level = Swift.max(Swift.abs(i), Swift.abs(j), Swift.abs(k))
@@ -165,7 +165,7 @@
                     ((k + half) * width + (j + half)) * width + (i + half)
                 }
                 var cells: [[Int]] = []
-                for k in -half..<half {
+                (-half..<half).forEach { k in
                     for j in -half..<half {
                         for i in -half..<half {
                             cells.append([

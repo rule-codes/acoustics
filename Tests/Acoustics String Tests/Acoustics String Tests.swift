@@ -352,7 +352,7 @@
                 var both = 0.0
                 var first = 0.0
                 var second = 0.0
-                for index in 0..<span {
+                (0..<span).forEach { index in
                     both += trace[index] * trace[index + lag]
                     first += trace[index] * trace[index]
                     second += trace[index + lag] * trace[index + lag]

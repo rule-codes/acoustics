@@ -75,7 +75,7 @@
             let step = Double.math.log(top / lowest) / Double(components)
             var draws = Threefry.Generator(key: Threefry.Key(seed: seed), stream: 0x6775_7374)
             var bands = Bands(amplitudes: [], angular: [], phases: [])
-            for k in 0..<components {
+            (0..<components).forEach { k in
                 let low = lowest * Double.math.exp(step * Double(k))
                 let high = lowest * Double.math.exp(step * Double(k + 1))
                 let centre = (low * high).squareRoot()

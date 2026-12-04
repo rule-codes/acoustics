@@ -122,11 +122,6 @@
         }
     }
 
-    // Every value below is from Forest Products Laboratory (2021), Wood handbook—wood as an engineering material,
-    // General Technical Report FPL-GTR-282, Madison, WI: USDA Forest Service, Forest Products Laboratory, chapter 5:
-    // Table 5–1 (page 5–2), Table 5–2 (page 5–3) and the 12% rows of Table 5–3a (pages 5–6 to 5–8).
-    // Only species whose rows in Tables 5–1 and 5–2 are complete for a plate are given.
-
     extension Acoustics.Plate.Material.Wood {
         /// Sitka spruce (Picea sitchensis), the soundboard wood. Table 5–3a page 5–8; Table 5–1 "Spruce, Sitka";
         /// Table 5–2 "Spruce, Sitka".

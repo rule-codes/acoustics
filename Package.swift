@@ -4,7 +4,8 @@ import PackageDescription
 let package = Package(
     name: "acoustics",
     platforms: [.macOS(.v27), .iOS(.v27), .tvOS(.v27), .watchOS(.v27), .visionOS(.v27)],
-    products: [.library(name: "Acoustics", targets: ["Acoustics"]),
+    products: [
+        .library(name: "Acoustics", targets: ["Acoustics"]),
         .library(name: "Acoustics Cavity", targets: ["Acoustics Cavity"]),
         .library(name: "Acoustics Fracture", targets: ["Acoustics Fracture"]),
         .library(name: "Acoustics Membrane", targets: ["Acoustics Membrane"]),

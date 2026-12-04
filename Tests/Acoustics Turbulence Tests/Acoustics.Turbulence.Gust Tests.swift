@@ -17,7 +17,7 @@
             let high = Double.math.log(1e4)
             let h = (high - low) / Double(steps)
             var sum = 0.0
-            for k in 0...steps {
+            (0...steps).forEach { k in
                 let f = Double.math.exp(low + h * Double(k))
                 let weight = (k == 0 || k == steps) ? 0.5 : 1
                 sum += weight * gust.spectrum(at: Frequency.hertz(f)) * f * h

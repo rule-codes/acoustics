@@ -63,7 +63,7 @@
                 if (cx - centre.x) * (cx - centre.x) + (cy - centre.y) * (cy - centre.y) < radius * radius {
                     cut.append(corners)
                     var twice = 0.0
-                    for i in 0..<4 { twice += points[i].x * points[(i + 1) % 4].y - points[(i + 1) % 4].x * points[i].y }
+                    (0..<4).forEach { i in twice += points[i].x * points[(i + 1) % 4].y - points[(i + 1) % 4].x * points[i].y }
                     area += twice / 2
                 } else {
                     if let other = materials[index] { keptMaterials[kept.count] = other }

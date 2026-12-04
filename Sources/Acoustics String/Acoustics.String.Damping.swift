@@ -157,7 +157,7 @@
             var matrix = [[Double]](repeating: [Double](repeating: 0, count: columns), count: columns)
             var vector = [Double](repeating: 0, count: columns)
             for row in rows {
-                for i in 0..<columns {
+                (0..<columns).forEach { i in
                     let left = column(i, row)
                     for j in 0..<columns { matrix[i][j] += row.weight * left * column(j, row) }
                     vector[i] += row.weight * left * row.target
@@ -217,7 +217,7 @@
                     for i in 0..<size where free[i] && trial[i] <= 0 {
                         step = Swift.min(step, solution[i] / (solution[i] - trial[i]))
                     }
-                    for i in 0..<size { solution[i] += step * (trial[i] - solution[i]) }
+                    (0..<size).forEach { i in solution[i] += step * (trial[i] - solution[i]) }
                     for i in 0..<size where free[i] && solution[i] <= 1e-300 {
                         free[i] = false
                         solution[i] = 0
@@ -244,7 +244,7 @@
                 }
             }
             var solution = [Double](repeating: 0, count: size)
-            for row in (0..<size).reversed() {
+            (0..<size).reversed().forEach { row in
                 var sum = matrix[row][size]
                 for index in (row + 1)..<size { sum -= matrix[row][index] * solution[index] }
                 solution[row] = sum / matrix[row][row]

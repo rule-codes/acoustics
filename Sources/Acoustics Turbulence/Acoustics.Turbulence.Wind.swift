@@ -72,7 +72,7 @@
                     let c = Double.math.cos(turn)
                     let s = Double.math.sin(turn)
                     var (re, im) = phasors[index]
-                    for j in 0..<n {
+                    (0..<n).forEach { j in
                         out[start + j] += (from + step * Double(j + 1)) * im
                         (re, im) = (re * c - im * s, re * s + im * c)
                     }

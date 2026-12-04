@@ -24,8 +24,6 @@
             let triangle = Galerkin.Reference.Triangle.quadrature(degree: 4, Double.self)
             let squareShapes = square.points.map { Galerkin.Reference.Quadrilateral.shape(at: $0) }
             let triangleShapes = triangle.points.map { Galerkin.Reference.Triangle.shape(at: $0) }
-            // Per wall, each face's points: where each lies along `direction`, its normal and area weight, and the
-            // shape functions there.
             typealias Sample = (along: Double, area: Vector<3, Double>, values: [Double])
             let samples: [[[Sample]]] = walls.map { wall in
                 wall.faces.map { face in
@@ -45,7 +43,6 @@
                 var real = 0.0
                 var imaginary = 0.0
                 for (index, wall) in walls.enumerated() {
-                    // The mode's motion at the wall's vertices: its wall modes' shapes, weighted by their shares.
                     var motion: [Int: Vector<3, Double>] = [:]
                     for face in wall.faces {
                         for vertex in face where motion[vertex] == nil {

@@ -43,7 +43,7 @@
                 ),
             ]
             var shapes: [[UInt64]] = []
-            for step in 0..<steps {
+            (0..<steps).forEach { step in
                 let down = min(Double(step) / 300, 1)
                 for finger in 0..<2 {
                     string.fingers[finger].centre.up = `Acoustics Tests`.metres(0.008 + (pressed - 0.008) * down)

@@ -80,7 +80,7 @@
                 edge: .supported
             )
             var expected: [Double] = []
-            for m in 1...8 {
+            try (1...8).forEach { m in
                 for n in 1...6 { expected.append(try Self.navier(plate, a: a, b: b, m: m, n: n)) }
             }
             expected.sort()
