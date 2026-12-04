@@ -1,4 +1,4 @@
-#if Galerkin
+#if Cavity
     extension Acoustics {
         /// A body of air: a volume cut into hexahedra or tetrahedra, held by rigid walls except where its pressure is
         /// released.

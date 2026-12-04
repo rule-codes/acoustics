@@ -1,4 +1,4 @@
-#if Galerkin
+#if Plate
     import Bessel
     import Numeric
     import Testing

@@ -1,4 +1,4 @@
-#if Contact && Galerkin
+#if Fracture
     internal import Acoustics_Plate
     internal import Numeric
 

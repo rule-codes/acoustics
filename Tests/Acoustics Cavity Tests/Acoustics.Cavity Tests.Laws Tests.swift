@@ -1,4 +1,4 @@
-#if Galerkin
+#if Cavity && Plate && Shell
     import Acoustics_Cavity
     import Testing
 

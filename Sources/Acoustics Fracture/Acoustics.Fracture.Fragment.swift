@@ -1,4 +1,4 @@
-#if Contact && Galerkin
+#if Fracture
     extension Acoustics.Fracture {
         /// A piece the crack has freed: where it was in the pane, its size, when the crack reached it, the modes it rings
         /// in, and where it lands.

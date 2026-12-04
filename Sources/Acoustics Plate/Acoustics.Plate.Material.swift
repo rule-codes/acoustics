@@ -1,4 +1,4 @@
-#if Galerkin
+#if Plate
     public import Density
     public import Modulus
     public import Strain

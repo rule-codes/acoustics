@@ -1,4 +1,4 @@
-#if Galerkin
+#if Radiation
     internal import Complex
     internal import Galerkin
     internal import Numeric

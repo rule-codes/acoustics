@@ -1,4 +1,4 @@
-#if Galerkin
+#if Cavity
     import Acoustics
     import Eigen
     internal import Galerkin

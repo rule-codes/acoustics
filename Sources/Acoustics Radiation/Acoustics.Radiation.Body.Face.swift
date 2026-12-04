@@ -1,4 +1,4 @@
-#if Galerkin
+#if Radiation
     import Mesh
 
     extension Acoustics.Radiation.Body {

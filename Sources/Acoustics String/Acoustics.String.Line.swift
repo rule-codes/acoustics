@@ -1,4 +1,4 @@
-#if Contact
+#if String
     extension Acoustics.String {
         @usableFromInline
         struct Line: Sendable {

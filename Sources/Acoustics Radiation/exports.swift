@@ -1,4 +1,4 @@
-#if Galerkin
+#if Radiation
     @_exported public import Acoustics
     @_exported public import Complex
     @_exported public import Frequency

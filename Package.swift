@@ -19,8 +19,28 @@ let package = Package(
         .library(name: "Acoustics Voice", targets: ["Acoustics Voice"]),
     ],
     traits: [
-        .trait(name: "Galerkin", description: "Plate, shell, cavity and radiation: modes solved by Galerkin's method"),
-        .trait(name: "Contact", description: "Striker, resonator, string and fracture: bodies struck and set ringing"),
+        .trait(name: "Plate", description: "Acoustics Plate: a plate's modes, solved by Galerkin's method"),
+        .trait(name: "Shell", description: "Acoustics Shell: a shell's modes, solved by Galerkin's method", enabledTraits: ["Plate"]),
+        .trait(name: "Cavity", description: "Acoustics Cavity: a cavity's modes, solved by Galerkin's method"),
+        .trait(name: "Radiation", description: "Acoustics Radiation: radiation into the air, solved by Galerkin's method"),
+        .trait(name: "Striker", description: "Acoustics Striker: a body that strikes"),
+        .trait(name: "Resonator", description: "Acoustics Resonator: a body struck and set ringing", enabledTraits: ["Striker"]),
+        .trait(name: "String", description: "Acoustics String: a string set ringing", enabledTraits: ["Resonator"]),
+        .trait(
+            name: "Fracture",
+            description: "Acoustics Fracture: a body that breaks, and its fragments set ringing",
+            enabledTraits: ["Plate", "Resonator", "Striker"]
+        ),
+        .trait(
+            name: "Galerkin",
+            description: "Deprecated: Plate, Shell, Cavity and Radiation, each its own trait now",
+            enabledTraits: ["Plate", "Shell", "Cavity", "Radiation"]
+        ),
+        .trait(
+            name: "Contact",
+            description: "Deprecated: Striker, Resonator, String and Fracture, each its own trait now",
+            enabledTraits: ["Striker", "Resonator", "String", "Fracture"]
+        ),
         .trait(name: "Bessel", description: "Membrane: a drum head's modes in Bessel functions"),
         .trait(name: "Threefry", description: "Turbulence: noise drawn from a Threefry generator"),
         .trait(name: "Fourier", description: "Voice: a source-filter voice shaped in the Fourier domain"),

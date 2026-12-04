@@ -1,4 +1,4 @@
-#if Galerkin
+#if Plate
     import Acoustics
     import Eigen
     internal import Galerkin

@@ -1,4 +1,4 @@
-#if Galerkin
+#if Cavity
     public import Mass
 
     extension Acoustics.Cavity {

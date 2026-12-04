@@ -1,4 +1,4 @@
-#if Contact && Galerkin
+#if Fracture
     import Acoustics_Fracture
     import Numeric
     import Testing

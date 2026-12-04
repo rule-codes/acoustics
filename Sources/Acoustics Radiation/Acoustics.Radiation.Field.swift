@@ -1,4 +1,4 @@
-#if Galerkin
+#if Radiation
     public import Complex
     public import Frequency
     internal import Galerkin

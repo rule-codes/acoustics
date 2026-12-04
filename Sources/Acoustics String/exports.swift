@@ -1,4 +1,4 @@
-#if Contact
+#if String
     @_exported public import Acoustics
     @_exported public import Acoustics_Resonator
     @_exported public import Contact

@@ -1,4 +1,4 @@
-#if Contact
+#if String
     import Acoustics_String
     import Foundation
     import Testing

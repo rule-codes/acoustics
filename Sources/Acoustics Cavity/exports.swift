@@ -1,4 +1,4 @@
-#if Galerkin
+#if Cavity
     @_exported public import Acoustics
     @_exported public import Complex
     @_exported public import Eigen

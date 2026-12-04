@@ -1,4 +1,4 @@
-#if Galerkin
+#if Shell
     extension Acoustics.Shell {
         /// The motions held at a vertex, along and about the axes of space.
         public struct Hold: OptionSet {

@@ -1,4 +1,4 @@
-#if Galerkin
+#if Radiation && Plate
     import Acoustics_Plate
     import Acoustics_Radiation
     import Bessel

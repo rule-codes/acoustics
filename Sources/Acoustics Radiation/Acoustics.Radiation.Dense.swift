@@ -1,4 +1,4 @@
-#if Galerkin
+#if Radiation
     public import Complex
 
     extension Acoustics.Radiation {

@@ -1,4 +1,4 @@
-#if Galerkin
+#if Plate
     public import Acoustics
     internal import Galerkin
     public import Mesh

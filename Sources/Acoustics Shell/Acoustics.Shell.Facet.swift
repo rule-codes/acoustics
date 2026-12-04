@@ -1,4 +1,4 @@
-#if Galerkin
+#if Shell
     internal import Galerkin
 
     extension Acoustics.Shell {

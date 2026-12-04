@@ -1,4 +1,4 @@
-#if Galerkin
+#if Shell
     import Acoustics_Plate
     internal import Galerkin
     internal import Sparse

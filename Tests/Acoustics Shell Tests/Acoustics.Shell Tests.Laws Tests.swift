@@ -1,4 +1,4 @@
-#if Galerkin
+#if Shell
     import Acoustics_Shell
     import Testing
 

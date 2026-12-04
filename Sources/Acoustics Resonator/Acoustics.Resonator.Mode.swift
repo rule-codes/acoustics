@@ -1,4 +1,4 @@
-#if Contact
+#if Resonator
     extension Acoustics.Resonator {
         public struct Mode: Hashable, Sendable {
             public var frequency: Frequency.Value<Double>

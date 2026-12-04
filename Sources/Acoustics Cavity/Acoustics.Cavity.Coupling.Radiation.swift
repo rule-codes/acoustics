@@ -1,4 +1,4 @@
-#if Galerkin
+#if Cavity
     public import Complex
     public import Galerkin
     internal import Numeric

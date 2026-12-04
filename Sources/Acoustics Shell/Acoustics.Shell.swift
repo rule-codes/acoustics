@@ -1,4 +1,4 @@
-#if Galerkin
+#if Shell
     public import Acoustics_Plate
 
     extension Acoustics {

@@ -1,4 +1,4 @@
-#if Contact
+#if String
     extension Acoustics.String {
         /// A round fingertip against the string: it stops a note, damps one, or pulls the string until it slips off.
         public struct Finger: Hashable, Sendable {

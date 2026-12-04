@@ -1,4 +1,4 @@
-#if Contact
+#if String
     extension Acoustics.String {
         /// Strings pulling one bridge on a body: each step their pull drives the body, and the body's motion at the
         /// bridge carries the strings' ends.

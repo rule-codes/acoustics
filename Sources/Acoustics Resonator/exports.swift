@@ -1,4 +1,4 @@
-#if Contact
+#if Resonator
     @_exported public import Acoustics
     @_exported public import Acoustics_Striker
     @_exported public import Decay

@@ -1,4 +1,4 @@
-#if Contact
+#if String
     import Testing
     @testable import Acoustics_String
 

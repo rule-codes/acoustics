@@ -1,4 +1,4 @@
-#if Galerkin
+#if Radiation
     extension Acoustics.Radiation {
         /// Why a body or its radiation could not be made.
         public enum Error: Swift.Error, Hashable, Sendable {

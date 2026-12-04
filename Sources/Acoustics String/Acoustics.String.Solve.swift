@@ -1,4 +1,4 @@
-#if Contact
+#if String
     import Standard_Library_Extensions_Span
 
     extension Acoustics.String {

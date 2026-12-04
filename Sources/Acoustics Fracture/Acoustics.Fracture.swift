@@ -1,4 +1,4 @@
-#if Contact && Galerkin
+#if Fracture
     extension Acoustics {
         /// The sound of something brittle breaking: a crack running through a pane at its terminal speed, the fragments
         /// it frees ringing as small free plates, and each fragment ringing again where it lands.

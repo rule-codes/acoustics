@@ -1,4 +1,4 @@
-#if Contact
+#if String
     internal import Numeric
 
     extension Acoustics.String {

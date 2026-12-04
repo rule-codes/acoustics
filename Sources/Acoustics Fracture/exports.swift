@@ -1,4 +1,4 @@
-#if Contact && Galerkin
+#if Fracture
     @_exported public import Acceleration
     @_exported public import Acoustics
     @_exported public import Contact

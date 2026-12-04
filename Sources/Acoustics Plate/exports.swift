@@ -1,4 +1,4 @@
-#if Galerkin
+#if Plate
     @_exported public import Acoustics
     @_exported public import Density
     @_exported public import Eigen
