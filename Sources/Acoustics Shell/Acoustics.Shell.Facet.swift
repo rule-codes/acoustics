@@ -23,9 +23,8 @@
     }
 
     extension Acoustics.Shell.Facet {
-        typealias Square = Galerkin.Reference.Quadrilateral
 
-        static let quadrature = Square.quadrature(degree: 3, Double.self)
+        static let quadrature = Galerkin.Reference.Quadrilateral.quadrature(degree: 3, Double.self)
 
         /// The share of the in-plane shear stiffness that ties the turn about the normal to the membrane's rotation.
         static let drilling = 1e-3
@@ -33,7 +32,7 @@
         /// The facet over these corners, or nil where it has no area or turns over when laid flat.
         init?(corners: [Int], points: [Point<3, Double>], grain: Vector<3, Double>) {
             let positions = corners.map { points[$0] }
-            let middle = Square.shape(at: Point(x: 0.0, y: 0.0))
+            let middle = Galerkin.Reference.Quadrilateral.shape(at: Point(x: 0.0, y: 0.0))
             let jacobian = Galerkin.Jacobian.Surface(middle, corners: positions)
             let length = jacobian.normal.length
             guard length > 0 else { return nil }
@@ -66,7 +65,7 @@
 
         /// The shape functions and their gradients in the facet's axes at (ξ, η), with the area element.
         func gradients(at point: Point<2, Double>) -> (values: [Double], x: [Double], y: [Double], area: Double) {
-            let shape = Square.shape(at: point)
+            let shape = Galerkin.Reference.Quadrilateral.shape(at: point)
             let jacobian = Galerkin.Jacobian(shape, corners: plate.corners)
             let (x, y) = jacobian.gradients(shape)
             return (shape.values, x, y, jacobian.determinant)
@@ -77,7 +76,7 @@
             var xi = 0.0
             var eta = 0.0
             for _ in 0..<20 {
-                let shape = Square.shape(at: Point(x: xi, y: eta))
+                let shape = Galerkin.Reference.Quadrilateral.shape(at: Point(x: xi, y: eta))
                 let jacobian = Galerkin.Jacobian(shape, corners: plate.corners)
                 var px = 0.0
                 var py = 0.0

@@ -33,41 +33,6 @@
         }
     }
 
-    extension Acoustics.Plate.Material {
-        /// Young's moduli along the plate's two axes.
-        public struct Young: Hashable, Sendable {
-            public var x: Modulus.Young.Value<Double>
-            public var y: Modulus.Young.Value<Double>
-
-            @inlinable
-            public init(x: Modulus.Young.Value<Double>, y: Modulus.Young.Value<Double>) {
-                self.x = x
-                self.y = y
-            }
-        }
-
-        /// The shear moduli in the plate's three planes.
-        public struct Shear: Hashable, Sendable {
-            /// In the plate's plane.
-            public var xy: Modulus.Shear.Value<Double>
-            /// Through the thickness, along x.
-            public var xz: Modulus.Shear.Value<Double>
-            /// Through the thickness, along y.
-            public var yz: Modulus.Shear.Value<Double>
-
-            @inlinable
-            public init(
-                xy: Modulus.Shear.Value<Double>,
-                xz: Modulus.Shear.Value<Double>,
-                yz: Modulus.Shear.Value<Double>
-            ) {
-                self.xy = xy
-                self.xz = xz
-                self.yz = yz
-            }
-        }
-    }
-
     extension Acoustics.Plate.Material: Hashable {}
     extension Acoustics.Plate.Material: Sendable {}
 

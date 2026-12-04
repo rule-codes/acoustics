@@ -633,8 +633,8 @@
                                     now,
                                     was,
                                     { length * contact.energy(pressed: Space.Physical.metres($0)).underlying },
-                                    { length * contact.force(pressed: Space.Physical.metres($0)).underlying },
-                                    {
+                                    force: { length * contact.force(pressed: Space.Physical.metres($0)).underlying },
+                                    firmness: {
                                         $0 > 0
                                             ? contact.exponent * length
                                                 * contact.force(pressed: Space.Physical.metres($0)).underlying / $0 : 0
@@ -680,8 +680,8 @@
                                 radius - now,
                                 radius - was,
                                 { share * contact.energy(pressed: Space.Physical.metres($0)).underlying },
-                                { share * contact.force(pressed: Space.Physical.metres($0)).underlying },
-                                {
+                                force: { share * contact.force(pressed: Space.Physical.metres($0)).underlying },
+                                firmness: {
                                     $0 > 0
                                         ? contact.exponent * share
                                             * contact.force(pressed: Space.Physical.metres($0)).underlying / $0 : 0
@@ -979,8 +979,8 @@
             _ now: Double,
             _ was: Double,
             _ energy: (Double) -> Double,
-            _ force: (Double) -> Double,
-            _ firmness: (Double) -> Double
+            force: (Double) -> Double,
+            firmness: (Double) -> Double
         ) -> (value: Double, slope: Double) {
             let change = now - was
             if change.magnitude < 1e-12 {

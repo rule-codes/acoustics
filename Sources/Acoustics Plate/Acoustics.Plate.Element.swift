@@ -43,14 +43,13 @@
     }
 
     extension Acoustics.Plate.Element {
-        typealias Square = Galerkin.Reference.Quadrilateral
 
         /// The 2 × 2 Gauss rule, exact to degree three.
-        static let quadrature = Square.quadrature(degree: 3, Double.self)
+        static let quadrature = Galerkin.Reference.Quadrilateral.quadrature(degree: 3, Double.self)
 
         /// The shape functions and the Jacobian at (ξ, η).
         func map(_ point: Point<2, Double>) -> (shape: Galerkin.Shape<Double>, jacobian: Galerkin.Jacobian<Double>) {
-            let shape = Square.shape(at: point)
+            let shape = Galerkin.Reference.Quadrilateral.shape(at: point)
             return (shape, Galerkin.Jacobian(shape, corners: corners))
         }
 
@@ -58,7 +57,7 @@
         /// convex quadrilateral.
         public var determinant: Double {
             var least = Double.infinity
-            for point in Self.quadrature.points + Square.corners(Double.self) {
+            for point in Self.quadrature.points + Galerkin.Reference.Quadrilateral.corners(Double.self) {
                 least = Swift.min(least, map(point).jacobian.determinant)
             }
             return least
