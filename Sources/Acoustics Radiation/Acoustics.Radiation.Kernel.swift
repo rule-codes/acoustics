@@ -1,5 +1,5 @@
 #if Galerkin
-    public import Complex
+    internal import Complex
     internal import Galerkin
     internal import Numeric
 

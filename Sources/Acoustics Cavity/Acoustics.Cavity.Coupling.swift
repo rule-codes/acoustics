@@ -1,6 +1,6 @@
 #if Galerkin
     public import Acoustics
-    public import Eigen
+    internal import Eigen
     internal import Galerkin
 
     extension Acoustics.Cavity {

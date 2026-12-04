@@ -540,7 +540,7 @@
                 }
                 for index in 0..<r.count { r[index] = 0 }
                 sites.removeAll(keepingCapacity: true)
-                (0..<total).forEach { index in
+                for index in mu.indices {
                     let fromUp = resting ? ups[index] : from.up[index]
                     let fromAcross = resting ? acrosses[index] : from.across[index]
                     mu[index] = (fromUp + ups[index]) / 2
@@ -606,9 +606,9 @@
                 }
                 // WHY: where nothing touches, now or two steps before, nothing below adds anything.
                 if !untouched {
-                    (0..<total).forEach { index in
+                    for index in mu.indices {
                         let at = unknown[index]
-                        guard at >= 0 else { return }
+                        guard at >= 0 else { continue }
                         let vertex = vertices[index]
                         let fromUp = resting ? ups[index] : from.up[index]
                         let fromAcross = resting ? acrosses[index] : from.across[index]
@@ -663,7 +663,7 @@
                                 }
                             }
                         }
-                        guard let press else { return }
+                        guard let press else { continue }
                         let finger = fingers[press.finger]
                         let radius = finger.radius.underlying
                         let contact = finger.contact
