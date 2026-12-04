@@ -13,12 +13,12 @@
         public struct Rosin: Hashable, Sendable {
             /// The friction left at high sliding speed.
             public var sliding: Friction.Value<Double>
-            /// The first rise above `sliding` toward rest, and the speed it falls away over.
+            /// The first rise above `sliding` toward rest; it falls away over `speed.slow`.
             public var slow: Friction.Value<Double>
-            public var slowSpeed: Velocity.Value<Double>
-            /// The second rise, and the speed it falls away over.
+            /// The second rise; it falls away over `speed.fast`.
             public var fast: Friction.Value<Double>
-            public var fastSpeed: Velocity.Value<Double>
+            /// The speeds the two rises fall away over.
+            public var speed: Speed
 
             public init(
                 sliding: Friction.Value<Double> = Friction.amount(0.35),
@@ -29,9 +29,8 @@
             ) {
                 self.sliding = sliding
                 self.slow = slow
-                self.slowSpeed = slowSpeed
                 self.fast = fast
-                self.fastSpeed = fastSpeed
+                self.speed = Speed(slow: slowSpeed, fast: fastSpeed)
             }
         }
     }
@@ -44,8 +43,22 @@
         @inlinable
         public func friction(sliding speed: Double) -> Double {
             let speed = speed.magnitude
-            return sliding.underlying + slow.underlying * Double.math.exp(-speed / slowSpeed.underlying)
-                + fast.underlying * Double.math.exp(-speed / fastSpeed.underlying)
+            return sliding.underlying + slow.underlying * Double.math.exp(-speed / self.speed.slow.underlying)
+                + fast.underlying * Double.math.exp(-speed / self.speed.fast.underlying)
+        }
+    }
+
+    extension Acoustics.String.Rosin {
+        @available(*, deprecated, renamed: "speed.slow")
+        public var slowSpeed: Velocity.Value<Double> {
+            get { speed.slow }
+            set { speed.slow = newValue }
+        }
+
+        @available(*, deprecated, renamed: "speed.fast")
+        public var fastSpeed: Velocity.Value<Double> {
+            get { speed.fast }
+            set { speed.fast = newValue }
         }
     }
 #endif

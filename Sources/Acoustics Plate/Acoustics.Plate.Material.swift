@@ -102,11 +102,11 @@
                     density: wood.density,
                     young: Young(x: wood.young.longitudinal, y: wood.young.radial),
                     shear: Shear(
-                        xy: wood.shear.longitudinalRadial,
-                        xz: wood.shear.longitudinalTangential,
-                        yz: wood.shear.radialTangential
+                        xy: wood.shear.longitudinal.radial,
+                        xz: wood.shear.longitudinal.tangential,
+                        yz: wood.shear.radial.tangential
                     ),
-                    poisson: wood.poisson.longitudinalRadial
+                    poisson: wood.poisson.radial
                 )
 
             case .flat:
@@ -114,11 +114,11 @@
                     density: wood.density,
                     young: Young(x: wood.young.longitudinal, y: wood.young.tangential),
                     shear: Shear(
-                        xy: wood.shear.longitudinalTangential,
-                        xz: wood.shear.longitudinalRadial,
-                        yz: wood.shear.radialTangential
+                        xy: wood.shear.longitudinal.tangential,
+                        xz: wood.shear.longitudinal.radial,
+                        yz: wood.shear.radial.tangential
                     ),
-                    poisson: wood.poisson.longitudinalTangential
+                    poisson: wood.poisson.tangential
                 )
             }
         }

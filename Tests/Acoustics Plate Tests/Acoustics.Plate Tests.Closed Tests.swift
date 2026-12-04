@@ -76,7 +76,7 @@
             let plate = Acoustics.Plate(
                 mesh: `Acoustics.Plate Tests`.rectangle(a, b, columns: 80, rows: 50),
                 thickness: Space.Physical.metres(0.003),
-                material: Acoustics.Plate.Material(.sitkaSpruce, cut: .quarter),
+                material: Acoustics.Plate.Material(.spruce.sitka, cut: .quarter),
                 edge: .supported
             )
             var expected: [Double] = []

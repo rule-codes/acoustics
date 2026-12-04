@@ -39,7 +39,7 @@
             let plate = Acoustics.Plate(
                 mesh: `Acoustics.Plate Tests`.rectangle(a, b, columns: 32, rows: 20),
                 thickness: Space.Physical.metres(0.003),
-                material: Acoustics.Plate.Material(.sitkaSpruce, cut: .quarter),
+                material: Acoustics.Plate.Material(.spruce.sitka, cut: .quarter),
                 edge: .supported
             )
             let system = try Acoustics.Plate.System(plate)
@@ -58,7 +58,7 @@
             let plate = Acoustics.Plate(
                 mesh: `Acoustics.Plate Tests`.rectangle(0.4, 0.25, columns: 32, rows: 20),
                 thickness: Space.Physical.metres(0.003),
-                material: Acoustics.Plate.Material(.sitkaSpruce, cut: .quarter),
+                material: Acoustics.Plate.Material(.spruce.sitka, cut: .quarter),
                 edge: .supported
             )
             let modes = try Acoustics.Plate.Modes(plate, count: 2)

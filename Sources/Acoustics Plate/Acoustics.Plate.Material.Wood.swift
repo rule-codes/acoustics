@@ -27,64 +27,6 @@
     }
 
     extension Acoustics.Plate.Material.Wood {
-        /// How a board is cut from the log, which decides the wood's axes that lie in the plate.
-        public enum Cut: Hashable, Sendable, CaseIterable {
-            /// The plate lies in the longitudinal–radial plane, as a soundboard does.
-            case quarter
-            /// The plate lies in the longitudinal–tangential plane.
-            case flat
-        }
-
-        public struct Young: Hashable, Sendable {
-            public var longitudinal: Modulus.Young.Value<Double>
-            public var radial: Modulus.Young.Value<Double>
-            public var tangential: Modulus.Young.Value<Double>
-
-            @inlinable
-            public init(
-                longitudinal: Modulus.Young.Value<Double>,
-                radial: Modulus.Young.Value<Double>,
-                tangential: Modulus.Young.Value<Double>
-            ) {
-                self.longitudinal = longitudinal
-                self.radial = radial
-                self.tangential = tangential
-            }
-        }
-
-        public struct Shear: Hashable, Sendable {
-            public var longitudinalRadial: Modulus.Shear.Value<Double>
-            public var longitudinalTangential: Modulus.Shear.Value<Double>
-            public var radialTangential: Modulus.Shear.Value<Double>
-
-            @inlinable
-            public init(
-                longitudinalRadial: Modulus.Shear.Value<Double>,
-                longitudinalTangential: Modulus.Shear.Value<Double>,
-                radialTangential: Modulus.Shear.Value<Double>
-            ) {
-                self.longitudinalRadial = longitudinalRadial
-                self.longitudinalTangential = longitudinalTangential
-                self.radialTangential = radialTangential
-            }
-        }
-
-        public struct Poisson: Hashable, Sendable {
-            public var longitudinalRadial: Strain.Ratio.Value<Double>
-            public var longitudinalTangential: Strain.Ratio.Value<Double>
-
-            @inlinable
-            public init(
-                longitudinalRadial: Strain.Ratio.Value<Double>,
-                longitudinalTangential: Strain.Ratio.Value<Double>
-            ) {
-                self.longitudinalRadial = longitudinalRadial
-                self.longitudinalTangential = longitudinalTangential
-            }
-        }
-    }
-
-    extension Acoustics.Plate.Material.Wood {
         /// The wood the USDA Wood Handbook's tables give, at 12% moisture content.
         ///
         /// - `specificGravity`: Table 5–3a, on ovendry mass and volume at 12% moisture content.
@@ -110,39 +52,23 @@
                     tangential: Modulus.Young.pascals(longitudinal * ratios.tangential)
                 ),
                 shear: Shear(
-                    longitudinalRadial: Modulus.Shear.pascals(longitudinal * ratios.lr),
-                    longitudinalTangential: Modulus.Shear.pascals(longitudinal * ratios.lt),
-                    radialTangential: Modulus.Shear.pascals(longitudinal * ratios.rt)
+                    longitudinal: Shear.Longitudinal(
+                        radial: Modulus.Shear.pascals(longitudinal * ratios.lr),
+                        tangential: Modulus.Shear.pascals(longitudinal * ratios.lt)
+                    ),
+                    radial: Shear.Radial(tangential: Modulus.Shear.pascals(longitudinal * ratios.rt))
                 ),
                 poisson: Poisson(
-                    longitudinalRadial: Strain.Ratio.amount(poisson.lr),
-                    longitudinalTangential: Strain.Ratio.amount(poisson.lt)
+                    radial: Strain.Ratio.amount(poisson.lr),
+                    tangential: Strain.Ratio.amount(poisson.lt)
                 )
             )
         }
     }
 
     extension Acoustics.Plate.Material.Wood {
-        /// Sitka spruce (Picea sitchensis), the soundboard wood. Table 5–3a page 5–8; Table 5–1 "Spruce, Sitka";
-        /// Table 5–2 "Spruce, Sitka".
-        public static var sitkaSpruce: Self {
-            Self(
-                specificGravity: 0.40,
-                modulus: 10_800,
-                ratios: (tangential: 0.043, radial: 0.078, lr: 0.064, lt: 0.061, rt: 0.003),
-                poisson: (lr: 0.372, lt: 0.467)
-            )
-        }
-
-        /// Engelmann spruce (Picea engelmannii). Table 5–3a page 5–8; Tables 5–1 and 5–2 "Spruce, Engelmann".
-        public static var engelmannSpruce: Self {
-            Self(
-                specificGravity: 0.35,
-                modulus: 8_900,
-                ratios: (tangential: 0.059, radial: 0.128, lr: 0.124, lt: 0.120, rt: 0.010),
-                poisson: (lr: 0.422, lt: 0.462)
-            )
-        }
+        /// The spruces: Sitka, the soundboard wood, and Engelmann.
+        public static var spruce: Spruce { Spruce() }
 
         /// Western redcedar (Thuja plicata). Table 5–3a page 5–7 "Western redcedar"; Tables 5–1 and 5–2
         /// "Cedar, western red".
@@ -185,5 +111,12 @@
                 poisson: (lr: 0.495, lt: 0.632)
             )
         }
+    }
+    extension Acoustics.Plate.Material.Wood {
+        @available(*, deprecated, renamed: "spruce.sitka")
+        public static var sitkaSpruce: Self { spruce.sitka }
+
+        @available(*, deprecated, renamed: "spruce.engelmann")
+        public static var engelmannSpruce: Self { spruce.engelmann }
     }
 #endif

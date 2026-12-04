@@ -15,7 +15,7 @@
             return (mesh, T.rim(mesh, 0.4, 0.25))
         }
 
-        static let spruce = Acoustics.Plate.Material(.sitkaSpruce, cut: .quarter)
+        static let spruce = Acoustics.Plate.Material(.spruce.sitka, cut: .quarter)
 
         @Test
         func `A flat shell bends as the plate does`() throws {

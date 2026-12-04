@@ -239,7 +239,7 @@
             let mesh = try T.rectangle(l, w, columns: 40, rows: 2)
             var held: [Int: Acoustics.Shell.Hold] = [:]
             for (index, p) in mesh.vertices.enumerated() {
-                var hold: Acoustics.Shell.Hold = [.y, .turnX]
+                var hold: Acoustics.Shell.Hold = [.y, .turn.x]
                 if abs(p.x) < 1e-12 { hold.formUnion([.x, .z]) }
                 if abs(p.x - l) < 1e-12 { hold.formUnion(.z) }
                 held[index] = hold

@@ -26,7 +26,7 @@
             0.1575 * Swift.max(0, 1 - (x + 0.02) * (x + 0.02) / (0.24 * 0.24)).squareRoot()
         }
 
-        static let spruce = Acoustics.Plate.Material(.sitkaSpruce, cut: .quarter)
+        static let spruce = Acoustics.Plate.Material(.spruce.sitka, cut: .quarter)
         static let walnut = Acoustics.Plate.Material(.blackWalnut, cut: .quarter)
         static let up = Vector<3, Double>(x: 0, y: 0, z: 1)
 

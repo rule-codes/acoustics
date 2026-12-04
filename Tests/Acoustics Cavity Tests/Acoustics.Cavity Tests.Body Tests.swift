@@ -184,7 +184,7 @@
             width b: Double,
             height: (Plane) -> Double
         ) -> [Int: Acoustics.Plate.Material] {
-            let wood = Acoustics.Plate.Material.Wood.sitkaSpruce
+            let wood = Acoustics.Plate.Material.Wood.spruce.sitka
             let el = wood.young.longitudinal.underlying
             let ex = material.young.x.underlying
             let ey = material.young.y.underlying
@@ -211,7 +211,7 @@
                 barred.young.y = Modulus.Young.amount(eyb)
                 barred.poisson = Strain.Ratio.amount(nu)
                 barred.shear.yz = Modulus.Shear.amount(
-                    material.shear.yz.underlying + cover * wood.shear.longitudinalRadial.underlying * h / t
+                    material.shear.yz.underlying + cover * wood.shear.longitudinal.radial.underlying * h / t
                 )
                 barred.density = Density.amount(material.density.underlying + cover * wood.density.underlying * h / t)
                 result[index] = barred
@@ -248,7 +248,7 @@
                     hole: Point(x: 0.09, y: 0),
                     radius: 0.044,
                     thickness: 0.0025,
-                    material: Acoustics.Plate.Material(.sitkaSpruce, cut: .quarter)
+                    material: Acoustics.Plate.Material(.spruce.sitka, cut: .quarter)
                 )
                 self.mesh = mesh
                 self.cavity = cavity
@@ -334,7 +334,7 @@
                 let mesh = try Mesh(inside: outline, around: centre, cells: 8)
                 let volume = try Mesh<Point<3, Double>>.Volume(under: outline, around: centre, depth: 0.153, cells: 8)
                 let cavity = `Acoustics.Cavity Tests`.Body.cavity(volume)
-                let spruce = Acoustics.Plate.Material(.sitkaSpruce, cut: .quarter)
+                let spruce = Acoustics.Plate.Material(.spruce.sitka, cut: .quarter)
                 let bars = `Acoustics.Cavity Tests`.Body.barred(
                     mesh,
                     material: spruce,
