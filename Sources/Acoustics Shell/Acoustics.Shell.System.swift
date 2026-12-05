@@ -45,7 +45,7 @@
             var held: [Int: Set<Int>] = [:]
             for (vertex, hold) in shell.held { held[vertex] = hold.components }
             for vertex in points.indices where !used[vertex] { held[vertex] = Set(0..<6) }
-            let unknowns = Galerkin.Unknowns(vertices: points.count, components: 6, held: held)
+            let unknowns = Galerkin.Unknowns(vertices: Cardinal(UInt(points.count)), components: 6, held: held)
             var stiffness = Galerkin.Assembly<Double>(unknowns)
             var mass = stiffness
             for (index, facet) in facets.enumerated() {
@@ -63,7 +63,9 @@
             }
             self.stiffness = stiffness.matrix
             self.mass = mass.matrix
-            self.motion = points.indices.map { vertex in (0..<3).map { unknowns[vertex, $0] } }
+            self.motion = points.indices.map { vertex in
+                (0..<3).map { unknowns[Ordinal(UInt(vertex)), Ordinal(UInt($0))].map(Int.init(bitPattern:)) }
+            }
         }
 
         /// The mode of an eigenpair: its frequency, its shape scaled so that the longest motion is one, and its mass at

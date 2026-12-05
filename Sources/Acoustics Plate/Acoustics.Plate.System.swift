@@ -43,7 +43,7 @@
             if let stray = plate.materials.keys.first(where: { !faces.indices.contains($0) }) { throw .face(stray) }
             let held = Self.held(plate.edge, exceptions: plate.exceptions, points: points, outline: plate.mesh.outline)
 
-            let unknowns = Galerkin.Unknowns(vertices: points.count, components: 3, held: held.fixed)
+            let unknowns = Galerkin.Unknowns(vertices: Cardinal(UInt(points.count)), components: 3, held: held.fixed)
 
             let h = plate.thickness.underlying
             func constants(_ material: Acoustics.Plate.Material) -> Constants { Constants(material, thickness: h) }
@@ -60,7 +60,7 @@
             }
             self.stiffness = stiffness.matrix
             self.mass = mass.matrix
-            self.deflection = points.indices.map { unknowns[$0, 0] }
+            self.deflection = points.indices.map { unknowns[Ordinal(UInt($0)), 0].map(Int.init(bitPattern:)) }
             self.faces = faces
             self.elements = elements
         }
@@ -109,7 +109,7 @@
                         let sign: Double = turn < 0 ? -1 : 1
                         let tx = d[0].x + sign * d[1].x
                         let ty = d[0].y + sign * d[1].y
-                        rotations[vertex] = Galerkin.Rotation(1, 2, along: (x: tx, y: ty))
+                        rotations[vertex] = Galerkin.Rotation(1 as Ordinal, 2 as Ordinal, along: (x: tx, y: ty))
                         fixed[vertex] = [0, 1]
                     } else {
                         fixed[vertex] = [0, 1, 2]

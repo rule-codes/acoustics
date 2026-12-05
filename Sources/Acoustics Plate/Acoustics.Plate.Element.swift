@@ -67,8 +67,8 @@
         func covariant(_ xi: Double, _ eta: Double, along: Bool) -> [Double] {
             let (s, j) = map(Point(x: xi, y: eta))
             let d = along ? s.xi : s.eta
-            let dx = along ? j.xXi : j.xEta
-            let dy = along ? j.yXi : j.yEta
+            let dx = along ? j.xi.x : j.eta.x
+            let dy = along ? j.xi.y : j.eta.y
             var row = [Double](repeating: 0, count: 12)
             (0..<4).forEach { i in
                 row[3 * i] = d[i]

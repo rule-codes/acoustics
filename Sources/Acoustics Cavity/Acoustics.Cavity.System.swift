@@ -36,7 +36,7 @@
             )
 
             let unknowns = Galerkin.Unknowns(
-                vertices: points.count,
+                vertices: Cardinal(UInt(points.count)),
                 components: 1,
                 held: Dictionary(uniqueKeysWithValues: cavity.open.map { ($0, [0]) })
             )
@@ -84,7 +84,7 @@
             }
             self.stiffness = stiffness.matrix
             self.mass = mass.matrix
-            self.pressure = points.indices.map { unknowns[$0, 0] }
+            self.pressure = points.indices.map { unknowns[Ordinal(UInt($0)), 0].map(Int.init(bitPattern:)) }
         }
 
         /// The mode of an eigenpair: its frequency, its shape scaled to a largest pressure of one, and its modal volume

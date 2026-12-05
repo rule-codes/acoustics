@@ -86,8 +86,8 @@
                 }
                 let (dx, dy) = (x - px, y - py)
                 let det = jacobian.determinant
-                let dxi = (jacobian.yEta * dx - jacobian.xEta * dy) / det
-                let deta = (-jacobian.yXi * dx + jacobian.xXi * dy) / det
+                let dxi = (jacobian.eta.y * dx - jacobian.eta.x * dy) / det
+                let deta = (-jacobian.xi.y * dx + jacobian.xi.x * dy) / det
                 xi += dxi
                 eta += deta
                 if Swift.abs(dxi) + Swift.abs(deta) < 1e-13 { break }
@@ -260,7 +260,7 @@
                 }
                 return (g.values, axial, curvature, turning, shearing)
             }
-            let rule = Galerkin.Quadrature<1, Double>.gauss(count: 3)
+            let rule = Galerkin.Quadrature<1, Double>.gauss(count: Cardinal(UInt(3)))
             for (node, weight) in zip(rule.nodes, rule.weights) {
                 let s = (node + 1) / 2
                 let ds = piece.share * weight * length / 2
