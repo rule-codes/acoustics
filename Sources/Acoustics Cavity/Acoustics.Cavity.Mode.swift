@@ -1,4 +1,4 @@
-#if Galerkin
+#if Cavity
     extension Acoustics.Cavity {
         /// One acoustic mode of a body of air: its frequency, its pressure shape, and the volume that sets how strongly
         /// the walls drive it.

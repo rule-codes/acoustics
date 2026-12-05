@@ -1,4 +1,4 @@
-#if Contact && Galerkin
+#if Fracture
     extension Acoustics.Fracture {
         /// One bending mode of a fragment, its shape scaled to a mean square of one over the fragment, so a mode moving
         /// at speed V carries ½ m V².

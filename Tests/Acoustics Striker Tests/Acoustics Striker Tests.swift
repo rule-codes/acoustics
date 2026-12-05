@@ -1,4 +1,4 @@
-#if Contact
+#if Striker
     import Acoustics_Striker
     import Testing
 

@@ -4,7 +4,8 @@ import PackageDescription
 let package = Package(
     name: "acoustics",
     platforms: [.macOS(.v27), .iOS(.v27), .tvOS(.v27), .watchOS(.v27), .visionOS(.v27)],
-    products: [.library(name: "Acoustics", targets: ["Acoustics"]),
+    products: [
+        .library(name: "Acoustics", targets: ["Acoustics"]),
         .library(name: "Acoustics Cavity", targets: ["Acoustics Cavity"]),
         .library(name: "Acoustics Fracture", targets: ["Acoustics Fracture"]),
         .library(name: "Acoustics Membrane", targets: ["Acoustics Membrane"]),
@@ -18,8 +19,28 @@ let package = Package(
         .library(name: "Acoustics Voice", targets: ["Acoustics Voice"]),
     ],
     traits: [
-        .trait(name: "Galerkin", description: "Plate, shell, cavity and radiation: modes solved by Galerkin's method"),
-        .trait(name: "Contact", description: "Striker, resonator, string and fracture: bodies struck and set ringing"),
+        .trait(name: "Plate", description: "Acoustics Plate: a plate's modes, solved by Galerkin's method"),
+        .trait(name: "Shell", description: "Acoustics Shell: a shell's modes, solved by Galerkin's method", enabledTraits: ["Plate"]),
+        .trait(name: "Cavity", description: "Acoustics Cavity: a cavity's modes, solved by Galerkin's method"),
+        .trait(name: "Radiation", description: "Acoustics Radiation: radiation into the air, solved by Galerkin's method"),
+        .trait(name: "Striker", description: "Acoustics Striker: a body that strikes"),
+        .trait(name: "Resonator", description: "Acoustics Resonator: a body struck and set ringing", enabledTraits: ["Striker"]),
+        .trait(name: "String", description: "Acoustics String: a string set ringing", enabledTraits: ["Resonator"]),
+        .trait(
+            name: "Fracture",
+            description: "Acoustics Fracture: a body that breaks, and its fragments set ringing",
+            enabledTraits: ["Plate", "Resonator", "Striker"]
+        ),
+        .trait(
+            name: "Galerkin",
+            description: "Deprecated: Plate, Shell, Cavity and Radiation, each its own trait now",
+            enabledTraits: ["Plate", "Shell", "Cavity", "Radiation"]
+        ),
+        .trait(
+            name: "Contact",
+            description: "Deprecated: Striker, Resonator, String and Fracture, each its own trait now",
+            enabledTraits: ["Striker", "Resonator", "String", "Fracture"]
+        ),
         .trait(name: "Bessel", description: "Membrane: a drum head's modes in Bessel functions"),
         .trait(name: "Threefry", description: "Turbulence: noise drawn from a Threefry generator"),
         .trait(name: "Fourier", description: "Voice: a source-filter voice shaped in the Fourier domain"),
@@ -62,6 +83,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/slowness", branch: "main"),
         .package(url: "https://github.com/rule-codes/fourier", branch: "main"),
         .package(url: "https://github.com/rule-codes/flow", branch: "main"),
+        .package(url: "https://github.com/rule-codes/index", branch: "main"),
     ],
     targets: [
         .target(
@@ -82,6 +104,7 @@ let package = Package(
             name: "Acoustics Cavity",
             dependencies: [
                 .target(name: "Acoustics"),
+                .product(name: "Index", package: "index"),
                 .product(name: "Galerkin", package: "galerkin"),
                 .product(name: "Sparse", package: "sparse"),
                 .product(name: "Eigen", package: "eigen"),
@@ -156,6 +179,7 @@ let package = Package(
             name: "Acoustics Plate",
             dependencies: [
                 .target(name: "Acoustics"),
+                .product(name: "Index", package: "index"),
                 .product(name: "Sparse", package: "sparse"),
                 .product(name: "Eigen", package: "eigen"),
                 .product(name: "Galerkin", package: "galerkin"),
@@ -222,6 +246,7 @@ let package = Package(
             name: "Acoustics Shell",
             dependencies: [
                 .target(name: "Acoustics"),
+                .product(name: "Index", package: "index"),
                 .product(name: "Galerkin", package: "galerkin"),
                 .product(name: "Sparse", package: "sparse"),
                 .product(name: "Eigen", package: "eigen"),

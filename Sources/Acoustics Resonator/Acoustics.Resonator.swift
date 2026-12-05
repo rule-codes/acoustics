@@ -1,4 +1,4 @@
-#if Contact
+#if Resonator
     internal import Numeric
 
     extension Acoustics {

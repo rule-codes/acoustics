@@ -1,4 +1,4 @@
-#if Galerkin
+#if Radiation
     public import Mesh
 
     extension Acoustics.Radiation {
@@ -36,7 +36,6 @@
                         throw .vertex(index)
                     }
                 }
-                // The volume the faces enclose, with the baffle's plane closing it, and their area projected on it.
                 var volume = 0.0
                 var projection = 0.0
                 for face in faces {
@@ -56,16 +55,6 @@
     }
 
     extension Acoustics.Radiation.Body {
-        /// Where the air is.
-        public enum Mounting: Hashable, Sendable {
-            /// All around the body, without bound.
-            case free
-            /// Above an infinite rigid plane, z = 0, the body on or above it: the air fills z > 0.
-            case baffled
-        }
-    }
-
-    extension Acoustics.Radiation.Body {
         /// The total area of the surface's faces.
         public var area: Space::Space.Area<Space.Physical>.Value<Double> {
             Space::Space.Area<Space.Physical>.amount(faces.reduce(0.0) { $0 + $1.area })
@@ -80,7 +69,7 @@
         static func interior(_ faces: [Face], baffled: Bool) -> [Vector<3, Double>] {
             let count = Swift.min(faces.count, Swift.max(8, faces.count / 8))
             var points: [Vector<3, Double>] = []
-            for step in 0..<count {
+            (0..<count).forEach { step in
                 let face = faces[step * faces.count / count]
                 let direction = Vector<3, Double>.zero - face.normal
                 var reach = Double.infinity
@@ -90,7 +79,7 @@
                     }
                 }
                 if baffled && direction.z < 0 { reach = Swift.min(reach, face.centroid.z / -direction.z) }
-                guard reach.isFinite, reach > 0 else { continue }
+                guard reach.isFinite, reach > 0 else { return }
                 let golden = Double(step) * 0.618_033_988_749_894_8
                 let share = 0.2 + 0.6 * (golden - golden.rounded(.down))
                 points.append(face.centroid + direction.scaled(by: share * reach))
@@ -99,62 +88,5 @@
         }
     }
 
-    extension Acoustics.Radiation.Body {
-        /// A flat triangle of the surface.
-        struct Face {
-            /// The mesh's vertices at its corners.
-            let vertices: [Int]
-            /// Its corners in metres, counterclockwise seen from the air.
-            let corners: [Vector<3, Double>]
-            /// The unit normal, into the air.
-            let normal: Vector<3, Double>
-            let area: Double
-            let centroid: Vector<3, Double>
-            /// Its longest edge.
-            let diameter: Double
-            /// Whether it lies in the baffle's plane.
-            let planar: Bool
-
-            init(vertices: [Int], corners: [Vector<3, Double>]) {
-                self.vertices = vertices
-                self.corners = corners
-                let cross = (corners[1] - corners[0]).cross(corners[2] - corners[0])
-                let length = cross.length
-                self.area = length / 2
-                self.normal = length > 0 ? cross.scaled(by: 1 / length) : .zero
-                self.centroid = (corners[0] + corners[1] + corners[2]).scaled(by: 1.0 / 3)
-                self.diameter = Swift.max(
-                    (corners[1] - corners[0]).length,
-                    (corners[2] - corners[1]).length,
-                    (corners[0] - corners[2]).length
-                )
-                self.planar = corners.allSatisfy { $0.z == 0 }
-            }
-
-            /// How far from `origin` along the unit `direction` the ray meets this face, if it does (Möller and
-            /// Trumbore, 1997).
-            func hit(from origin: Vector<3, Double>, along direction: Vector<3, Double>) -> Double? {
-                let ab = corners[1] - corners[0]
-                let ac = corners[2] - corners[0]
-                let p = direction.cross(ac)
-                let determinant = ab.dot(p)
-                guard Swift.abs(determinant) > 1e-14 * ab.length * ac.length else { return nil }
-                let offset = origin - corners[0]
-                let u = offset.dot(p) / determinant
-                guard u >= 0, u <= 1 else { return nil }
-                let q = offset.cross(ab)
-                let v = direction.dot(q) / determinant
-                guard v >= 0, u + v <= 1 else { return nil }
-                let distance = ac.dot(q) / determinant
-                return distance > 0 ? distance : nil
-            }
-
-            var reversed: Self {
-                Self(vertices: [vertices[0], vertices[2], vertices[1]], corners: [corners[0], corners[2], corners[1]])
-            }
-        }
-    }
-
     extension Acoustics.Radiation.Body: Sendable {}
-    extension Acoustics.Radiation.Body.Face: Sendable {}
 #endif

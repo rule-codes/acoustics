@@ -1,4 +1,4 @@
-#if Contact
+#if String
     extension Acoustics.String {
         /// A fingerboard under the string, from the nut to `reach`.
         public struct Board: Sendable {

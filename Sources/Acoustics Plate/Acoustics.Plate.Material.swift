@@ -1,4 +1,4 @@
-#if Galerkin
+#if Plate
     public import Density
     public import Modulus
     public import Strain
@@ -29,41 +29,6 @@
                 self.young = young
                 self.shear = shear
                 self.poisson = poisson
-            }
-        }
-    }
-
-    extension Acoustics.Plate.Material {
-        /// Young's moduli along the plate's two axes.
-        public struct Young: Hashable, Sendable {
-            public var x: Modulus.Young.Value<Double>
-            public var y: Modulus.Young.Value<Double>
-
-            @inlinable
-            public init(x: Modulus.Young.Value<Double>, y: Modulus.Young.Value<Double>) {
-                self.x = x
-                self.y = y
-            }
-        }
-
-        /// The shear moduli in the plate's three planes.
-        public struct Shear: Hashable, Sendable {
-            /// In the plate's plane.
-            public var xy: Modulus.Shear.Value<Double>
-            /// Through the thickness, along x.
-            public var xz: Modulus.Shear.Value<Double>
-            /// Through the thickness, along y.
-            public var yz: Modulus.Shear.Value<Double>
-
-            @inlinable
-            public init(
-                xy: Modulus.Shear.Value<Double>,
-                xz: Modulus.Shear.Value<Double>,
-                yz: Modulus.Shear.Value<Double>
-            ) {
-                self.xy = xy
-                self.xz = xz
-                self.yz = yz
             }
         }
     }
@@ -102,11 +67,11 @@
                     density: wood.density,
                     young: Young(x: wood.young.longitudinal, y: wood.young.radial),
                     shear: Shear(
-                        xy: wood.shear.longitudinalRadial,
-                        xz: wood.shear.longitudinalTangential,
-                        yz: wood.shear.radialTangential
+                        xy: wood.shear.longitudinal.radial,
+                        xz: wood.shear.longitudinal.tangential,
+                        yz: wood.shear.radial.tangential
                     ),
-                    poisson: wood.poisson.longitudinalRadial
+                    poisson: wood.poisson.radial
                 )
 
             case .flat:
@@ -114,11 +79,11 @@
                     density: wood.density,
                     young: Young(x: wood.young.longitudinal, y: wood.young.tangential),
                     shear: Shear(
-                        xy: wood.shear.longitudinalTangential,
-                        xz: wood.shear.longitudinalRadial,
-                        yz: wood.shear.radialTangential
+                        xy: wood.shear.longitudinal.tangential,
+                        xz: wood.shear.longitudinal.radial,
+                        yz: wood.shear.radial.tangential
                     ),
-                    poisson: wood.poisson.longitudinalTangential
+                    poisson: wood.poisson.tangential
                 )
             }
         }

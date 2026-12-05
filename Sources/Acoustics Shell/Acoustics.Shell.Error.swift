@@ -1,4 +1,4 @@
-#if Galerkin
+#if Shell
     public import Eigen
 
     extension Acoustics.Shell {

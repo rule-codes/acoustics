@@ -1,4 +1,4 @@
-#if Galerkin
+#if Cavity && Plate && Shell
     import Acoustics_Cavity
     import Acoustics_Plate
     import Mesh
@@ -63,7 +63,7 @@
                 if (cx - centre.x) * (cx - centre.x) + (cy - centre.y) * (cy - centre.y) < radius * radius {
                     cut.append(corners)
                     var twice = 0.0
-                    for i in 0..<4 { twice += points[i].x * points[(i + 1) % 4].y - points[(i + 1) % 4].x * points[i].y }
+                    (0..<4).forEach { i in twice += points[i].x * points[(i + 1) % 4].y - points[(i + 1) % 4].x * points[i].y }
                     area += twice / 2
                 } else {
                     if let other = materials[index] { keptMaterials[kept.count] = other }
@@ -184,7 +184,7 @@
             width b: Double,
             height: (Plane) -> Double
         ) -> [Int: Acoustics.Plate.Material] {
-            let wood = Acoustics.Plate.Material.Wood.sitkaSpruce
+            let wood = Acoustics.Plate.Material.Wood.spruce.sitka
             let el = wood.young.longitudinal.underlying
             let ex = material.young.x.underlying
             let ey = material.young.y.underlying
@@ -211,7 +211,7 @@
                 barred.young.y = Modulus.Young.amount(eyb)
                 barred.poisson = Strain.Ratio.amount(nu)
                 barred.shear.yz = Modulus.Shear.amount(
-                    material.shear.yz.underlying + cover * wood.shear.longitudinalRadial.underlying * h / t
+                    material.shear.yz.underlying + cover * wood.shear.longitudinal.radial.underlying * h / t
                 )
                 barred.density = Density.amount(material.density.underlying + cover * wood.density.underlying * h / t)
                 result[index] = barred
@@ -248,7 +248,7 @@
                     hole: Point(x: 0.09, y: 0),
                     radius: 0.044,
                     thickness: 0.0025,
-                    material: Acoustics.Plate.Material(.sitkaSpruce, cut: .quarter)
+                    material: Acoustics.Plate.Material(.spruce.sitka, cut: .quarter)
                 )
                 self.mesh = mesh
                 self.cavity = cavity
@@ -334,7 +334,7 @@
                 let mesh = try Mesh(inside: outline, around: centre, cells: 8)
                 let volume = try Mesh<Point<3, Double>>.Volume(under: outline, around: centre, depth: 0.153, cells: 8)
                 let cavity = `Acoustics.Cavity Tests`.Body.cavity(volume)
-                let spruce = Acoustics.Plate.Material(.sitkaSpruce, cut: .quarter)
+                let spruce = Acoustics.Plate.Material(.spruce.sitka, cut: .quarter)
                 let bars = `Acoustics.Cavity Tests`.Body.barred(
                     mesh,
                     material: spruce,
@@ -380,10 +380,10 @@
             // The input admittance at the treble end of the bridge, whose lowest peak Firth (1977) measured at 132 Hz
             // and named the air's (Rossing 2010, §3.10.1, p. 41). The lute is not Firth's, so within 15%.
             let bridge = `Acoustics.Cavity Tests`.Body.nearest(Point(x: Lute.along(11.5), y: -0.05), in: lute.mesh)
-            let reach = body.reach(at: bridge, along: Vector(x: 0, y: 0, z: 1))
+            let reach = body.reach(at: Index(_unchecked: Ordinal(UInt(bridge))), along: Vector(x: 0, y: 0, z: 1))
             let frequencies = stride(from: 60.0, through: 700, by: 0.5).map { $0 }
             let magnitude = frequencies.map { `Acoustics.Cavity Tests`.Body.admittance(body, reach: reach, at: $0) }
-            let peak = (1..<(frequencies.count - 1)).first {
+            let peak = frequencies.indices.dropFirst().dropLast().first {
                 magnitude[$0] > magnitude[$0 - 1] && magnitude[$0] > magnitude[$0 + 1]
             }!
             #expect(abs(frequencies[peak] / 132 - 1) < 0.15, "\(frequencies[peak])")

@@ -52,4 +52,26 @@
             }
         }
     }
+
+    extension Acoustics.Voice.Syrinx {
+        /// The fowl's labia as assumed for `Acoustics.Voice.rooster`: 5.8 mm long across the airway (its width,
+        /// Sverdlova et al. 2012), 1.5 mm thick and 1 mm deep, of soft tissue at 1040 kg/m³, so 9 mg; a stiffness for
+        /// an own frequency of 500 Hz; a damping ratio of 0.1; a cubic damping keeping the swing near a millimetre;
+        /// openings of 0.6 and 0.3 mm²; a surface wave crossing half the labium in 0.1 ms.
+        public static var fowl: Self {
+            let mass = 1040 * 5.8e-3 * 1.5e-3 * 1e-3
+            let omega = 2 * Double.pi * 500
+            return Self(
+                mass: Mass.kilograms(mass),
+                stiffness: Stiffness.amount(mass * omega * omega),
+                loss: Loss.amount(0.2),
+                saturation: 2e3,
+                length: Space.Physical.metres(5.8e-3),
+                thickness: Space.Physical.metres(1.5e-3),
+                entry: Space::Space.Area<Space.Physical>.amount(0.6e-6),
+                exit: Space::Space.Area<Space.Physical>.amount(0.3e-6),
+                delay: Time.Duration.amount(0.1e-3)
+            )
+        }
+    }
 #endif

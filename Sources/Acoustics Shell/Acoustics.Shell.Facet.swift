@@ -1,4 +1,4 @@
-#if Galerkin
+#if Shell
     internal import Galerkin
 
     extension Acoustics.Shell {
@@ -23,9 +23,8 @@
     }
 
     extension Acoustics.Shell.Facet {
-        typealias Square = Galerkin.Reference.Quadrilateral
 
-        static let quadrature = Square.quadrature(degree: 3, Double.self)
+        static let quadrature = Galerkin.Reference.Quadrilateral.quadrature(degree: 3, Double.self)
 
         /// The share of the in-plane shear stiffness that ties the turn about the normal to the membrane's rotation.
         static let drilling = 1e-3
@@ -33,7 +32,7 @@
         /// The facet over these corners, or nil where it has no area or turns over when laid flat.
         init?(corners: [Int], points: [Point<3, Double>], grain: Vector<3, Double>) {
             let positions = corners.map { points[$0] }
-            let middle = Square.shape(at: Point(x: 0.0, y: 0.0))
+            let middle = Galerkin.Reference.Quadrilateral.shape(at: Point(x: 0.0, y: 0.0))
             let jacobian = Galerkin.Jacobian.Surface(middle, corners: positions)
             let length = jacobian.normal.length
             guard length > 0 else { return nil }
@@ -66,7 +65,7 @@
 
         /// The shape functions and their gradients in the facet's axes at (ξ, η), with the area element.
         func gradients(at point: Point<2, Double>) -> (values: [Double], x: [Double], y: [Double], area: Double) {
-            let shape = Square.shape(at: point)
+            let shape = Galerkin.Reference.Quadrilateral.shape(at: point)
             let jacobian = Galerkin.Jacobian(shape, corners: plate.corners)
             let (x, y) = jacobian.gradients(shape)
             return (shape.values, x, y, jacobian.determinant)
@@ -77,7 +76,7 @@
             var xi = 0.0
             var eta = 0.0
             for _ in 0..<20 {
-                let shape = Square.shape(at: Point(x: xi, y: eta))
+                let shape = Galerkin.Reference.Quadrilateral.shape(at: Point(x: xi, y: eta))
                 let jacobian = Galerkin.Jacobian(shape, corners: plate.corners)
                 var px = 0.0
                 var py = 0.0
@@ -106,12 +105,11 @@
             var k = [Double](repeating: 0, count: 576)
             var m = [Double](repeating: 0, count: 576)
             let (bending, inertia) = plate.matrices(thickness: Space.Physical.metres(h), material: material)
-            // The plate's (w, βx, βy) are (w, θ₂, −θ₁).
             let place = [(2, 1.0), (4, 1.0), (3, -1.0)]
-            for a in 0..<12 {
+            (0..<12).forEach { a in
                 let (ra, sa) = place[a % 3]
                 let row = 6 * (a / 3) + ra
-                for b in 0..<12 {
+                (0..<12).forEach { b in
                     let (rb, sb) = place[b % 3]
                     let column = 6 * (b / 3) + rb
                     k[24 * row + column] += sa * sb * bending[12 * a + b]
@@ -135,7 +133,7 @@
                 var ey = ex
                 var gxy = ex
                 var drill = ex
-                for i in 0..<4 {
+                (0..<4).forEach { i in
                     ex[6 * i] = g.x[i]
                     ey[6 * i + 1] = g.y[i]
                     gxy[6 * i] = g.y[i]
@@ -144,17 +142,18 @@
                     drill[6 * i] = 0.5 * g.y[i]
                     drill[6 * i + 1] = -0.5 * g.x[i]
                 }
-                for a in 0..<24 where ex[a] != 0 || ey[a] != 0 || gxy[a] != 0 || drill[a] != 0 {
+                (0..<24).forEach { a in
+                    guard ex[a] != 0 || ey[a] != 0 || gxy[a] != 0 || drill[a] != 0 else { return }
                     let nx = q11 * ex[a] + q12 * ey[a]
                     let ny = q12 * ex[a] + q22 * ey[a]
                     let nxy = q66 * gxy[a]
                     let p = penalty * drill[a]
-                    for b in 0..<24 {
+                    (0..<24).forEach { b in
                         k[24 * a + b] += dA * (nx * ex[b] + ny * ey[b] + nxy * gxy[b] + p * drill[b])
                     }
                 }
-                for i in 0..<4 {
-                    for j in 0..<4 {
+                (0..<4).forEach { i in
+                    (0..<4).forEach { j in
                         let nn = dA * g.values[i] * g.values[j]
                         m[24 * (6 * i) + 6 * j] += rho * h * nn
                         m[24 * (6 * i + 1) + 6 * j + 1] += rho * h * nn
@@ -188,7 +187,6 @@
             for index in 0..<4 {
                 let p = corners[index]
                 let q = corners[(index + 1) % 4]
-                // The inward normal of the edge from p to q of a counterclockwise polygon is (−(q.y − p.y), q.x − p.x).
                 let nx = -(q.y - p.y)
                 let ny = q.x - p.x
                 let length = (nx * nx + ny * ny).squareRoot()
@@ -233,8 +231,12 @@
             var k = [Double](repeating: 0, count: 576)
             var m = [Double](repeating: 0, count: 576)
             func add(_ matrix: inout [Double], _ row: [Double], _ scale: Double) {
-                for a in 0..<24 where row[a] != 0 {
-                    for c in 0..<24 where row[c] != 0 { matrix[24 * a + c] += scale * row[a] * row[c] }
+                (0..<24).forEach { a in
+                    guard row[a] != 0 else { return }
+                    (0..<24).forEach { c in
+                        guard row[c] != 0 else { return }
+                        matrix[24 * a + c] += scale * row[a] * row[c]
+                    }
                 }
             }
             func rows(at s: Double) -> Strains {
@@ -244,9 +246,8 @@
                 var curvature = axial
                 var turning = axial
                 var shearing = axial
-                for i in 0..<4 {
+                (0..<4).forEach { i in
                     let along = sx * g.x[i] + sy * g.y[i]
-                    // ε_s = s·∇(u·s); κ_s = s·∇(β·s) with βx = θ₂, βy = −θ₁; τ = s·∇(θ·s); γ = w,s + β·s.
                     axial[6 * i] = sx * along
                     axial[6 * i + 1] = sy * along
                     curvature[6 * i + 4] = sx * along
@@ -265,14 +266,14 @@
                 let ds = piece.share * weight * length / 2
                 let at = rows(at: s)
                 var stretch = at.axial
-                for a in 0..<24 { stretch[a] += e * at.curvature[a] }
+                (0..<24).forEach { a in stretch[a] += e * at.curvature[a] }
                 add(&k, stretch, ds * young * area)
                 add(&k, at.curvature, ds * young * own)
                 add(&k, at.twist, ds * twist * torsion)
                 var mx = [Double](repeating: 0, count: 24)
                 var my = mx
                 var mz = mx
-                for i in 0..<4 {
+                (0..<4).forEach { i in
                     let n = at.values[i]
                     mx[6 * i] = n
                     mx[6 * i + 4] = e * n
@@ -284,7 +285,6 @@
                 add(&m, my, ds * rho * area)
                 add(&m, mz, ds * rho * area)
             }
-            // The bar's shear at the middle of the piece alone, so that a short piece does not lock.
             let middle = rows(at: 0.5)
             add(&k, middle.shear, piece.share * length * 5.0 / 6 * shear * area)
             return (k, m)
@@ -296,30 +296,28 @@
         /// and turn in space to the facet's axes.
         func turned(_ matrix: [Double]) -> [Double] {
             let rows = [axes.first, axes.second, axes.normal]
-            // R[i][j] = eᵢ · xⱼ
             var r = [Double](repeating: 0, count: 9)
-            for i in 0..<3 {
+            (0..<3).forEach { i in
                 r[3 * i] = rows[i].x
                 r[3 * i + 1] = rows[i].y
                 r[3 * i + 2] = rows[i].z
             }
-            // A T, block by block of three.
             var at = [Double](repeating: 0, count: 576)
-            for row in 0..<24 {
-                for block in 0..<8 {
-                    for j in 0..<3 {
+            (0..<24).forEach { row in
+                (0..<8).forEach { block in
+                    (0..<3).forEach { j in
                         var sum = 0.0
-                        for i in 0..<3 { sum += matrix[24 * row + 3 * block + i] * r[3 * i + j] }
+                        (0..<3).forEach { i in sum += matrix[24 * row + 3 * block + i] * r[3 * i + j] }
                         at[24 * row + 3 * block + j] = sum
                     }
                 }
             }
             var result = [Double](repeating: 0, count: 576)
-            for block in 0..<8 {
-                for j in 0..<3 {
-                    for column in 0..<24 {
+            (0..<8).forEach { block in
+                (0..<3).forEach { j in
+                    (0..<24).forEach { column in
                         var sum = 0.0
-                        for i in 0..<3 { sum += r[3 * i + j] * at[24 * (3 * block + i) + column] }
+                        (0..<3).forEach { i in sum += r[3 * i + j] * at[24 * (3 * block + i) + column] }
                         result[24 * (3 * block + j) + column] = sum
                     }
                 }

@@ -1,4 +1,4 @@
-#if Galerkin
+#if Shell
     extension Acoustics.Shell {
         /// The motions held at a vertex, along and about the axes of space.
         public struct Hold: OptionSet {
@@ -8,23 +8,6 @@
             public init(rawValue: UInt8) {
                 self.rawValue = rawValue
             }
-
-            /// No motion along x.
-            public static let x = Self(rawValue: 1 << 0)
-            /// No motion along y.
-            public static let y = Self(rawValue: 1 << 1)
-            /// No motion along z.
-            public static let z = Self(rawValue: 1 << 2)
-            /// No turning about x.
-            public static let turnX = Self(rawValue: 1 << 3)
-            /// No turning about y.
-            public static let turnY = Self(rawValue: 1 << 4)
-            /// No turning about z.
-            public static let turnZ = Self(rawValue: 1 << 5)
-            /// The vertex does not move but may turn.
-            public static let pinned: Self = [.x, .y, .z]
-            /// The vertex neither moves nor turns.
-            public static let clamped: Self = [.x, .y, .z, .turnX, .turnY, .turnZ]
         }
     }
 
@@ -36,5 +19,32 @@
         var components: Set<Int> {
             Set((0..<6).filter { rawValue & (1 << $0) != 0 })
         }
+    }
+
+    extension Acoustics.Shell.Hold {
+
+        /// No motion along x.
+        public static let x = Self(rawValue: 1 << 0)
+        /// No motion along y.
+        public static let y = Self(rawValue: 1 << 1)
+        /// No motion along z.
+        public static let z = Self(rawValue: 1 << 2)
+        /// No turning about an axis: `.turn.x`, `.turn.y`, `.turn.z`.
+        public static var turn: Turn { Turn() }
+        /// The vertex does not move but may turn.
+        public static let pinned: Self = [.x, .y, .z]
+        /// The vertex neither moves nor turns.
+        public static let clamped: Self = [.x, .y, .z, .turn.x, .turn.y, .turn.z]
+    }
+
+    extension Acoustics.Shell.Hold {
+        @available(*, deprecated, renamed: "turn.x")
+        public static var turnX: Self { turn.x }
+
+        @available(*, deprecated, renamed: "turn.y")
+        public static var turnY: Self { turn.y }
+
+        @available(*, deprecated, renamed: "turn.z")
+        public static var turnZ: Self { turn.z }
     }
 #endif

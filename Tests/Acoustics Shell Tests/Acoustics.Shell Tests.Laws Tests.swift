@@ -1,4 +1,4 @@
-#if Galerkin
+#if Shell
     import Acoustics_Shell
     import Testing
 
@@ -15,7 +15,7 @@
             return (mesh, T.rim(mesh, 0.4, 0.25))
         }
 
-        static let spruce = Acoustics.Plate.Material(.sitkaSpruce, cut: .quarter)
+        static let spruce = Acoustics.Plate.Material(.spruce.sitka, cut: .quarter)
 
         @Test
         func `A flat shell bends as the plate does`() throws {
@@ -83,7 +83,7 @@
                     vertices: mesh.vertices.map { Point(coordinates: place(curved($0))) },
                     faces: mesh.faces
                 )
-                let corners = [0, 8, mesh.vertices.count - 9, mesh.vertices.count - 1]
+                let corners = [0, 8, mesh.vertices.endIndex - 9, mesh.vertices.endIndex - 1]
                 return Acoustics.Shell(
                     mesh: moved,
                     thickness: T.metres(0.003),

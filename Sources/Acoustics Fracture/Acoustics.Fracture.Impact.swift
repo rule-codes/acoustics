@@ -1,4 +1,4 @@
-#if Contact && Galerkin
+#if Fracture
     internal import Acoustics_Resonator
     internal import Acoustics_Striker
     internal import Numeric
@@ -112,20 +112,20 @@
     extension Acoustics.Fracture.Impact {
         /// How long the floor presses on the corner.
         public var duration: Time.Duration.Value<Double> {
-            Time.Duration.amount(step.underlying * Double(forces.count - 1))
+            Time.Duration.amount(step.underlying * Double(forces.endIndex - 1))
         }
 
         /// The impulse, ∫ F dt, by the trapezoid rule.
         public var impulse: Double {
             var sum = 0.0
-            for index in 1..<forces.count { sum += 0.5 * (forces[index - 1].underlying + forces[index].underlying) }
+            (1..<forces.count).forEach { index in sum += 0.5 * (forces[index - 1].underlying + forces[index].underlying) }
             return sum * step.underlying
         }
 
         /// The force `time` after first touch, linear between samples and zero outside the contact.
         func force(at time: Double) -> Double {
             let x = time / step.underlying
-            guard x > 0, x < Double(forces.count - 1) else { return 0 }
+            guard x > 0, x < Double(forces.endIndex - 1) else { return 0 }
             let index = Int(x)
             let f = x - Double(index)
             return forces[index].underlying * (1 - f) + forces[index + 1].underlying * f

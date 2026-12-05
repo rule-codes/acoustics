@@ -1,4 +1,4 @@
-#if Galerkin
+#if Plate
     extension Acoustics.Plate {
         /// How a plate's outline is held: the edges of the mesh that only one face uses.
         public enum Edge: Hashable, Sendable, CaseIterable {

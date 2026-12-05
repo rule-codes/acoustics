@@ -1,4 +1,4 @@
-#if Contact && Galerkin
+#if Fracture
     internal import Numeric
     internal import Threefry
 

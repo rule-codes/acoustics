@@ -1,4 +1,4 @@
-#if Contact
+#if Resonator
     extension Acoustics.Resonator.Mode {
         public struct Heard: Hashable, Sendable {
             public var moving: Double

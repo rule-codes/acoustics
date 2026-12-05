@@ -1,4 +1,4 @@
-#if Galerkin
+#if Cavity
     extension Acoustics.Cavity {
         /// A hole in a closed cavity's wall, such as a guitar's sound hole or a lute's rose: the plug of air in it moves
         /// as one piston against the pressure of the whole cavity, as in Helmholtz's resonator.

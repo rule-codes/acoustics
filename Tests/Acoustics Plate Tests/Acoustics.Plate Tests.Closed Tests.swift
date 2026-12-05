@@ -1,4 +1,4 @@
-#if Galerkin
+#if Plate
     import Testing
 
     @testable import Acoustics_Plate
@@ -76,12 +76,12 @@
             let plate = Acoustics.Plate(
                 mesh: `Acoustics.Plate Tests`.rectangle(a, b, columns: 80, rows: 50),
                 thickness: Space.Physical.metres(0.003),
-                material: Acoustics.Plate.Material(.sitkaSpruce, cut: .quarter),
+                material: Acoustics.Plate.Material(.spruce.sitka, cut: .quarter),
                 edge: .supported
             )
             var expected: [Double] = []
-            for m in 1...8 {
-                for n in 1...6 { expected.append(try Self.navier(plate, a: a, b: b, m: m, n: n)) }
+            try (1...8).forEach { m in
+                try (1...6).forEach { n in expected.append(try Self.navier(plate, a: a, b: b, m: m, n: n)) }
             }
             expected.sort()
             let found = `Acoustics.Plate Tests`.frequencies(try Acoustics.Plate.Modes(plate, count: 10))

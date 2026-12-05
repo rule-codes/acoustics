@@ -1,4 +1,4 @@
-#if Galerkin
+#if Cavity && Plate && Shell
     import Acoustics_Cavity
     import Acoustics_Plate
     import Acoustics_Shell
@@ -26,7 +26,7 @@
             0.1575 * Swift.max(0, 1 - (x + 0.02) * (x + 0.02) / (0.24 * 0.24)).squareRoot()
         }
 
-        static let spruce = Acoustics.Plate.Material(.sitkaSpruce, cut: .quarter)
+        static let spruce = Acoustics.Plate.Material(.spruce.sitka, cut: .quarter)
         static let walnut = Acoustics.Plate.Material(.blackWalnut, cut: .quarter)
         static let up = Vector<3, Double>(x: 0, y: 0, z: 1)
 
@@ -129,7 +129,7 @@
                 var thicknesses: [Int: Space::Space.Measure<1, Space.Physical>.Value<Double>] = [:]
                 var materials: [Int: Acoustics.Plate.Material] = [:]
                 let topCount = top ? (ribs ? faces.count - bowl.count : faces.count) : 0
-                for index in 0..<topCount {
+                (0..<topCount).forEach { index in
                     thicknesses[index] = Space.Physical.metres(options.top)
                     materials[index] = spruce
                 }
@@ -202,10 +202,10 @@
 
         /// The peaks of the admittance's magnitude at the bridge, along z, from 60 to 800 Hz.
         static func peaks(_ model: Model) -> [Double] {
-            let reach = model.body.reach(at: model.bridge, along: up)
+            let reach = model.body.reach(at: Index(_unchecked: Ordinal(UInt(model.bridge))), along: up)
             let frequencies = stride(from: 60.0, through: 800, by: 0.5).map { $0 }
             let magnitude = frequencies.map { Body.admittance(model.body, reach: reach, at: $0) }
-            return (1..<(frequencies.count - 1)).filter {
+            return frequencies.indices.dropFirst().dropLast().filter {
                 magnitude[$0] > magnitude[$0 - 1] && magnitude[$0] > magnitude[$0 + 1]
             }.map { frequencies[$0] }
         }

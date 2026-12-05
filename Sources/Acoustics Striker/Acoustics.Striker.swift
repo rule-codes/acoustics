@@ -1,4 +1,4 @@
-#if Contact
+#if Striker
     extension Acoustics {
         /// A mass that strikes through a contact that stiffens as it is pressed: a drumstick, a mallet, a hammer.
         public struct Striker: Hashable, Sendable {

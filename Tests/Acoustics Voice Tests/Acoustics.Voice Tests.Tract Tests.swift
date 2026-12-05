@@ -62,7 +62,7 @@
                 length: Base.metres(length),
                 area: Base.area(Double.pi * radius * radius)
             )
-            let first = tract.formants(count: Cardinal(1), air: Base.air, mouth: .radiating)[0].underlying
+            let first = tract.formants(count: .one, air: Base.air, mouth: .radiating)[0].underlying
             let exact = Base.c / (4 * (length + 8 * radius / (3 * Double.pi)))
             #expect(Base.error(first, exact) < 0.003, "\(first) Hz, exact \(exact)")
             #expect(first < Base.c / (4 * length))

@@ -1,7 +1,10 @@
-#if Galerkin
+#if Cavity
     public import Acoustics
-    public import Eigen
-    internal import Galerkin
+    public import Complex
+    public import Galerkin
+    public import Index
+    internal import Eigen
+    internal import Numeric
 
     extension Acoustics.Cavity {
         /// A cavity's air coupled to the walls that move and the openings it breathes through: the modes of a whole
@@ -36,14 +39,14 @@
                 _ air: Acoustics.Cavity.Modes,
                 walls: [Wall],
                 openings: [Opening] = [],
-                count: Int
+                count: Cardinal
             ) throws(Acoustics.Cavity.Error) {
                 let system = try System(air, walls: walls, openings: openings)
-                guard count >= 0, count <= system.order else { throw .count }
+                guard Int(clamping: count) <= system.order else { throw .count }
                 let pairs: [Eigen.Pair<Double>]
                 do throws(Eigen.Error) {
                     let pencil = try Eigen.Pencil(system.stiffness, system.mass)
-                    pairs = try pencil.lowest(Cardinal(UInt(count)))
+                    pairs = try pencil.lowest(count)
                 } catch {
                     throw .eigen(error)
                 }
@@ -55,13 +58,47 @@
         }
     }
 
+    extension Acoustics.Cavity.Coupling {
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: Coupling.init($0, walls: $1, count: Cardinal(UInt($2)))")
+        public init(_ air: Acoustics.Cavity.Modes, walls: [Acoustics.Cavity.Wall], count: Int) throws(Acoustics.Cavity.Error) {
+            guard count >= 0 else { throw .count }
+            try self.init(air, walls: walls, count: Cardinal(UInt(count)))
+        }
+
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: Coupling.init($0, walls: $1, openings: $2, count: Cardinal(UInt($3)))")
+        public init(
+            _ air: Acoustics.Cavity.Modes,
+            walls: [Acoustics.Cavity.Wall],
+            openings: [Acoustics.Cavity.Opening],
+            count: Int
+        ) throws(Acoustics.Cavity.Error) {
+            guard count >= 0 else { throw .count }
+            try self.init(air, walls: walls, openings: openings, count: Cardinal(UInt(count)))
+        }
+    }
+
     extension Acoustics.Cavity.Coupling: Hashable {}
     extension Acoustics.Cavity.Coupling: Sendable {}
 
     extension Acoustics.Cavity.Coupling: RandomAccessCollection {
-        public var startIndex: Int { elements.startIndex }
-        public var endIndex: Int { elements.endIndex }
-        public subscript(position: Int) -> Mode { elements[position] }
+        public typealias Index = Index::Index<Acoustics.Cavity.Coupling.Mode>
+
+        public var startIndex: Index { Index(_unchecked: .zero) }
+        public var endIndex: Index { Index(_unchecked: Ordinal(UInt(elements.count))) }
+        public var count: Int { elements.count }
+
+        public func index(after position: Index) -> Index { position + 1 }
+        public func index(before position: Index) -> Index { position.predecessor.saturating() }
+
+        public subscript(position: Index) -> Acoustics.Cavity.Coupling.Mode { elements[Int(bitPattern: position.underlying)] }
+    }
+
+    extension Acoustics.Cavity.Coupling {
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: [Index(_unchecked: Ordinal(UInt($0)))]")
+        public subscript(position: Int) -> Acoustics.Cavity.Coupling.Mode { elements[position] }
     }
 
     extension Acoustics.Cavity.Coupling {
@@ -69,8 +106,9 @@
         /// walls' modes' motions there, weighted by their shares. A vertex no wall covers does not move.
         ///
         /// Struck there along `direction`, each mode is a resonator of mass `mass / r²`.
-        public func reach(at vertex: Int, along direction: Vector<3, Double>) -> [Double] {
-            elements.map { mode in
+        public func reach(at vertex: Index::Index<Point<3, Double>>, along direction: Vector<3, Double>) -> [Double] {
+            let vertex = Int(bitPattern: vertex.underlying)
+            return elements.map { mode in
                 var sum = 0.0
                 for (wall, shares) in zip(walls, mode.walls) {
                     for (share, wallMode) in zip(shares, wall.modes) where vertex < wallMode.displacement.count {
@@ -80,225 +118,85 @@
                 return sum
             }
         }
+
+        @_disfavoredOverload
+        @available(*, deprecated, message: "rewrite: reach(at: Index(_unchecked: Ordinal(UInt($0))), along: $1)")
+        public func reach(at vertex: Int, along direction: Vector<3, Double>) -> [Double] {
+            reach(at: Index::Index(_unchecked: Ordinal(UInt(vertex))), along: direction)
+        }
     }
 
     extension Acoustics.Cavity.Coupling {
-        /// The coupled problem's stiffness and mass, and what turns an eigenvector back into a mode.
-        internal struct System {
-            let stiffness: Sparse.Symmetric<Double>
-            let mass: Sparse.Symmetric<Double>
-            /// Per wall mode, in order over the walls: its stiffness ω² m and loss factor.
-            let wallStiffness: [Double]
-            let wallLoss: [Double]
-            /// How many amplitudes each wall has.
-            let wallCounts: [Int]
-            let openingCount: Int
-            /// The volume each wall mode and each opening pushes out per unit of its amplitude.
-            let swept: [Double]
-            let density: Double
-            let speed: Double
-
-            var order: Int { stiffness.order }
-        }
-    }
-
-    extension Acoustics.Cavity.Coupling.System {
-        init(
-            _ air: Acoustics.Cavity.Modes,
-            walls: [Acoustics.Cavity.Wall],
-            openings: [Acoustics.Cavity.Opening]
-        ) throws(Acoustics.Cavity.Error) {
-            let cavity = air.cavity
-            let points = cavity.vertices
-            let density = air.air.density.underlying
+        /// What each mode sends far away toward `direction`, a unit vector in the cavity's frame, as a volume: the
+        /// volume a simple source at the origin would push out to send the same.
+        ///
+        /// Every part of the walls is a simple source of its own outward motion, and each opening's plug one at its
+        /// centre, each phased by where it is: V(û) = Σ ∫ (u · n) e^{−ik û·y} dS + Σ S x e^{−ik û·c}, with
+        /// k = ω / c at the mode's own frequency and time going as e^{−iωt}. Moving with acceleration ä per unit of
+        /// its amplitude, the mode sends ρ V(û) ä / (4π r) at a distance r far away, less the delay r / c.
+        ///
+        /// At low frequency V(û) is the mode's `volume`, the simple source the coupling's radiation loss is taken from.
+        /// The pressure the air puts back on the walls, which a boundary-element solve adds, is left out: a large flat
+        /// part well above its coincidence sends twice as much as it gives here (Rayleigh's baffled board).
+        public func radiated(
+            toward direction: Vector<3, Double>
+        ) -> [Space::Space.Volume<Space.Physical>.Value<Complex.Number<Double>>] {
+            let points = air.cavity.vertices
             let speed = air.air.speed.underlying
-            let modes = air.elements
-            // A mode is the cavity's uniform pressure when its wavelength is beyond a thousand times the cavity's
-            // size, which a closed cavity's zero mode is to rounding.
-            var size = 0.0
-            if let first = points.first {
-                var (low, high) = (first.coordinates, first.coordinates)
-                for point in points {
-                    low = Vector(x: Swift.min(low.x, point.x), y: Swift.min(low.y, point.y), z: Swift.min(low.z, point.z))
-                    high = Vector(
-                        x: Swift.max(high.x, point.x),
-                        y: Swift.max(high.y, point.y),
-                        z: Swift.max(high.z, point.z)
-                    )
-                }
-                size = (high - low).length
-            }
-            let isStatic = modes.map { 2 * Double.pi * $0.frequency.underlying * size / speed < 1e-3 }
-            guard openings.isEmpty || isStatic.contains(true) else { throw .opening }
-
-            // ∫ N N n dS over every wall's faces, n the unit normal out of the air, applied to each air mode's shape and
-            // to one: vectors per vertex of the cavity.
-            let square = Galerkin.Reference.Quadrilateral.quadrature(degree: 3, Double.self)
-            let triangle = Galerkin.Reference.Triangle.quadrature(degree: 2, Double.self)
+            let square = Galerkin.Reference.Quadrilateral.quadrature(degree: 5, Double.self)
+            let triangle = Galerkin.Reference.Triangle.quadrature(degree: 4, Double.self)
             let squareShapes = square.points.map { Galerkin.Reference.Quadrilateral.shape(at: $0) }
             let triangleShapes = triangle.points.map { Galerkin.Reference.Triangle.shape(at: $0) }
-
-            var wallStiffness: [Double] = []
-            var wallLoss: [Double] = []
-            var wallMass: [Double] = []
-            var swept: [Double] = []
-            // coupling[k][j] = ∫ φₖ ψⱼ dS
-            var coupling: [[Double]] = []
-            for (index, wall) in walls.enumerated() {
-                var weighted = [[Vector<3, Double>]](
-                    repeating: [Vector<3, Double>](repeating: .zero, count: points.count),
-                    count: modes.count
-                )
-                var area = [Vector<3, Double>](repeating: .zero, count: points.count)
-                for face in wall.faces {
-                    guard face.count == 4 || face.count == 3, face.allSatisfy({ points.indices.contains($0) }) else {
-                        throw .wall(index)
-                    }
+            typealias Sample = (along: Double, area: Vector<3, Double>, values: [Double])
+            let samples: [[[Sample]]] = walls.map { wall in
+                wall.faces.map { face in
                     let shapes = face.count == 4 ? squareShapes : triangleShapes
                     let weights = face.count == 4 ? square.weights : triangle.weights
                     let corners = face.map { points[$0] }
-                    for (shape, weight) in zip(shapes, weights) {
-                        let dS = Galerkin.Jacobian.Surface(shape, corners: corners).normal.scaled(by: weight)
-                        for (a, vertex) in face.enumerated() {
-                            let na = dS.scaled(by: shape.values[a])
-                            area[vertex] += na
-                            for (j, mode) in modes.enumerated() {
-                                var pressure = 0.0
-                                for (b, other) in face.enumerated() { pressure += shape.values[b] * mode.shape[other] }
-                                weighted[j][vertex] += na.scaled(by: pressure)
+                    return zip(shapes, weights).map { shape, weight in
+                        var place = Vector<3, Double>.zero
+                        for (value, corner) in zip(shape.values, corners) { place += corner.coordinates.scaled(by: value) }
+                        let area = Galerkin.Jacobian.Surface(shape, corners: corners).normal.scaled(by: weight)
+                        return (place.dot(direction), area, shape.values)
+                    }
+                }
+            }
+            return elements.map { mode in
+                let k = 2 * Double.pi * mode.frequency.underlying / speed
+                var real = 0.0
+                var imaginary = 0.0
+                for (index, wall) in walls.enumerated() {
+                    var motion: [Int: Vector<3, Double>] = [:]
+                    for face in wall.faces {
+                        for vertex in face where motion[vertex] == nil {
+                            var sum = Vector<3, Double>.zero
+                            for (share, wallMode) in zip(mode.walls[index], wall.modes) where share != 0 {
+                                sum += wallMode.displacement[vertex].scaled(by: share)
                             }
+                            motion[vertex] = sum
+                        }
+                    }
+                    for (face, points) in zip(wall.faces, samples[index]) {
+                        for sample in points {
+                            var moved = Vector<3, Double>.zero
+                            for (value, vertex) in zip(sample.values, face) {
+                                moved += (motion[vertex] ?? .zero).scaled(by: value)
+                            }
+                            let pushed = moved.dot(sample.area)
+                            let phase = -k * sample.along
+                            real += pushed * Double.math.cos(phase)
+                            imaginary += pushed * Double.math.sin(phase)
                         }
                     }
                 }
-                for mode in wall.modes {
-                    guard mode.displacement.count == points.count else { throw .wall(index) }
-                    let omega = 2 * Double.pi * mode.frequency.underlying
-                    wallMass.append(mode.mass.underlying)
-                    wallStiffness.append(omega * omega * mode.mass.underlying)
-                    wallLoss.append(mode.loss)
-                    var volume = 0.0
-                    for (d, s) in zip(mode.displacement, area) { volume += d.dot(s) }
-                    swept.append(volume)
-                    coupling.append(
-                        weighted.map { row in
-                            var sum = 0.0
-                            for (d, w) in zip(mode.displacement, row) { sum += d.dot(w) }
-                            return sum
-                        }
-                    )
+                for (opening, plug) in zip(openings, mode.openings) {
+                    let pushed = opening.area.underlying * plug
+                    let phase = -k * opening.centre.coordinates.dot(direction)
+                    real += pushed * Double.math.cos(phase)
+                    imaginary += pushed * Double.math.sin(phase)
                 }
+                return Space::Space.Volume<Space.Physical>.amount(Complex.Number(real, imaginary))
             }
-            let walled = wallMass.count
-            for opening in openings {
-                swept.append(opening.area.underlying)
-                wallMass.append(density * opening.area.underlying * opening.length.underlying)
-            }
-            let structural = wallMass.count
-            let dynamic = modes.indices.filter { !isStatic[$0] }
-            let order = structural + dynamic.count
-
-            var stiffness: [Sparse.Symmetric<Double>.Entry] = []
-            var mass: [Sparse.Symmetric<Double>.Entry] = []
-            func entry(_ row: Int, _ column: Int, _ value: Double) -> Sparse.Symmetric<Double>.Entry {
-                Sparse.Symmetric<Double>.Entry(Ordinal(UInt(row)), Ordinal(UInt(column)), value)
-            }
-            // Kʷ + K⁰: each wall mode's own stiffness, and the uniform pressure against the volume pushed out.
-            var uniform = [[Double]](repeating: [Double](repeating: 0, count: structural), count: structural)
-            for j in modes.indices where isStatic[j] {
-                let b = density * speed * speed / modes[j].volume.underlying
-                // ∫ φ ψ₀ dS for the walls; S ψ₀ for an opening, ψ₀ being the same everywhere.
-                let level = modes[j].shape.first ?? 1
-                let g = (0..<structural).map { k in k < walled ? coupling[k][j] : swept[k] * level }
-                for k in 0..<structural {
-                    for l in 0..<structural { uniform[k][l] += b * g[k] * g[l] }
-                }
-            }
-            // D, and D Dᵀ on the walls' block.
-            var d = [[Double]](repeating: [Double](repeating: 0, count: dynamic.count), count: walled)
-            for (column, j) in dynamic.enumerated() {
-                let omega = 2 * Double.pi * modes[j].frequency.underlying
-                let scale = (density * speed * speed / modes[j].volume.underlying).squareRoot() / omega
-                for k in 0..<walled { d[k][column] = coupling[k][j] * scale }
-            }
-            for k in 0..<structural {
-                for l in k..<structural {
-                    let own = k == l && k < walled ? wallStiffness[k] : 0
-                    let value = own + uniform[k][l]
-                    if value != 0 { stiffness.append(entry(k, l, value)) }
-                    var m = k == l ? wallMass[k] : 0
-                    if k < walled && l < walled {
-                        for column in dynamic.indices { m += d[k][column] * d[l][column] }
-                    }
-                    if m != 0 { mass.append(entry(k, l, m)) }
-                }
-                if k < walled {
-                    for column in dynamic.indices where d[k][column] != 0 {
-                        mass.append(entry(k, structural + column, d[k][column]))
-                    }
-                }
-            }
-            for (column, j) in dynamic.enumerated() {
-                let omega = 2 * Double.pi * modes[j].frequency.underlying
-                stiffness.append(entry(structural + column, structural + column, omega * omega))
-                mass.append(entry(structural + column, structural + column, 1))
-            }
-            do throws(Sparse.Error) {
-                self.stiffness = try Sparse.Symmetric(order: Cardinal(UInt(order)), entries: stiffness)
-                self.mass = try Sparse.Symmetric(order: Cardinal(UInt(order)), entries: mass)
-            } catch {
-                throw .count
-            }
-            self.wallStiffness = wallStiffness
-            self.wallLoss = wallLoss
-            self.wallCounts = walls.map { $0.modes.count }
-            self.openingCount = openings.count
-            self.swept = swept
-            self.density = density
-            self.speed = speed
-        }
-
-        /// The mode of an eigenpair: its frequency, its shares scaled so that the largest amplitude of a wall mode or
-        /// an opening is one, its mass at that scale, the volume it pushes out and its loss.
-        func mode(_ pair: Eigen.Pair<Double>) -> Acoustics.Cavity.Coupling.Mode {
-            let structural = swept.count
-            var amplitudes = Array(pair.vector.prefix(structural))
-            var peak = 0.0
-            for value in amplitudes where Swift.abs(value) > Swift.abs(peak) { peak = value }
-            if peak != 0 {
-                for index in amplitudes.indices { amplitudes[index] /= peak }
-            }
-            let omega = Swift.max(pair.value, 0).squareRoot()
-            // The vector is M-normalized, so at a largest amplitude of one the modal mass is 1 / peak².
-            let mass = peak != 0 ? 1 / (peak * peak) : 0
-            var volume = 0.0
-            for (share, swept) in zip(amplitudes, swept) { volume += share * swept }
-            // The walls' own losses, each weighted by the share of the strain energy it holds: Σ η k q² / (ω² m).
-            var own = 0.0
-            for (index, (k, eta)) in zip(wallStiffness, wallLoss).enumerated() {
-                own += eta * k * amplitudes[index] * amplitudes[index]
-            }
-            // A small body radiates as a simple source of volume velocity ω V into free space, whose power over the
-            // energy per radian of cycle is ρ ω V² / (4π m c).
-            let loss: Double
-            if mass > 0 && omega > 0 {
-                loss = own / (omega * omega * mass) + density * omega * volume * volume / (4 * Double.pi * mass * speed)
-            } else {
-                loss = 0
-            }
-            var walls: [[Double]] = []
-            var start = 0
-            for count in wallCounts {
-                walls.append(Array(amplitudes[start..<(start + count)]))
-                start += count
-            }
-            return Acoustics.Cavity.Coupling.Mode(
-                frequency: Frequency.hertz(omega / (2 * Double.pi)),
-                mass: Mass.kilograms(mass),
-                loss: loss,
-                volume: Space::Space.Volume<Space.Physical>.amount(volume),
-                walls: walls,
-                openings: Array(amplitudes[start..<(start + openingCount)])
-            )
         }
     }
 #endif

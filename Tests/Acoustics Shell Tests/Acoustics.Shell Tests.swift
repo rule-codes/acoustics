@@ -1,4 +1,4 @@
-#if Galerkin
+#if Shell
     import Acoustics_Shell
     import Testing
 
@@ -17,13 +17,13 @@
         ) throws -> Mesh<Space3> {
             let across = wrap ? columns : columns + 1
             var vertices: [Space3] = []
-            for j in 0...rows {
-                for i in 0..<across { vertices.append(point(i, j)) }
+            (0...rows).forEach { j in
+                (0..<across).forEach { i in vertices.append(point(i, j)) }
             }
             func at(_ i: Int, _ j: Int) -> Index<Space3> { Index(Ordinal(UInt(j * across + i % across))) }
             var faces: [Polygon<Index<Space3>>] = []
-            for j in 0..<rows {
-                for i in 0..<columns {
+            try (0..<rows).forEach { j in
+                try (0..<columns).forEach { i in
                     faces.append(try Polygon(vertices: [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]))
                 }
             }

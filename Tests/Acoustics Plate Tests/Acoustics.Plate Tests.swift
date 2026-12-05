@@ -1,4 +1,4 @@
-#if Galerkin
+#if Plate
     import Testing
 
     @testable import Acoustics_Plate

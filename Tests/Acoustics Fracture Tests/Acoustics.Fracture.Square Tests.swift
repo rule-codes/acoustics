@@ -1,4 +1,4 @@
-#if Contact && Galerkin
+#if Fracture
     import Numeric
     import Testing
 

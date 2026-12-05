@@ -1,4 +1,4 @@
-#if Contact
+#if String
     extension Acoustics.String {
         /// An amount in the plane across the string, of one kind (a place, a speed, a force): `up` is away from the
         /// fingerboard, `across` along it.

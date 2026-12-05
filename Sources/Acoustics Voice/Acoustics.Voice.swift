@@ -94,3 +94,151 @@
         }
     }
 #endif
+
+#if Fourier
+    extension Acoustics.Voice {
+        /// A cat's meow: the mouth opening and closing, "mi-a-ow", the pitch rising and falling.
+        ///
+        /// - Tract: 8 cm from glottis to lips (Weissengruber et al. 2002, J. Anat. 201, 195, Table 2; read from a
+        ///   search excerpt of the table, not the paper), as one tube of 1.5 cm², the area not from a measurement.
+        /// - Folds: membranous folds 7.5 mm long (Herbst et al. 2023, Curr. Biol. 33, 4727; from a secondary report),
+        ///   so the human folds scaled to 7.5 mm.
+        /// - Pressure: 1 kPa, assumed: no measurement for the cat was reachable.
+        /// - Tension: set so the meow's middle sounds near 700 Hz, the mean of 698 Hz over three cats (Schötz 2012, as
+        ///   tabulated by Tavernier et al. 2020, J. Vet. Sci. 21, e18, Table 2; range 221–1185 Hz).
+        /// - Mouth: 0.3 cm² at the start, 2.5 cm² open, back to 0.4 cm²; not from a measurement.
+        public static var cat: Self {
+            let tension = 2.7
+            func moment(_ time: Double, _ pressure: Double, _ q: Double, _ mouth: Double) -> Moment {
+                Moment(
+                    time: Time.Duration.amount(time),
+                    pressure: Pressure.pascals(pressure),
+                    tension: q * tension,
+                    mouth: Space::Space.Area<Space.Physical>.amount(mouth)
+                )
+            }
+            return Self(
+                tract: .uniform(length: Space.Physical.metres(0.08), area: Space::Space.Area<Space.Physical>.amount(1.5e-4)),
+                source: .folds(.human.scaled(by: 7.5 / 14.0)),
+                call: Call(points: [
+                    moment(0, 0, 0.85, 0.3e-4),
+                    moment(0.06, 1000, 0.9, 0.5e-4),
+                    moment(0.25, 1000, 1.08, 2.5e-4),
+                    moment(0.45, 1000, 0.95, 1.2e-4),
+                    moment(0.56, 600, 0.8, 0.4e-4),
+                    moment(0.62, 0, 0.75, 0.4e-4),
+                ])
+            )
+        }
+    }
+#endif
+
+#if Fourier
+    extension Acoustics.Voice {
+        /// A dog's bark.
+        ///
+        /// - Tract: 20.6 cm, the vocal tract of a dog of about 40 kg (Taylor, Reby and McComb 2011, PLoS ONE 6,
+        ///   e17069, Methods, after Riede and Fitch 1999, J. Exp. Biol. 202, 2859), as one tube of 7 cm²; the area is
+        ///   not from a measurement, and a uniform tube's resonances do not depend on it beyond the mouth's end
+        ///   correction.
+        /// - Folds: the canine larynx is the usual model of the human one, its folds "on the order of 10 mm" long (Tao,
+        ///   Regner, Zhang and Jiang 2011, Acta Acust. 97, 669, Discussion), so the human folds scaled to 10 mm.
+        /// - Pressure: 2 kPa (20 cmH₂O), between the excised canine larynx's phonation threshold, 7.25 ± 2.91 cmH₂O
+        ///   (Tao et al. 2011), and its instability pressure, 33.4 ± 17.5 cmH₂O (Hoffman et al. 2012, J. Voice 26,
+        ///   280, Table 1).
+        /// - Tension: set so the bark sounds within a Malinois's bark, 415.7 ± 95.1 Hz (Li et al. 2026, Vet. Sci. 13,
+        ///   519, Table 1), at about 367 Hz: below the tube's first resonance, 392 Hz, above which these folds break
+        ///   up. It is the one value set to the call.
+        /// - Mouth: opening from 3 to 14 cm² through the bark, falling to 6 cm²; not from a measurement.
+        public static var dog: Self {
+            let tension = 2.25
+            return Self(
+                tract: .uniform(length: Space.Physical.metres(0.206), area: Space::Space.Area<Space.Physical>.amount(7e-4)),
+                source: .folds(.human.scaled(by: 10.0 / 14.0)),
+                call: .phrases(
+                    [
+                        (
+                            start: 0.02, end: 0.2, pressure: 1961, tension: (tension, 0.85 * tension),
+                            mouth: (3e-4, 14e-4)
+                        )
+                    ],
+                    ramp: 0.03
+                )
+            )
+        }
+
+    }
+#endif
+
+#if Fourier
+    extension Acoustics.Voice {
+        /// A donkey's bray: a high "hee" and a low "haw", twice.
+        ///
+        /// No measurement of the donkey's vocal tract, folds or bray could be read, so the horse stands in for it.
+        ///
+        /// - Tract: 47 cm, the closed–open tube whose formant spacing is that of a horse's whinny, F1–F4 = 238, 541,
+        ///   1005 and 1332 Hz (Briefer et al. 2015, Sci. Rep. 5, 9989, Table S1), as one tube of 20 cm², the area not
+        ///   from a measurement.
+        /// - Folds: a horse's folds are 24 ± 5 mm long (Lefèvre et al. 2026, Curr. Biol.; from secondary reports), so
+        ///   the human folds scaled to 24 mm.
+        /// - Pressure: 2 kPa, as for the dog; assumed.
+        /// - Tension: the "hee" near 400 Hz, about a horse whinny's lower fundamental, 385 ± 87 Hz (Briefer et al.
+        ///   2015, Table S1), and the "haw" near 130 Hz; the haw's pitch is assumed. The hee is drawn in by a real
+        ///   donkey (Browning and Scheifele 2001, J. Acoust. Soc. Am. 110, 2654, abstract); here both are blown out.
+        public static var donkey: Self {
+            let high = 5.0
+            let low = 1.82
+            let hee = (tension: (high, 1.1 * high), mouth: (6e-4, 12e-4))
+            let haw = (tension: (low, 0.8 * low), mouth: (16e-4, 10e-4))
+            return Self(
+                tract: .uniform(length: Space.Physical.metres(0.47), area: Space::Space.Area<Space.Physical>.amount(20e-4)),
+                source: .folds(.human.scaled(by: 24.0 / 14.0)),
+                call: .phrases(
+                    [
+                        (start: 0.05, end: 0.5, pressure: 2000, tension: hee.tension, mouth: hee.mouth),
+                        (start: 0.55, end: 1.2, pressure: 2000, tension: haw.tension, mouth: haw.mouth),
+                        (start: 1.3, end: 1.75, pressure: 2000, tension: hee.tension, mouth: hee.mouth),
+                        (start: 1.8, end: 2.45, pressure: 2000, tension: haw.tension, mouth: haw.mouth),
+                    ],
+                    ramp: 0.05
+                )
+            )
+        }
+
+    }
+
+    extension Acoustics.Voice {
+        /// A rooster's crow: four syllables, the last long, "cock-a-doodle-doo".
+        ///
+        /// - Tract: the trachea, 171 mm long and 5.8 mm across, the values of a fowl of about 2 kg (Sverdlova et al.
+        ///   2012, PLoS ONE 7, e45315, Methods, after McLelland 1989). The beak and oropharynx above it are left out.
+        /// - Syrinx: the labia span the 5.8 mm airway; their mass, stiffness, thickness, openings and wave delay are
+        ///   assumed, since no measurement of the fowl's labia could be read. The labium's own frequency is about
+        ///   500 Hz at tension one.
+        /// - Pressure: 6 kPa, the air-sac pressure of a crowing cockerel, 60 cmH₂O (Brackenbury 1978, J. Exp. Biol.
+        ///   72, 229; from the abstract).
+        /// - Tension: rising through the syllables and falling at the end of the last; the pitch is assumed, since no
+        ///   crow's fundamental could be read. The labia only sound below the trachea's first resonance, near 494 Hz,
+        ///   and are pulled toward it as the tension rises (as Riede, Thomson, Titze and Goller 2019, PLoS Biol. 17,
+        ///   e2006507, Fig. 4, found a shorter trachea raises the pitch).
+        public static var rooster: Self {
+            let q = 1.0
+            return Self(
+                tract: .uniform(
+                    length: Space.Physical.metres(0.171),
+                    area: Space::Space.Area<Space.Physical>.amount(Double.pi * 2.9e-3 * 2.9e-3)
+                ),
+                source: .syrinx(.fowl),
+                call: .phrases(
+                    [
+                        (start: 0.02, end: 0.17, pressure: 6000, tension: (0.85 * q, 0.95 * q), mouth: (26e-6, 26e-6)),
+                        (start: 0.22, end: 0.32, pressure: 6000, tension: (0.95 * q, 1.0 * q), mouth: (26e-6, 26e-6)),
+                        (start: 0.36, end: 0.58, pressure: 6000, tension: (1.0 * q, 1.1 * q), mouth: (26e-6, 26e-6)),
+                        (start: 0.63, end: 1.5, pressure: 6000, tension: (1.2 * q, 0.85 * q), mouth: (26e-6, 26e-6)),
+                    ],
+                    ramp: 0.02
+                )
+            )
+        }
+    }
+#endif

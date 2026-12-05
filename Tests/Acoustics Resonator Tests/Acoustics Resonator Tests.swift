@@ -1,4 +1,4 @@
-#if Contact
+#if Resonator
     import Acoustics_Resonator
     import Foundation
     import Testing

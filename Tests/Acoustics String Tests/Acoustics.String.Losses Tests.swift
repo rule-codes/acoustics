@@ -1,4 +1,4 @@
-#if Contact
+#if String
     import Foundation
     import Testing
     @testable import Acoustics_String
@@ -311,7 +311,7 @@
         func `A fingertip's push on the points is centred where the tip is, as it slides between them`(widths: Double) {
             let spacing = `Acoustics Tests`.string(losses: .none).spacing.underlying
             let point = Int((0.30 / spacing).rounded())
-            for quarter in 0...4 {
+            (0...4).forEach { quarter in
                 let place = (Double(point) + Double(quarter) / 4) * spacing
                 let pushes = Self.pushes(at: place, width: widths * spacing)
                 let total = pushes.reduce(0, +)

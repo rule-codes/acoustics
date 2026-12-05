@@ -1,4 +1,4 @@
-#if Contact && Galerkin
+#if Fracture
     internal import Acoustics_Plate
     internal import Numeric
 
@@ -29,7 +29,7 @@
         public static var douglasFir: Self {
             let wood = Acoustics.Plate.Material.Wood.douglasFir
             return Self(
-                elastic: Contact.Elastic(young: wood.young.radial, poisson: wood.poisson.longitudinalRadial),
+                elastic: Contact.Elastic(young: wood.young.radial, poisson: wood.poisson.radial),
                 yield: Stress.amount(5.5e6)
             )
         }

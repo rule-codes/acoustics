@@ -1,4 +1,4 @@
-#if Galerkin
+#if Plate
     import Testing
 
     @testable import Acoustics_Plate
@@ -12,7 +12,7 @@
         static let panel = Acoustics.Plate(
             mesh: `Acoustics.Plate Tests`.rectangle(0.4, 0.25, columns: 16, rows: 10),
             thickness: Space.Physical.metres(0.003),
-            material: Acoustics.Plate.Material(.sitkaSpruce, cut: .quarter),
+            material: Acoustics.Plate.Material(.spruce.sitka, cut: .quarter),
             edge: .clamped
         )
 
@@ -149,32 +149,32 @@
         func
             `Sitka spruce: E_L is Table 5–3a's 10,800 MPa raised 10%, the rest Table 5–1's ratios, density from G₁₂ = 0.40`()
         {
-            let wood = Acoustics.Plate.Material.Wood.sitkaSpruce
+            let wood = Acoustics.Plate.Material.Wood.spruce.sitka
             let e = 11_880e6
             #expect(abs(wood.young.longitudinal.underlying - e) < 1)
             #expect(abs(wood.young.radial.underlying - 0.078 * e) < 1)
             #expect(abs(wood.young.tangential.underlying - 0.043 * e) < 1)
-            #expect(abs(wood.shear.longitudinalRadial.underlying - 0.064 * e) < 1)
-            #expect(abs(wood.shear.longitudinalTangential.underlying - 0.061 * e) < 1)
-            #expect(abs(wood.shear.radialTangential.underlying - 0.003 * e) < 1)
-            #expect(wood.poisson.longitudinalRadial.underlying == 0.372)
-            #expect(wood.poisson.longitudinalTangential.underlying == 0.467)
+            #expect(abs(wood.shear.longitudinal.radial.underlying - 0.064 * e) < 1)
+            #expect(abs(wood.shear.longitudinal.tangential.underlying - 0.061 * e) < 1)
+            #expect(abs(wood.shear.radial.tangential.underlying - 0.003 * e) < 1)
+            #expect(wood.poisson.radial.underlying == 0.372)
+            #expect(wood.poisson.tangential.underlying == 0.467)
             #expect(abs(wood.density.underlying - 448) < 1e-9)
         }
 
         @Test
         func `Quartersawn puts the radial axis across the plate, flatsawn the tangential`() {
-            let wood = Acoustics.Plate.Material.Wood.engelmannSpruce
+            let wood = Acoustics.Plate.Material.Wood.spruce.engelmann
             let quarter = Acoustics.Plate.Material(wood, cut: .quarter)
             let flat = Acoustics.Plate.Material(wood, cut: .flat)
             #expect(quarter.young.y == wood.young.radial)
             #expect(flat.young.y == wood.young.tangential)
-            #expect(quarter.shear.xy == wood.shear.longitudinalRadial)
-            #expect(flat.shear.xy == wood.shear.longitudinalTangential)
-            #expect(quarter.shear.yz == wood.shear.radialTangential)
-            #expect(flat.shear.yz == wood.shear.radialTangential)
-            #expect(quarter.poisson == wood.poisson.longitudinalRadial)
-            #expect(flat.poisson == wood.poisson.longitudinalTangential)
+            #expect(quarter.shear.xy == wood.shear.longitudinal.radial)
+            #expect(flat.shear.xy == wood.shear.longitudinal.tangential)
+            #expect(quarter.shear.yz == wood.shear.radial.tangential)
+            #expect(flat.shear.yz == wood.shear.radial.tangential)
+            #expect(quarter.poisson == wood.poisson.radial)
+            #expect(flat.poisson == wood.poisson.tangential)
         }
     }
 #endif
