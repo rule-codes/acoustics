@@ -60,7 +60,7 @@
                 for (index, face) in body.faces.enumerated() {
                     let v = face.vertices.map { velocity[$0].underlying }
                     let sum = v[0] + v[1] + v[2]
-                    flux += pressure[index].realValue * face.area * sum / 3
+                    flux += pressure[index].real.value * face.area * sum / 3
                     square += face.area / 12 * (v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + sum * sum)
                 }
                 let watts = flux / 2

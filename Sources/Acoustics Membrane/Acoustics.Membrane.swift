@@ -116,7 +116,7 @@
         public func area(
             of mode: Mode,
             at frequency: Frequency.Value<Double>,
-            tilted angle: Radian<Double>,
+            tilted angle: Angle.Radian.Value<Double>,
             in air: Acoustics.Air = .room
         ) -> Space::Space.Area<Space.Physical>.Value<Double> {
             let radius = radius.underlying

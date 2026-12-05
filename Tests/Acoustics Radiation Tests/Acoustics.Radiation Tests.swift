@@ -66,7 +66,7 @@
 
         /// |z|.
         static func size(_ z: Complex.Number<Double>) -> Double {
-            (z.realValue * z.realValue + z.imaginaryValue * z.imaginaryValue).squareRoot()
+            (z.real.value * z.real.value + z.imaginary.value * z.imaginary.value).squareRoot()
         }
 
         /// The relative difference |found − exact| / |exact|.
