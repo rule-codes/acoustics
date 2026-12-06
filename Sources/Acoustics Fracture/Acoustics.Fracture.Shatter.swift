@@ -171,21 +171,10 @@
             let fade = Double.math.exp(-sigma * dt)
             let tr = fade * Double.math.cos(omega * dt)
             let ti = fade * Double.math.sin(omega * dt)
-            (0..<length).forEach { j in
+            for j in (0..<length) {
                 out[start + j] += zr
                 (zr, zi) = (zr * tr - zi * ti, zr * ti + zi * tr)
             }
-        }
-    }
-    extension Acoustics.Fracture.Shatter {
-        @_disfavoredOverload
-        @available(*, deprecated, message: "rewrite: pressures(count: Cardinal(UInt($0)), interval: $1, distance: $2)")
-        public func pressures(
-            count: Int,
-            interval: Time.Duration.Value<Double>,
-            distance: Space::Space.Length<Space.Physical, Double>
-        ) -> [Pressure.Value<Double>] {
-            pressures(count: Cardinal(UInt(count)), interval: interval, distance: distance)
         }
     }
 #endif

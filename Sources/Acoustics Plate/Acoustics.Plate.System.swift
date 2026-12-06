@@ -155,13 +155,13 @@
             for (index, (corners, element)) in zip(faces, elements).enumerated() {
                 let moments = element.moments
                 var q = 0.0
-                (0..<4).forEach { i in q += moments.weights[i] * shape[corners[i]] }
+                for i in (0..<4) { q += moments.weights[i] * shape[corners[i]] }
                 strength[index] = q
                 cx[index] = moments.x / moments.area
                 cy[index] = moments.y / moments.area
                 let overlap = element.overlap
-                (0..<4).forEach { i in
-                    (0..<4).forEach { l in square += overlap[4 * i + l] * shape[corners[i]] * shape[corners[l]] }
+                for i in (0..<4) {
+                    for l in (0..<4) { square += overlap[4 * i + l] * shape[corners[i]] * shape[corners[l]] }
                 }
             }
             let area = strength.reduce(0, +)

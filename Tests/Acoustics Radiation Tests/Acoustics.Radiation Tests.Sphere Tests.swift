@@ -7,11 +7,16 @@
         @Suite struct Sphere {
             static let radius = 0.1
             /// 224 triangles.
-            static let body = try! Acoustics.Radiation.Body(
-                `Acoustics.Radiation Tests`.sphere(radius: radius, bands: 8, around: 16)
-            )
+            let body: Acoustics.Radiation.Body
             /// The radius of the sphere with the body's volume.
-            static let equivalent = `Acoustics.Radiation Tests`.equivalent(body)
+            let equivalent: Double
+
+            init() throws(Acoustics.Radiation.Error) {
+                body = try Acoustics.Radiation.Body(
+                    `Acoustics.Radiation Tests`.sphere(radius: Self.radius, bands: 8, around: 16)
+                )
+                equivalent = `Acoustics.Radiation Tests`.equivalent(body)
+            }
         }
     }
 
@@ -22,8 +27,8 @@
         func `A pulsating sphere radiates with efficiency (ka)² / (1 + (ka)²) and its closed-form pressure`(
             ka: Double
         ) throws {
-            let a = Self.equivalent
-            let field = try `Acoustics.Radiation Tests`.field(Self.body, ka: ka * Self.radius / a, radius: Self.radius) {
+            let a = equivalent
+            let field = try `Acoustics.Radiation Tests`.field(body, ka: ka * Self.radius / a, radius: Self.radius) {
                 _ in 1
             }
             let efficiency = ka * ka / (1 + ka * ka)
@@ -51,8 +56,8 @@
         // ka = 4.4934, the first zero of j₁, is where the inside resonates with the oscillating sphere's pattern.
         @Test(arguments: [1, 4.493_409_457_909_064])
         func `An oscillating sphere radiates with efficiency (ka)⁴ / (4 + (ka)⁴) as a dipole`(ka: Double) throws {
-            let a = Self.equivalent
-            let field = try `Acoustics.Radiation Tests`.field(Self.body, ka: ka * Self.radius / a, radius: Self.radius) {
+            let a = equivalent
+            let field = try `Acoustics.Radiation Tests`.field(body, ka: ka * Self.radius / a, radius: Self.radius) {
                 point in point.z / Self.radius
             }
             let k4 = ka * ka * ka * ka

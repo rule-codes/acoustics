@@ -37,14 +37,4 @@
         public static let clamped: Self = [.x, .y, .z, .turn.x, .turn.y, .turn.z]
     }
 
-    extension Acoustics.Shell.Hold {
-        @available(*, deprecated, renamed: "turn.x")
-        public static var turnX: Self { turn.x }
-
-        @available(*, deprecated, renamed: "turn.y")
-        public static var turnY: Self { turn.y }
-
-        @available(*, deprecated, renamed: "turn.z")
-        public static var turnZ: Self { turn.z }
-    }
 #endif

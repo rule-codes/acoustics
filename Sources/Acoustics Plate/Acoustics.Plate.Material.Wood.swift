@@ -112,11 +112,4 @@
             )
         }
     }
-    extension Acoustics.Plate.Material.Wood {
-        @available(*, deprecated, renamed: "spruce.sitka")
-        public static var sitkaSpruce: Self { spruce.sitka }
-
-        @available(*, deprecated, renamed: "spruce.engelmann")
-        public static var engelmannSpruce: Self { spruce.engelmann }
-    }
 #endif

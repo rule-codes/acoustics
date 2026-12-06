@@ -54,7 +54,7 @@
             )
             resonator.displace(to: [1])
             let start = resonator.energy
-            (0..<48_000).forEach { _ in resonator.advance() }
+            for _ in (0..<48_000) { resonator.advance() }
             #expect(abs(log(resonator.energy / start) / -8 - 1) < 0.01)
         }
 
@@ -80,7 +80,7 @@
             resonator.strike(with: felt(mass: 0.012, stiffness: 1.5e9, exponent: 2.5), at: 2)
             var last = resonator.energy
             var grew = 0
-            (0..<9_600).forEach { _ in
+            for _ in (0..<9_600) {
                 resonator.advance()
                 let energy = resonator.energy
                 if energy > last * (1 + 1e-12) { grew += 1 }
@@ -102,7 +102,7 @@
                 var count = 0
                 var worst = 0.0
                 var last = size
-                (0..<48_000).forEach { _ in
+                for _ in (0..<48_000) {
                     resonator.advance()
                     let here = resonator.displacements[0].underlying
                     if (here < 0) != (last < 0) { count += 1 }

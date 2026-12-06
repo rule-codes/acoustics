@@ -45,8 +45,8 @@
                 let reach = finger.width.underlying / 2
                 let count = samples(finger)
                 var whole = 0.0
-                (0..<count).forEach { sample in whole += Self.cover(-1 + Double(2 * sample + 1) / Double(count)) }
-                (0..<count).forEach { sample in
+                for sample in (0..<count) { whole += Self.cover(-1 + Double(2 * sample + 1) / Double(count)) }
+                for sample in (0..<count) {
                     let off = -1 + Double(2 * sample + 1) / Double(count)
                     presses.append(
                         Press(
@@ -118,7 +118,7 @@
             region.removed = Swift.max(1, lowest - 1)..<Swift.max(Swift.max(1, lowest - 1), Swift.min(count - 1, highest + 1) + 1)
 
             var keys: [(place: Double, order: Int, vertex: Int)] = []
-            (first...last).forEach { point in keys.append((Double(point), 1, point)) }
+            for point in (first...last) { keys.append((Double(point), 1, point)) }
             for span in spans {
                 let middle = (presses[span.first].place + presses[span.last].place) / 2
                 for press in span.first...span.last {
@@ -133,10 +133,10 @@
 
             var widest = 1
             var previous = 0
-            (1..<vertices.count).forEach { index in
-                guard vertices[index] >= 0 else { return }
+            for index in (1..<vertices.count) {
+                guard vertices[index] >= 0 else { continue }
                 if index - previous > 1 {
-                    (previous..<index).forEach { piece in
+                    for piece in (previous..<index) {
                         let length = Swift.max(places[piece + 1] - places[piece], shortest)
                         region.springs.append(Spring(a: piece, b: piece + 1, stiffness: tension / length))
                     }
@@ -433,7 +433,7 @@
             defer { swap(&unknown, &work.unknown) }
             Self.fill(&unknown, -1, total)
             var unknowns = 0
-            (0..<total).forEach { index in
+            for index in (0..<total) {
                 let vertex = vertices[index]
                 let moves = resting ? vertex < 0 : vertex < 0 || (vertex > 0 && vertex < count)
                 if moves {
@@ -534,12 +534,12 @@
                     m[at(i, j)] += value
                 }
                 if laying {
-                    for index in 0..<m.count { m[index] = 0 }
+                    for index in m.indices { m[index] = 0 }
                 } else if building {
                     let laid = assembled.span
-                    for index in 0..<m.count { m[index] = laid[index] }
+                    for index in m.indices { m[index] = laid[index] }
                 }
-                for index in 0..<r.count { r[index] = 0 }
+                for index in r.indices { r[index] = 0 }
                 sites.removeAll(keepingCapacity: true)
                 for index in mu.indices {
                     let fromUp = resting ? ups[index] : from.up[index]
@@ -589,13 +589,13 @@
                             + bend.cc * ma[bend.c])
                     let at: InlineArray<3, Int> = [unknown[bend.a], unknown[bend.b], unknown[bend.c]]
                     let by: InlineArray<3, Double> = [bend.ca, bend.cb, bend.cc]
-                    (0..<3).forEach { i in
-                        guard at[i] >= 0 else { return }
+                    for i in (0..<3) {
+                        guard at[i] >= 0 else { continue }
                         r[at[i]] += slack * up * by[i]
                         r[at[i] + 1] += slack * across * by[i]
-                        guard laying else { return }
-                        (0..<3).forEach { j in
-                            guard at[j] >= 0 else { return }
+                        guard laying else { continue }
+                        for j in (0..<3) {
+                            guard at[j] >= 0 else { continue }
                             let firm = slack * 2 * bend.weight * by[i] * by[j] * half
                             lay(&m, at[i], at[j], firm)
                             lay(&m, at[i] + 1, at[j] + 1, firm)
@@ -605,7 +605,7 @@
                 if laying {
                     Self.size(&assembled, m.count)
                     var laid = assembled.mutableSpan
-                    for index in 0..<m.count { laid[index] = m[index] }
+                    for index in m.indices { laid[index] = m[index] }
                 }
                 // WHY: where nothing touches, now or two steps before, nothing below adds anything.
                 if !untouched {
@@ -740,7 +740,7 @@
                     }
                 }
                 var worst = 0.0
-                for index in 0..<r.count { worst = Swift.max(worst, r[index].magnitude) }
+                for index in r.indices { worst = Swift.max(worst, r[index].magnitude) }
                 return (worst, touching)
             }
 
@@ -752,26 +752,26 @@
             func factor(_ matrix: inout [Double]) {
                 var m = matrix.mutableSpan
                 var nonzero = columns.mutableSpan
-                (0..<unknowns).forEach { pivot in
+                for pivot in (0..<unknowns) {
                     // WHY: row `i`'s entry in column `j` is at `i × (row − 1) + band + j`.
                     let pivots = pivot * (row - 1) + band
                     let diagonal = m[pivots + pivot]
                     let reach = Swift.min(unknowns - 1, pivot + band)
-                    guard pivot < reach else { return }
+                    guard pivot < reach else { continue }
                     var count = 0
-                    ((pivot + 1)..<(reach + 1)).forEach { column in
-                        guard plain || m[pivots + column] != 0 else { return }
+                    for column in ((pivot + 1)..<(reach + 1)) {
+                        guard plain || m[pivots + column] != 0 else { continue }
                         nonzero[count] = pivots &+ column
                         count &+= 1
                     }
-                    ((pivot + 1)..<(reach + 1)).forEach { lower in
+                    for lower in ((pivot + 1)..<(reach + 1)) {
                         let lowers = lower * (row - 1) + band
                         let entry = m[lowers + pivot]
-                        guard entry != 0 else { return }
+                        guard entry != 0 else { continue }
                         let factor = entry / diagonal
                         m[lowers + pivot] = factor
                         let shift = lowers - pivots
-                        (0..<count).forEach { which in
+                        for which in (0..<count) {
                             let above = nonzero[which]
                             m[above &+ shift] -= factor * m[above]
                         }
@@ -785,13 +785,13 @@
             }
             /// The same for the `unknowns` entries of `r` from `base` on.
             func through(_ m: Span<Double>, _ r: inout Span<Double>.Mutable, from base: Int) {
-                (0..<unknowns).forEach { pivot in
+                for pivot in (0..<unknowns) {
                     let reach = Swift.min(unknowns - 1, pivot + band)
                     let value = r[base + pivot]
-                    guard pivot < reach, value != 0 else { return }
+                    guard pivot < reach, value != 0 else { continue }
                     // WHY: row `lower`'s entry in column `pivot` is at `lower × (row − 1) + band + pivot`.
                     var entry = (pivot + 1) * (row - 1) + band + pivot
-                    ((base + pivot + 1)..<(base + reach + 1)).forEach { lower in
+                    for lower in ((base + pivot + 1)..<(base + reach + 1)) {
                         r[lower] -= m[entry] * value
                         entry &+= row &- 1
                     }
@@ -803,7 +803,7 @@
                     let pivots = pivot * (row - 1) + band
                     if pivot < reach {
                         let shift = base - pivots
-                        ((pivots + pivot + 1)..<(pivots + reach + 1)).forEach { entry in
+                        for entry in ((pivots + pivot + 1)..<(pivots + reach + 1)) {
                             sum -= m[entry] * r[entry &+ shift]
                         }
                     }
@@ -927,26 +927,26 @@
                         }
                     }
                     for (k, site) in sites.enumerated() {
-                        (0..<count).forEach { j in
+                        for j in (0..<count) {
                             let reach = j * unknowns
                             weights[k * count + j] =
                                 site.along * reaches[reach + site.first] + site.besides * reaches[reach + site.second]
                         }
                     }
                     let pushes = Self.box(weights, free, sites)
-                    (0..<count).forEach { k in
-                        guard pushes[k] != 0 else { return }
-                        (0..<unknowns).forEach { index in change[index] -= reaches[k * unknowns + index] * pushes[k] }
+                    for k in (0..<count) {
+                        guard pushes[k] != 0 else { continue }
+                        for index in (0..<unknowns) { change[index] -= reaches[k * unknowns + index] * pushes[k] }
                     }
                 }
                 var size = 0.0
                 do {
                     var u = ups.mutableSpan
                     var a = acrosses.mutableSpan
-                    (0..<total).forEach { index in
+                    for index in (0..<total) {
                         scale = Swift.max(scale, u[index].magnitude, a[index].magnitude)
                         let at = unknown[index]
-                        guard at >= 0 else { return }
+                        guard at >= 0 else { continue }
                         u[index] += change[at]
                         a[index] += change[at + 1]
                         size = Swift.max(size, change[at].magnitude, change[at + 1].magnitude)
@@ -1006,7 +1006,7 @@
         static func box(_ weights: [Double], _ free: [Double], _ sites: [Site]) -> [Double] {
             let count = sites.count
             var matrix = weights
-            (0..<count).forEach { k in matrix[k * count + k] += sites[k].creep / sites[k].most }
+            for k in (0..<count) { matrix[k * count + k] += sites[k].creep / sites[k].most }
             var bound = [Int](repeating: 0, count: count)
             var pushes = [Double](repeating: 0, count: count)
             var settled = false
@@ -1014,8 +1014,8 @@
             while rounds < 2 * count + 4 {
                 rounds += 1
                 let open = (0..<count).filter { bound[$0] == 0 }
-                (0..<count).forEach { k in
-                    guard bound[k] != 0 else { return }
+                for k in (0..<count) {
+                    guard bound[k] != 0 else { continue }
                     pushes[k] = Double(bound[k]) * sites[k].most
                 }
                 if !open.isEmpty {
@@ -1024,18 +1024,18 @@
                     var right = [Double](repeating: 0, count: size)
                     for (i, k) in open.enumerated() {
                         right[i] = free[k]
-                        (0..<count).forEach { j in
-                            guard bound[j] != 0 else { return }
+                        for j in (0..<count) {
+                            guard bound[j] != 0 else { continue }
                             right[i] -= matrix[k * count + j] * pushes[j]
                         }
                         for (l, j) in open.enumerated() { system[i * size + l] = matrix[k * count + j] }
                     }
                     var positive = true
-                    (0..<size).forEach { i in
-                        guard positive else { return }
-                        (0..<(i + 1)).forEach { l in
+                    for i in (0..<size) {
+                        guard positive else { continue }
+                        for l in (0..<(i + 1)) {
                             var sum = system[i * size + l]
-                            (0..<l).forEach { m in sum -= system[i * size + m] * system[l * size + m] }
+                            for m in (0..<l) { sum -= system[i * size + m] * system[l * size + m] }
                             if i == l {
                                 if sum <= 0 { positive = false } else { system[i * size + i] = sum.squareRoot() }
                             } else {
@@ -1044,22 +1044,22 @@
                         }
                     }
                     guard positive else { break }
-                    (0..<size).forEach { i in
+                    for i in (0..<size) {
                         var sum = right[i]
-                        (0..<i).forEach { m in sum -= system[i * size + m] * right[m] }
+                        for m in (0..<i) { sum -= system[i * size + m] * right[m] }
                         right[i] = sum / system[i * size + i]
                     }
                     var i = size - 1
                     while i >= 0 {
                         var sum = right[i]
-                        ((i + 1)..<size).forEach { m in sum -= system[m * size + i] * right[m] }
+                        for m in ((i + 1)..<size) { sum -= system[m * size + i] * right[m] }
                         right[i] = sum / system[i * size + i]
                         i -= 1
                     }
                     for (i, k) in open.enumerated() { pushes[k] = right[i] }
                 }
                 var changed = false
-                (0..<count).forEach { k in
+                for k in (0..<count) {
                     if bound[k] == 0 {
                         if pushes[k].magnitude > sites[k].most {
                             bound[k] = pushes[k] > 0 ? 1 : -1
@@ -1067,7 +1067,7 @@
                         }
                     } else {
                         var slid = free[k]
-                        (0..<count).forEach { j in slid -= matrix[k * count + j] * pushes[j] }
+                        for j in (0..<count) { slid -= matrix[k * count + j] * pushes[j] }
                         if slid * Double(bound[k]) < 0 {
                             bound[k] = 0
                             changed = true
@@ -1080,15 +1080,15 @@
                 }
             }
             if settled { return pushes }
-            (0..<count).forEach { k in pushes[k] = Swift.min(sites[k].most, Swift.max(-sites[k].most, pushes[k])) }
+            for k in (0..<count) { pushes[k] = Swift.min(sites[k].most, Swift.max(-sites[k].most, pushes[k])) }
             var sweeps = 0
             while sweeps < 400 {
                 sweeps += 1
                 var moved = 0.0
-                (0..<count).forEach { k in
+                for k in (0..<count) {
                     var slid = free[k]
-                    (0..<count).forEach { j in
-                        guard j != k else { return }
+                    for j in (0..<count) {
+                        guard j != k else { continue }
                         slid -= matrix[k * count + j] * pushes[j]
                     }
                     let push = Swift.min(sites[k].most, Swift.max(-sites[k].most, slid / matrix[k * count + k]))

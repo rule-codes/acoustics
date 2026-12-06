@@ -106,10 +106,10 @@
             var m = [Double](repeating: 0, count: 576)
             let (bending, inertia) = plate.matrices(thickness: Space.Physical.metres(h), material: material)
             let place = [(2, 1.0), (4, 1.0), (3, -1.0)]
-            (0..<12).forEach { a in
+            for a in (0..<12) {
                 let (ra, sa) = place[a % 3]
                 let row = 6 * (a / 3) + ra
-                (0..<12).forEach { b in
+                for b in (0..<12) {
                     let (rb, sb) = place[b % 3]
                     let column = 6 * (b / 3) + rb
                     k[24 * row + column] += sa * sb * bending[12 * a + b]
@@ -133,7 +133,7 @@
                 var ey = ex
                 var gxy = ex
                 var drill = ex
-                (0..<4).forEach { i in
+                for i in (0..<4) {
                     ex[6 * i] = g.x[i]
                     ey[6 * i + 1] = g.y[i]
                     gxy[6 * i] = g.y[i]
@@ -142,18 +142,18 @@
                     drill[6 * i] = 0.5 * g.y[i]
                     drill[6 * i + 1] = -0.5 * g.x[i]
                 }
-                (0..<24).forEach { a in
-                    guard ex[a] != 0 || ey[a] != 0 || gxy[a] != 0 || drill[a] != 0 else { return }
+                for a in (0..<24) {
+                    guard ex[a] != 0 || ey[a] != 0 || gxy[a] != 0 || drill[a] != 0 else { continue }
                     let nx = q11 * ex[a] + q12 * ey[a]
                     let ny = q12 * ex[a] + q22 * ey[a]
                     let nxy = q66 * gxy[a]
                     let p = penalty * drill[a]
-                    (0..<24).forEach { b in
+                    for b in (0..<24) {
                         k[24 * a + b] += dA * (nx * ex[b] + ny * ey[b] + nxy * gxy[b] + p * drill[b])
                     }
                 }
-                (0..<4).forEach { i in
-                    (0..<4).forEach { j in
+                for i in (0..<4) {
+                    for j in (0..<4) {
                         let nn = dA * g.values[i] * g.values[j]
                         m[24 * (6 * i) + 6 * j] += rho * h * nn
                         m[24 * (6 * i + 1) + 6 * j + 1] += rho * h * nn
@@ -231,10 +231,10 @@
             var k = [Double](repeating: 0, count: 576)
             var m = [Double](repeating: 0, count: 576)
             func add(_ matrix: inout [Double], _ row: [Double], _ scale: Double) {
-                (0..<24).forEach { a in
-                    guard row[a] != 0 else { return }
-                    (0..<24).forEach { c in
-                        guard row[c] != 0 else { return }
+                for a in (0..<24) {
+                    guard row[a] != 0 else { continue }
+                    for c in (0..<24) {
+                        guard row[c] != 0 else { continue }
                         matrix[24 * a + c] += scale * row[a] * row[c]
                     }
                 }
@@ -246,7 +246,7 @@
                 var curvature = axial
                 var turning = axial
                 var shearing = axial
-                (0..<4).forEach { i in
+                for i in (0..<4) {
                     let along = sx * g.x[i] + sy * g.y[i]
                     axial[6 * i] = sx * along
                     axial[6 * i + 1] = sy * along
@@ -266,14 +266,14 @@
                 let ds = piece.share * weight * length / 2
                 let at = rows(at: s)
                 var stretch = at.axial
-                (0..<24).forEach { a in stretch[a] += e * at.curvature[a] }
+                for a in (0..<24) { stretch[a] += e * at.curvature[a] }
                 add(&k, stretch, ds * young * area)
                 add(&k, at.curvature, ds * young * own)
                 add(&k, at.twist, ds * twist * torsion)
                 var mx = [Double](repeating: 0, count: 24)
                 var my = mx
                 var mz = mx
-                (0..<4).forEach { i in
+                for i in (0..<4) {
                     let n = at.values[i]
                     mx[6 * i] = n
                     mx[6 * i + 4] = e * n
@@ -297,27 +297,27 @@
         func turned(_ matrix: [Double]) -> [Double] {
             let rows = [axes.first, axes.second, axes.normal]
             var r = [Double](repeating: 0, count: 9)
-            (0..<3).forEach { i in
+            for i in (0..<3) {
                 r[3 * i] = rows[i].x
                 r[3 * i + 1] = rows[i].y
                 r[3 * i + 2] = rows[i].z
             }
             var at = [Double](repeating: 0, count: 576)
-            (0..<24).forEach { row in
-                (0..<8).forEach { block in
-                    (0..<3).forEach { j in
+            for row in (0..<24) {
+                for block in (0..<8) {
+                    for j in (0..<3) {
                         var sum = 0.0
-                        (0..<3).forEach { i in sum += matrix[24 * row + 3 * block + i] * r[3 * i + j] }
+                        for i in (0..<3) { sum += matrix[24 * row + 3 * block + i] * r[3 * i + j] }
                         at[24 * row + 3 * block + j] = sum
                     }
                 }
             }
             var result = [Double](repeating: 0, count: 576)
-            (0..<8).forEach { block in
-                (0..<3).forEach { j in
-                    (0..<24).forEach { column in
+            for block in (0..<8) {
+                for j in (0..<3) {
+                    for column in (0..<24) {
                         var sum = 0.0
-                        (0..<3).forEach { i in sum += r[3 * i + j] * at[24 * (3 * block + i) + column] }
+                        for i in (0..<3) { sum += r[3 * i + j] * at[24 * (3 * block + i) + column] }
                         result[24 * (3 * block + j) + column] = sum
                     }
                 }

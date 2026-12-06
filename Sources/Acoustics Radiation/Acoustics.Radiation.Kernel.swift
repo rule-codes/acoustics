@@ -121,7 +121,7 @@
         /// h (asinh(s₂/h) − asinh(s₁/h)).
         static func inverse(over corners: [Vector<3, Double>], from x: Vector<3, Double>) -> Double {
             var sum = 0.0
-            (0..<corners.count).forEach { edge in
+            for edge in (0..<corners.count) {
                 let a = corners[edge]
                 let b = corners[(edge + 1) % corners.count]
                 let tangent = (b - a).scaled(by: 1 / (b - a).length)

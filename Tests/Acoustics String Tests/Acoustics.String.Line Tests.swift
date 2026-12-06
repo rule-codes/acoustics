@@ -20,8 +20,8 @@
             let last = line.now.endIndex - 1
             var bend = line.bend
             var ahead = line.ahead
-            (1..<last).forEach { index in bend[index] = line.now[index + 1] - 2 * line.now[index] + line.now[index - 1] }
-            (1..<last).forEach { index in
+            for index in (1..<last) { bend[index] = line.now[index + 1] - 2 * line.now[index] + line.now[index - 1] }
+            for index in (1..<last) {
                 let curve = bend[index]
                 let sharp = bend[index - 1] - 2 * curve + bend[index + 1]
                 ahead[index] =
@@ -30,12 +30,12 @@
             }
             for part in pulls.indices {
                 let base = part * line.now.count
-                (1..<last).forEach { index in
+                for index in (1..<last) {
                     let remembered = line.kept[base + index + 1] - 2 * line.kept[base + index] + line.kept[base + index - 1]
                     ahead[index] += pulls[part] * (bend[index] - remembered) / (1 + steady)
                 }
             }
-            (1..<last).forEach { index in
+            for index in (1..<last) {
                 let sharp = bend[index - 1] - 2 * bend[index] + bend[index + 1]
                 let sharpened = line.bent[index - 1] - 2 * line.bent[index] + line.bent[index + 1]
                 ahead[index] -= steep * (sharp - sharpened) / (1 + steady)
@@ -49,7 +49,7 @@
             let pulls = [0.013, 0.0021, 0.00047]
             var line = Acoustics.String.Line(points, memory: pulls.count)
             func draw() -> Double { Double.random(in: -1e-3...1e-3, using: &generator) }
-            (1..<(points - 1)).forEach { index in
+            for index in (1..<(points - 1)) {
                 line.now[index] = draw()
                 line.before[index] = draw()
                 line.bent[index] = draw()

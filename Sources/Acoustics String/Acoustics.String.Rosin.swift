@@ -48,17 +48,4 @@
         }
     }
 
-    extension Acoustics.String.Rosin {
-        @available(*, deprecated, renamed: "speed.slow")
-        public var slowSpeed: Velocity.Value<Double> {
-            get { speed.slow }
-            set { speed.slow = newValue }
-        }
-
-        @available(*, deprecated, renamed: "speed.fast")
-        public var fastSpeed: Velocity.Value<Double> {
-            get { speed.fast }
-            set { speed.fast = newValue }
-        }
-    }
 #endif

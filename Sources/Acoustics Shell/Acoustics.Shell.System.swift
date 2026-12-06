@@ -53,7 +53,7 @@
                 var (k, m) = facet.matrices(thickness: h, material: shell.materials[index] ?? shell.material)
                 for bar in shell.bars {
                     guard let (kb, mb) = facet.bar(bar, thickness: h) else { continue }
-                    (0..<576).forEach { entry in
+                    for entry in (0..<576) {
                         k[entry] += kb[entry]
                         m[entry] += mb[entry]
                     }

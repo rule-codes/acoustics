@@ -125,18 +125,18 @@
                 let b = density * speed * speed / modes[j].volume.underlying
                 let level = modes[j].shape.first ?? 1
                 let g = (0..<structural).map { k in k < walled ? coupling[k][j] : swept[k] * level }
-                (0..<structural).forEach { k in
-                    (0..<structural).forEach { l in uniform[k][l] += b * g[k] * g[l] }
+                for k in (0..<structural) {
+                    for l in (0..<structural) { uniform[k][l] += b * g[k] * g[l] }
                 }
             }
             var d = [[Double]](repeating: [Double](repeating: 0, count: dynamic.count), count: walled)
             for (column, j) in dynamic.enumerated() {
                 let omega = 2 * Double.pi * modes[j].frequency.underlying
                 let scale = (density * speed * speed / modes[j].volume.underlying).squareRoot() / omega
-                (0..<walled).forEach { k in d[k][column] = coupling[k][j] * scale }
+                for k in (0..<walled) { d[k][column] = coupling[k][j] * scale }
             }
-            (0..<structural).forEach { k in
-                (k..<structural).forEach { l in
+            for k in (0..<structural) {
+                for l in (k..<structural) {
                     let own = k == l && k < walled ? wallStiffness[k] : 0
                     let value = own + uniform[k][l]
                     if value != 0 { stiffness.append(entry(k, l, value)) }

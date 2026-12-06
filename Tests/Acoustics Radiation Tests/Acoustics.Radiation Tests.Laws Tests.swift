@@ -27,9 +27,9 @@
             let polar = 24
             let around = 24
             var power = 0.0
-            (0..<polar).forEach { i in
+            for i in (0..<polar) {
                 let theta = Double.pi * (Double(i) + 0.5) / Double(polar)
-                (0..<around).forEach { j in
+                for j in (0..<around) {
                     let phi = 2 * Double.pi * (Double(j) + 0.5) / Double(around)
                     let direction = Vector<3, Double>(
                         x: Double.sin(theta) * Double.cos(phi),

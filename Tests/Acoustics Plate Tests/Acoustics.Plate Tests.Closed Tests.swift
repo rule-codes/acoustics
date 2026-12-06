@@ -12,7 +12,20 @@
         /// The lowest natural frequency of the (m, n) mode of a hard simply supported orthotropic Mindlin plate,
         /// a × b: Navier's solution w = W sin αx sin βy, βx = X cos αx sin βy, βy = Y sin αx cos βy, α = mπ/a,
         /// β = nπ/b, whose amplitudes solve a 3 × 3 pencil, solved here by swift-eigen.
-        static func navier(_ plate: Acoustics.Plate, a: Double, b: Double, m: Int, n: Int) throws -> Double {
+        static func navier(_ plate: Acoustics.Plate, a: Double, b: Double, m: Int, n: Int) throws(Eigen.Error) -> Double {
+            let (stiffness, mass) = pencil(plate, a: a, b: b, m: m, n: n)
+            let lowest = try Eigen.Pencil(stiffness, mass).lowest(1)[0].value
+            return lowest.squareRoot() / (2 * .pi)
+        }
+
+        /// The stiffness and mass of the (m, n) mode's 3 × 3 pencil.
+        static func pencil(
+            _ plate: Acoustics.Plate,
+            a: Double,
+            b: Double,
+            m: Int,
+            n: Int
+        ) -> (stiffness: Sparse.Symmetric<Double>, mass: Sparse.Symmetric<Double>) {
             let material = plate.material
             let h = plate.thickness.underlying
             let ex = material.young.x.underlying
@@ -30,7 +43,7 @@
             let beta = Double(n) * .pi / b
             let rho = material.density.underlying
             typealias Entry = Sparse.Symmetric<Double>.Entry
-            let stiffness = try Sparse.Symmetric<Double>(
+            let stiffness = matrix(
                 order: 3,
                 entries: [
                     Entry(0, 0, s1 * alpha * alpha + s2 * beta * beta),
@@ -41,12 +54,20 @@
                     Entry(2, 2, d22 * beta * beta + d66 * alpha * alpha + s2),
                 ]
             )
-            let mass = try Sparse.Symmetric<Double>(
+            let mass = matrix(
                 order: 3,
                 entries: [Entry(0, 0, rho * h), Entry(1, 1, rho * h * h * h / 12), Entry(2, 2, rho * h * h * h / 12)]
             )
-            let lowest = try Eigen.Pencil(stiffness, mass).lowest(1)[0].value
-            return lowest.squareRoot() / (2 * .pi)
+            return (stiffness, mass)
+        }
+
+        /// The symmetric matrix of `order` with `entries`, each in the upper triangle and once only.
+        static func matrix(order: Cardinal, entries: [Sparse.Symmetric<Double>.Entry]) -> Sparse.Symmetric<Double> {
+            do throws(Sparse.Error) {
+                return try Sparse.Symmetric<Double>(order: order, entries: entries)
+            } catch {
+                preconditionFailure("the entries of a Navier pencil lie in its upper triangle: \(error)")
+            }
         }
 
         @Test
@@ -80,8 +101,8 @@
                 edge: .supported
             )
             var expected: [Double] = []
-            try (1...8).forEach { m in
-                try (1...6).forEach { n in expected.append(try Self.navier(plate, a: a, b: b, m: m, n: n)) }
+            for m in (1...8) {
+                for n in (1...6) { expected.append(try Self.navier(plate, a: a, b: b, m: m, n: n)) }
             }
             expected.sort()
             let found = `Acoustics.Plate Tests`.frequencies(try Acoustics.Plate.Modes(plate, count: 10))

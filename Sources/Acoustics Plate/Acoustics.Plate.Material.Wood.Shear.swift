@@ -18,35 +18,4 @@
         }
     }
 
-    extension Acoustics.Plate.Material.Wood.Shear {
-        @available(*, deprecated, renamed: "init(longitudinal:radial:)")
-        public init(
-            longitudinalRadial: Modulus.Shear.Value<Double>,
-            longitudinalTangential: Modulus.Shear.Value<Double>,
-            radialTangential: Modulus.Shear.Value<Double>
-        ) {
-            self.init(
-                longitudinal: Longitudinal(radial: longitudinalRadial, tangential: longitudinalTangential),
-                radial: Radial(tangential: radialTangential)
-            )
-        }
-
-        @available(*, deprecated, renamed: "longitudinal.radial")
-        public var longitudinalRadial: Modulus.Shear.Value<Double> {
-            get { longitudinal.radial }
-            set { longitudinal.radial = newValue }
-        }
-
-        @available(*, deprecated, renamed: "longitudinal.tangential")
-        public var longitudinalTangential: Modulus.Shear.Value<Double> {
-            get { longitudinal.tangential }
-            set { longitudinal.tangential = newValue }
-        }
-
-        @available(*, deprecated, renamed: "radial.tangential")
-        public var radialTangential: Modulus.Shear.Value<Double> {
-            get { radial.tangential }
-            set { radial.tangential = newValue }
-        }
-    }
 #endif

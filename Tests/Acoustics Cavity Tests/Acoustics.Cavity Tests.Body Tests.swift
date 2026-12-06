@@ -50,7 +50,7 @@
             thickness: Double,
             material: Acoustics.Plate.Material,
             materials: [Int: Acoustics.Plate.Material] = [:]
-        ) throws -> Top {
+        ) throws(Mesh<Plane>.Error) -> Top {
             var kept: [[Int]] = []
             var keptMaterials: [Int: Acoustics.Plate.Material] = [:]
             var cut: [[Int]] = []
@@ -63,7 +63,7 @@
                 if (cx - centre.x) * (cx - centre.x) + (cy - centre.y) * (cy - centre.y) < radius * radius {
                     cut.append(corners)
                     var twice = 0.0
-                    (0..<4).forEach { i in twice += points[i].x * points[(i + 1) % 4].y - points[(i + 1) % 4].x * points[i].y }
+                    for i in (0..<4) { twice += points[i].x * points[(i + 1) % 4].y - points[(i + 1) % 4].x * points[i].y }
                     area += twice / 2
                 } else {
                     if let other = materials[index] { keptMaterials[kept.count] = other }
@@ -75,7 +75,10 @@
             for (new, old) in used.enumerated() { renumber[old] = new }
             let plateMesh = try Mesh<Plane>(
                 vertices: used.map { mesh.vertices[$0] },
-                faces: kept.map { face in try Polygon(vertices: face.map { Index(Ordinal(UInt(renumber[$0]!))) }) }
+                faces: kept.map { face in
+                    let corners = face.map { Index<Plane>(Ordinal(UInt(renumber[$0]!))) }
+                    return Polygon(corners[0], corners[1], corners[2], corners[3])
+                }
             )
             let rim = Set(cut.flatMap { $0 }).intersection(Set(used))
             let plate = Acoustics.Plate(
@@ -239,23 +242,30 @@
             let wall: Acoustics.Cavity.Wall
             let hole: Acoustics.Cavity.Opening
 
-            init() throws {
-                let mesh = try Mesh(inside: `Acoustics.Cavity Tests`.Body.guitar, around: Point(x: -0.02, y: 0), cells: 10)
-                let volume = try Mesh<Point<3, Double>>.Volume(below: mesh, layers: 4) { _ in 0.095 }
+            init() throws(`Acoustics.Cavity Tests`.Failure) {
+                typealias Failure = `Acoustics.Cavity Tests`.Failure
+                let mesh = try Failure.outline {
+                    try Mesh(inside: `Acoustics.Cavity Tests`.Body.guitar, around: Point(x: -0.02, y: 0), cells: 10)
+                }
+                let volume = try Failure.volume {
+                    try Mesh<Point<3, Double>>.Volume(below: mesh, layers: 4) { _ in 0.095 }
+                }
                 let cavity = `Acoustics.Cavity Tests`.Body.cavity(volume)
-                let top = try `Acoustics.Cavity Tests`.Body.top(
-                    mesh,
-                    hole: Point(x: 0.09, y: 0),
-                    radius: 0.044,
-                    thickness: 0.0025,
-                    material: Acoustics.Plate.Material(.spruce.sitka, cut: .quarter)
-                )
+                let top = try Failure.outline {
+                    try `Acoustics.Cavity Tests`.Body.top(
+                        mesh,
+                        hole: Point(x: 0.09, y: 0),
+                        radius: 0.044,
+                        thickness: 0.0025,
+                        material: Acoustics.Plate.Material(.spruce.sitka, cut: .quarter)
+                    )
+                }
                 self.mesh = mesh
                 self.cavity = cavity
                 self.volume = volume.volumes().reduce(0, +)
-                self.air = try Acoustics.Cavity.Modes(cavity, count: 12)
+                self.air = try Failure.air { try Acoustics.Cavity.Modes(cavity, count: 12) }
                 self.wall = `Acoustics.Cavity Tests`.Body.wall(
-                    try Acoustics.Plate.Modes(top.plate, count: 10),
+                    try Failure.plate { try Acoustics.Plate.Modes(top.plate, count: 10) },
                     top: top,
                     vertices: cavity.vertices.count,
                     loss: 0.01
@@ -328,11 +338,14 @@
             let wall: Acoustics.Cavity.Wall
             let rose: Acoustics.Cavity.Opening
 
-            init() throws {
+            init() throws(`Acoustics.Cavity Tests`.Failure) {
                 let centre = Point<2, Double>(x: -0.02, y: 0)
                 let outline = `Acoustics.Cavity Tests`.Body.lute
-                let mesh = try Mesh(inside: outline, around: centre, cells: 8)
-                let volume = try Mesh<Point<3, Double>>.Volume(under: outline, around: centre, depth: 0.153, cells: 8)
+                typealias Failure = `Acoustics.Cavity Tests`.Failure
+                let mesh = try Failure.outline { try Mesh(inside: outline, around: centre, cells: 8) }
+                let volume = try Failure.volume {
+                    try Mesh<Point<3, Double>>.Volume(under: outline, around: centre, depth: 0.153, cells: 8)
+                }
                 let cavity = `Acoustics.Cavity Tests`.Body.cavity(volume)
                 let spruce = Acoustics.Plate.Material(.spruce.sitka, cut: .quarter)
                 let bars = `Acoustics.Cavity Tests`.Body.barred(
@@ -346,19 +359,21 @@
                     let share = Swift.min(1, abs(p.y) / Swift.max(half, 0.01))
                     return 0.006 + 0.0098 * (1 - share * share)
                 }
-                let top = try `Acoustics.Cavity Tests`.Body.top(
-                    mesh,
-                    hole: Point(x: Self.along(35), y: 0),
-                    radius: 0.04,
-                    thickness: 0.002,
-                    material: spruce,
-                    materials: bars
-                )
+                let top = try Failure.outline {
+                    try `Acoustics.Cavity Tests`.Body.top(
+                        mesh,
+                        hole: Point(x: Self.along(35), y: 0),
+                        radius: 0.04,
+                        thickness: 0.002,
+                        material: spruce,
+                        materials: bars
+                    )
+                }
                 self.mesh = mesh
                 self.volume = volume.volumes().reduce(0, +)
-                self.air = try Acoustics.Cavity.Modes(cavity, count: 12)
+                self.air = try Failure.air { try Acoustics.Cavity.Modes(cavity, count: 12) }
                 self.wall = `Acoustics.Cavity Tests`.Body.wall(
-                    try Acoustics.Plate.Modes(top.plate, count: 12),
+                    try Failure.plate { try Acoustics.Plate.Modes(top.plate, count: 12) },
                     top: top,
                     vertices: cavity.vertices.count,
                     loss: 0.01

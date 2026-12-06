@@ -77,7 +77,7 @@
             let step = Double.math.log(top / lowest) / Double(components)
             var draws = Threefry.Generator(key: Threefry.Key(seed: seed), stream: 0x6775_7374)
             var bands = Bands(amplitudes: [], angular: [], phases: [])
-            (0..<components).forEach { k in
+            for k in (0..<components) {
                 let low = lowest * Double.math.exp(step * Double(k))
                 let high = lowest * Double.math.exp(step * Double(k + 1))
                 let centre = (low * high).squareRoot()
@@ -87,29 +87,6 @@
                 bands.phases.append(2 * Double.pi * draws.unit(as: Double.self))
             }
             return bands
-        }
-    }
-    extension Acoustics.Turbulence.Gust {
-        @_disfavoredOverload
-        @available(
-            *,
-            deprecated,
-            message: "rewrite: speeds(count: Cardinal(UInt($0)), interval: $1, highest: $2, components: Cardinal(UInt($3)), seed: $4)"
-        )
-        public func speeds(
-            count: Int,
-            interval: Time.Duration.Value<Double>,
-            highest: Frequency.Value<Double> = Frequency.hertz(50),
-            components: Int = 256,
-            seed: UInt64 = 0
-        ) -> [Velocity.Value<Double>] {
-            speeds(
-                count: Cardinal(UInt(count)),
-                interval: interval,
-                highest: highest,
-                components: Cardinal(UInt(components)),
-                seed: seed
-            )
         }
     }
 #endif

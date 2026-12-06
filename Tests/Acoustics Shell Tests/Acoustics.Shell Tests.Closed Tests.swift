@@ -16,23 +16,23 @@
             var a = matrix
             for _ in 0..<100 {
                 var off = 0.0
-                (0..<3).forEach { p in
-                    ((p + 1)..<3).forEach { q in off += a[p][q] * a[p][q] }
+                for p in (0..<3) {
+                    for q in ((p + 1)..<3) { off += a[p][q] * a[p][q] }
                 }
                 if off < 1e-30 * (a[0][0] * a[0][0] + a[1][1] * a[1][1] + a[2][2] * a[2][2]) { break }
-                (0..<3).forEach { p in
-                    ((p + 1)..<3).forEach { q in
-                        guard a[p][q] != 0 else { return }
+                for p in (0..<3) {
+                    for q in ((p + 1)..<3) {
+                        guard a[p][q] != 0 else { continue }
                         let theta = (a[q][q] - a[p][p]) / (2 * a[p][q])
                         let t = (theta >= 0 ? 1.0 : -1.0) / (abs(theta) + (theta * theta + 1).squareRoot())
                         let c = 1 / (t * t + 1).squareRoot()
                         let s = t * c
-                        (0..<3).forEach { k in
+                        for k in (0..<3) {
                             let (akp, akq) = (a[k][p], a[k][q])
                             a[k][p] = c * akp - s * akq
                             a[k][q] = s * akp + c * akq
                         }
-                        (0..<3).forEach { k in
+                        for k in (0..<3) {
                             let (apk, aqk) = (a[p][k], a[q][k])
                             a[p][k] = c * apk - s * aqk
                             a[q][k] = s * apk + c * aqk
@@ -73,8 +73,8 @@
             let kt = [0, nn / (a * a), nn * nn / (a * a)]
             let tw = [0, lambda / a, lambda * nn / a]
             var k = [[Double]](repeating: [0, 0, 0], count: 3)
-            (0..<3).forEach { i in
-                (0..<3).forEach { j in
+            for i in (0..<3) {
+                for j in (0..<3) {
                     let normal = ex[i] * ex[j] + et[i] * et[j] + nu * (ex[i] * et[j] + et[i] * ex[j])
                     let stretch = normal + (1 - nu) / 2 * g[i] * g[j]
                     let curving = kx[i] * kx[j] + kt[i] * kt[j] + nu * (kx[i] * kt[j] + kt[i] * kx[j])
@@ -88,9 +88,9 @@
 
         /// The modes of the cylinder of radius 0.1 m, length 0.2 m and thickness 1 mm, `around` × `along` facets, each
         /// with the half waves m along it and the waves n round it that its shape shows, and its frequency.
-        static func cylinder(around: Int, along: Int) throws -> [(m: Int, n: Int, frequency: Double)] {
+        static func cylinder(around: Int, along: Int) throws(Acoustics.Shell.Error) -> [(m: Int, n: Int, frequency: Double)] {
             let (a, l, h) = (0.1, 0.2, 0.001)
-            let mesh = try T.grid(columns: around, rows: along, wrap: true) { i, j in
+            let mesh = T.grid(columns: around, rows: along, wrap: true) { i, j in
                 let theta = 2 * Double.pi * Double(i) / Double(around)
                 return Point(x: a * Double.cos(theta), y: a * Double.sin(theta), z: l * Double(j) / Double(along))
             }
@@ -154,7 +154,7 @@
 
         /// A sphere of radius `radius` made of six grids of `cells` × `cells` quadrilaterals, the faces of a cube carried
         /// out onto it, every face's corners turning counterclockwise seen from outside.
-        static func sphere(radius: Double, cells: Int) throws -> Mesh<Point<3, Double>> {
+        static func sphere(radius: Double, cells: Int) throws(Mesh<Point<3, Double>>.Error) -> Mesh<Point<3, Double>> {
             var vertices: [Point<3, Double>] = []
             var numbers: [[Int]: Int] = [:]
             var faces: [Polygon<Index<Point<3, Double>>>] = []
@@ -170,10 +170,10 @@
                 return vertices.endIndex - 1
             }
             let top = 2 * cells
-            try (0..<3).forEach { axis in
+            for axis in (0..<3) {
                 for level in [0, top] {
-                    try (0..<top).forEach { i in
-                        try (0..<top).forEach { j in
+                    for i in (0..<top) {
+                        for j in (0..<top) {
                             func at(_ p: Int, _ q: Int) -> Int {
                                 var cube = [0, 0, 0]
                                 cube[axis] = level
@@ -183,7 +183,8 @@
                             }
                             var corners = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]
                             if level == 0 { corners.reverse() }
-                            faces.append(try Polygon(vertices: corners.map { Index(Ordinal(UInt($0))) }))
+                            let index = corners.map { Index<Point<3, Double>>(Ordinal(UInt($0))) }
+                            faces.append(Polygon(index[0], index[1], index[2], index[3]))
                         }
                     }
                 }

@@ -58,27 +58,6 @@
         }
     }
 
-    extension Acoustics.Cavity.Coupling {
-        @_disfavoredOverload
-        @available(*, deprecated, message: "rewrite: Coupling.init($0, walls: $1, count: Cardinal(UInt($2)))")
-        public init(_ air: Acoustics.Cavity.Modes, walls: [Acoustics.Cavity.Wall], count: Int) throws(Acoustics.Cavity.Error) {
-            guard count >= 0 else { throw .count }
-            try self.init(air, walls: walls, count: Cardinal(UInt(count)))
-        }
-
-        @_disfavoredOverload
-        @available(*, deprecated, message: "rewrite: Coupling.init($0, walls: $1, openings: $2, count: Cardinal(UInt($3)))")
-        public init(
-            _ air: Acoustics.Cavity.Modes,
-            walls: [Acoustics.Cavity.Wall],
-            openings: [Acoustics.Cavity.Opening],
-            count: Int
-        ) throws(Acoustics.Cavity.Error) {
-            guard count >= 0 else { throw .count }
-            try self.init(air, walls: walls, openings: openings, count: Cardinal(UInt(count)))
-        }
-    }
-
     extension Acoustics.Cavity.Coupling: Hashable {}
     extension Acoustics.Cavity.Coupling: Sendable {}
 
@@ -93,12 +72,6 @@
         public func index(before position: Index) -> Index { position.predecessor.saturating() }
 
         public subscript(position: Index) -> Acoustics.Cavity.Coupling.Mode { elements[Int(bitPattern: position.underlying)] }
-    }
-
-    extension Acoustics.Cavity.Coupling {
-        @_disfavoredOverload
-        @available(*, deprecated, message: "rewrite: [Index(_unchecked: Ordinal(UInt($0)))]")
-        public subscript(position: Int) -> Acoustics.Cavity.Coupling.Mode { elements[position] }
     }
 
     extension Acoustics.Cavity.Coupling {
@@ -117,12 +90,6 @@
                 }
                 return sum
             }
-        }
-
-        @_disfavoredOverload
-        @available(*, deprecated, message: "rewrite: reach(at: Index(_unchecked: Ordinal(UInt($0))), along: $1)")
-        public func reach(at vertex: Int, along direction: Vector<3, Double>) -> [Double] {
-            reach(at: Index::Index(_unchecked: Ordinal(UInt(vertex))), along: direction)
         }
     }
 

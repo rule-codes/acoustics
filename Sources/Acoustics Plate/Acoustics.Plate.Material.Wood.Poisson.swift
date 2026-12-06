@@ -17,22 +17,4 @@
         }
     }
 
-    extension Acoustics.Plate.Material.Wood.Poisson {
-        @available(*, deprecated, renamed: "init(radial:tangential:)")
-        public init(longitudinalRadial: Strain.Ratio.Value<Double>, longitudinalTangential: Strain.Ratio.Value<Double>) {
-            self.init(radial: longitudinalRadial, tangential: longitudinalTangential)
-        }
-
-        @available(*, deprecated, renamed: "radial")
-        public var longitudinalRadial: Strain.Ratio.Value<Double> {
-            get { radial }
-            set { radial = newValue }
-        }
-
-        @available(*, deprecated, renamed: "tangential")
-        public var longitudinalTangential: Strain.Ratio.Value<Double> {
-            get { tangential }
-            set { tangential = newValue }
-        }
-    }
 #endif

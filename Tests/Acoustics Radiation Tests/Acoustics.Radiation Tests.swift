@@ -23,8 +23,8 @@
                 )
             }
             var polygons: [Polygon<Point<3, Double>>] = []
-            (0..<last).forEach { band in
-                (0..<around).forEach { meridian in
+            for band in (0..<last) {
+                for meridian in (0..<around) {
                     let a = point(band, meridian)
                     let b = point(band + 1, meridian)
                     let c = point(band + 1, meridian + 1)
@@ -50,7 +50,7 @@
             ka: Double,
             radius: Double,
             velocity: (Point<3, Double>) -> Double
-        ) throws -> Acoustics.Radiation.Field {
+        ) throws(Acoustics.Radiation.Error) -> Acoustics.Radiation.Field {
             try Acoustics.Radiation.Field(
                 body,
                 frequency: Frequency.hertz(ka / radius * air.speed.underlying / (2 * Double.pi)),

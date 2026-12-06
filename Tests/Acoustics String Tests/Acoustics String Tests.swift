@@ -77,7 +77,7 @@
             let start = string.energy.underlying
             var least = start
             var most = start
-            (0..<steps).forEach { _ in
+            for _ in (0..<steps) {
                 string.advance()
                 let energy = string.energy.underlying
                 least = min(least, energy)
@@ -128,7 +128,7 @@
             var touched = false
             let start = string.energy.underlying
             var worst = 0.0
-            (0..<30_000).forEach { _ in
+            for _ in (0..<30_000) {
                 string.advance()
                 worst = max(worst, abs(string.energy.underlying - start))
                 if !touched {
@@ -175,7 +175,7 @@
             var worst = 0.0
             for fingers in [[tip], [], [tip]] {
                 string.fingers = fingers
-                (0..<1_000).forEach { _ in
+                for _ in (0..<1_000) {
                     string.advance()
                     worst = max(worst, abs(string.energy.underlying - start))
                 }
@@ -203,7 +203,7 @@
             var last = string.energy.underlying
             let start = last
             var rise = 0.0
-            (0..<30_000).forEach { _ in
+            for _ in (0..<30_000) {
                 string.advance()
                 let energy = string.energy.underlying
                 rise = max(rise, energy - last)
@@ -230,7 +230,7 @@
             let start = bridge.energy.underlying
             var worst = 0.0
             var moved = 0.0
-            (0..<40_000).forEach { _ in
+            for _ in (0..<40_000) {
                 bridge.advance()
                 worst = max(worst, abs(bridge.energy.underlying - start))
                 moved = max(moved, abs(bridge.body.felt[0].underlying))
@@ -262,7 +262,7 @@
             let start = bridge.energy.underlying
             var worst = 0.0
             var moved = 0.0
-            (0..<40_000).forEach { _ in
+            for _ in (0..<40_000) {
                 bridge.advance()
                 worst = max(worst, abs(bridge.energy.underlying - start))
                 moved = max(moved, abs(bridge.body.felt[2].underlying))
@@ -316,7 +316,7 @@
             var pulled = 0.0
             var kept = 0.0
             var trace: [Double] = []
-            (0..<Int(time / interval)).forEach { step in
+            for step in (0..<Int(time / interval)) {
                 let now = Double(step) * interval
                 if stop != nil {
                     let down = min(now / 0.03, 1)
@@ -352,7 +352,7 @@
                 var both = 0.0
                 var first = 0.0
                 var second = 0.0
-                (0..<span).forEach { index in
+                for index in (0..<span) {
                     both += trace[index] * trace[index + lag]
                     first += trace[index] * trace[index]
                     second += trace[index + lag] * trace[index + lag]
@@ -361,8 +361,8 @@
             }
             let matches = (shortest - 1...longest + 1).map(match)
             var best = 1
-            (matches.indices.dropFirst().dropLast()).forEach { index in
-                guard matches[index] > matches[best] else { return }
+            for index in (matches.indices.dropFirst().dropLast()) {
+                guard matches[index] > matches[best] else { continue }
                 best = index
             }
             let bend = matches[best - 1] - 2 * matches[best] + matches[best + 1]
@@ -403,7 +403,7 @@
                 .init(up: `Acoustics Tests`.metres(0.001 * Foundation.sin(Double.pi * along.underlying / 1.06)), across: 0)
             }
             let start = string.energy
-            (0..<Int(time / `Acoustics Tests`.interval)).forEach { _ in string.advance() }
+            for _ in (0..<Int(time / `Acoustics Tests`.interval)) { string.advance() }
             let fall = 10 * Foundation.log10(start / string.energy)
             #expect(abs(fall - 60) < 1)
         }
@@ -429,7 +429,7 @@
             let point = Int(0.37 / ringing.spacing.underlying)
             var last = ringing.shape[point].up.underlying
             var crossings: [Double] = []
-            (1...Int(0.05 / `Acoustics Tests`.interval)).forEach { step in
+            for step in (1...Int(0.05 / `Acoustics Tests`.interval)) {
                 ringing.advance()
                 let now = ringing.shape[point].up.underlying
                 if last < 0, now >= 0 {

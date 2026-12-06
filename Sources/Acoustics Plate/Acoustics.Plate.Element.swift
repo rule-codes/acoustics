@@ -70,7 +70,7 @@
             let dx = along ? j.xi.x : j.eta.x
             let dy = along ? j.xi.y : j.eta.y
             var row = [Double](repeating: 0, count: 12)
-            (0..<4).forEach { i in
+            for i in (0..<4) {
                 row[3 * i] = d[i]
                 row[3 * i + 1] = s.values[i] * dx
                 row[3 * i + 2] = s.values[i] * dy
@@ -107,7 +107,7 @@
                 var kxx = [Double](repeating: 0, count: 12)
                 var kyy = kxx
                 var kxy = kxx
-                (0..<4).forEach { i in
+                for i in (0..<4) {
                     kxx[3 * i + 1] = dx[i]
                     kyy[3 * i + 2] = dy[i]
                     kxy[3 * i + 1] = dy[i]
@@ -117,23 +117,23 @@
                 var geta = gxi
                 var gxz = gxi
                 var gyz = gxi
-                (0..<12).forEach { a in
+                for a in (0..<12) {
                     gxi[a] = 0.5 * (1 + eta) * tie.a[a] + 0.5 * (1 - eta) * tie.c[a]
                     geta[a] = 0.5 * (1 + xi) * tie.dd[a] + 0.5 * (1 - xi) * tie.b[a]
                     (gxz[a], gyz[a]) = j.cartesian(xi: gxi[a], eta: geta[a])
                 }
-                (0..<12).forEach { a in
+                for a in (0..<12) {
                     let mxx = d.d11 * kxx[a] + d.d12 * kyy[a]
                     let myy = d.d12 * kxx[a] + d.d22 * kyy[a]
                     let mxy = d.d66 * kxy[a]
                     let qx = s.xz * gxz[a]
                     let qy = s.yz * gyz[a]
-                    (0..<12).forEach { b in
+                    for b in (0..<12) {
                         k[12 * a + b] += det * (mxx * kxx[b] + myy * kyy[b] + mxy * kxy[b] + qx * gxz[b] + qy * gyz[b])
                     }
                 }
-                (0..<4).forEach { i in
-                    (0..<4).forEach { l in
+                for i in (0..<4) {
+                    for l in (0..<4) {
                         let nn = det * sh.values[i] * sh.values[l]
                         m[12 * (3 * i) + 3 * l] += translational * nn
                         m[12 * (3 * i + 1) + 3 * l + 1] += rotary * nn
@@ -153,7 +153,7 @@
             for (point, weight) in zip(Self.quadrature.points, Self.quadrature.weights) {
                 let (sh, j) = map(point)
                 let det = weight * j.determinant
-                (0..<4).forEach { i in
+                for i in (0..<4) {
                     weights[i] += det * sh.values[i]
                     mx += det * sh.values[i] * corners[i].x
                     my += det * sh.values[i] * corners[i].y
@@ -169,8 +169,8 @@
             for (point, weight) in zip(Self.quadrature.points, Self.quadrature.weights) {
                 let (sh, j) = map(point)
                 let det = weight * j.determinant
-                (0..<4).forEach { i in
-                    (0..<4).forEach { l in result[4 * i + l] += det * sh.values[i] * sh.values[l] }
+                for i in (0..<4) {
+                    for l in (0..<4) { result[4 * i + l] += det * sh.values[i] * sh.values[l] }
                 }
             }
             return result

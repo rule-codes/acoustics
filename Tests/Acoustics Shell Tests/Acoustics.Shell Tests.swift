@@ -14,25 +14,19 @@
             rows: Int,
             wrap: Bool = false,
             _ point: (Int, Int) -> Space3
-        ) throws -> Mesh<Space3> {
-            let across = wrap ? columns : columns + 1
-            var vertices: [Space3] = []
-            (0...rows).forEach { j in
-                (0..<across).forEach { i in vertices.append(point(i, j)) }
+        ) -> Mesh<Space3> {
+            Mesh(
+                columns: Cardinal(UInt(columns)),
+                rows: Cardinal(UInt(rows)),
+                seams: (wrap ? .closed : .open, .open)
+            ) { column, row in
+                point(Int(bitPattern: column), Int(bitPattern: row))
             }
-            func at(_ i: Int, _ j: Int) -> Index<Space3> { Index(Ordinal(UInt(j * across + i % across))) }
-            var faces: [Polygon<Index<Space3>>] = []
-            try (0..<rows).forEach { j in
-                try (0..<columns).forEach { i in
-                    faces.append(try Polygon(vertices: [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]))
-                }
-            }
-            return try Mesh(vertices: vertices, faces: faces)
         }
 
         /// A rectangle `a` × `b` in the x–y plane with its lower left corner at the origin.
-        static func rectangle(_ a: Double, _ b: Double, columns: Int, rows: Int) throws -> Mesh<Space3> {
-            try grid(columns: columns, rows: rows) { i, j in
+        static func rectangle(_ a: Double, _ b: Double, columns: Int, rows: Int) -> Mesh<Space3> {
+            grid(columns: columns, rows: rows) { i, j in
                 Point(x: a * Double(i) / Double(columns), y: b * Double(j) / Double(rows), z: 0)
             }
         }

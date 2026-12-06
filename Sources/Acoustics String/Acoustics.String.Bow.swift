@@ -113,8 +113,8 @@
             var chosen = roots[0]
             if going {
                 let last = slipping.magnitude
-                (1..<found).forEach { index in
-                    guard (roots[index] - last).magnitude < (chosen - last).magnitude else { return }
+                for index in (1..<found) {
+                    guard (roots[index] - last).magnitude < (chosen - last).magnitude else { continue }
                     chosen = roots[index]
                 }
             }
@@ -145,12 +145,12 @@
             let last = reach > 1 ? Int((along + reach).rounded(.down)) : first + 1
             var whole = 0.0
             if reach > 1 {
-                (first...last).forEach { index in whole += Self.cover((Double(index) - along) / reach) }
+                for index in (first...last) { whole += Self.cover((Double(index) - along) / reach) }
             }
             var moving = 0.0
             var spread = 0.0
-            (first...last).forEach { index in
-                guard index > 0 && index < count else { return }
+            for index in (first...last) {
+                guard index > 0 && index < count else { continue }
                 let weight = Self.share(index, along: along, reach: reach, whole: whole)
                 moving += weight * (across.ahead[index] - across.before[index])
                 spread += weight * weight
@@ -177,8 +177,8 @@
                 rosin: bow.rosin,
                 slipping: &slipping
             )
-            (first...last).forEach { index in
-                guard index > 0 && index < count else { return }
+            for index in (first...last) {
+                guard index > 0 && index < count else { continue }
                 across.ahead[index] += slack * Self.share(index, along: along, reach: reach, whole: whole) * force
             }
             if let turning {

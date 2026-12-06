@@ -73,7 +73,7 @@
                     let c = Double.math.cos(turn)
                     let s = Double.math.sin(turn)
                     var (re, im) = phasors[index]
-                    (0..<n).forEach { j in
+                    for j in (0..<n) {
                         out[start + j] += (from + step * Double(j + 1)) * im
                         (re, im) = (re * c - im * s, re * s + im * c)
                     }
@@ -84,13 +84,6 @@
                 start += n
             }
             return out.map { Pressure.pascals($0) }
-        }
-    }
-    extension Acoustics.Turbulence.Wind {
-        @_disfavoredOverload
-        @available(*, deprecated, message: "rewrite: pressures(count: Cardinal(UInt($0)), interval: $1)")
-        public func pressures(count: Int, interval: Time.Duration.Value<Double>) -> [Pressure.Value<Double>] {
-            pressures(count: Cardinal(UInt(count)), interval: interval)
         }
     }
 #endif

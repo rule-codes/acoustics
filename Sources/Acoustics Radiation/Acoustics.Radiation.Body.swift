@@ -69,7 +69,7 @@
         static func interior(_ faces: [Face], baffled: Bool) -> [Vector<3, Double>] {
             let count = Swift.min(faces.count, Swift.max(8, faces.count / 8))
             var points: [Vector<3, Double>] = []
-            (0..<count).forEach { step in
+            for step in (0..<count) {
                 let face = faces[step * faces.count / count]
                 let direction = Vector<3, Double>.zero - face.normal
                 var reach = Double.infinity
@@ -79,7 +79,7 @@
                     }
                 }
                 if baffled && direction.z < 0 { reach = Swift.min(reach, face.centroid.z / -direction.z) }
-                guard reach.isFinite, reach > 0 else { return }
+                guard reach.isFinite, reach > 0 else { continue }
                 let golden = Double(step) * 0.618_033_988_749_894_8
                 let share = 0.2 + 0.6 * (golden - golden.rounded(.down))
                 points.append(face.centroid + direction.scaled(by: share * reach))

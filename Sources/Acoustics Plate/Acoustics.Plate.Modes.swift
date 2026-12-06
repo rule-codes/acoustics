@@ -36,20 +36,6 @@
         }
     }
 
-    extension Acoustics.Plate.Modes {
-        @_disfavoredOverload
-        @available(*, deprecated, message: "rewrite: Modes.init($0, count: Cardinal(UInt($1)))")
-        public init(_ plate: Acoustics.Plate, count: Int) throws(Acoustics.Plate.Error) {
-            try self.init(plate, count: Cardinal(UInt(count)))
-        }
-
-        @_disfavoredOverload
-        @available(*, deprecated, message: "rewrite: Modes.init($0, count: Cardinal(UInt($1)), air: $2)")
-        public init(_ plate: Acoustics.Plate, count: Int, air: Acoustics.Air) throws(Acoustics.Plate.Error) {
-            try self.init(plate, count: Cardinal(UInt(count)), air: air)
-        }
-    }
-
     extension Acoustics.Plate.Modes: Hashable {}
     extension Acoustics.Plate.Modes: Sendable {}
 
@@ -66,9 +52,4 @@
         public subscript(position: Index) -> Acoustics.Plate.Mode { elements[Int(bitPattern: position.underlying)] }
     }
 
-    extension Acoustics.Plate.Modes {
-        @_disfavoredOverload
-        @available(*, deprecated, message: "rewrite: [Index(_unchecked: Ordinal(UInt($0)))]")
-        public subscript(position: Int) -> Acoustics.Plate.Mode { elements[position] }
-    }
 #endif

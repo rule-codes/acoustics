@@ -31,15 +31,6 @@
         }
     }
 
-    extension Acoustics.Shell.Modes {
-        @_disfavoredOverload
-        @available(*, deprecated, message: "rewrite: Modes.init($0, count: Cardinal(UInt($1)))")
-        public init(_ shell: Acoustics.Shell, count: Int) throws(Acoustics.Shell.Error) {
-            guard count >= 0 else { throw .count }
-            try self.init(shell, count: Cardinal(UInt(count)))
-        }
-    }
-
     extension Acoustics.Shell.Modes: Hashable {}
     extension Acoustics.Shell.Modes: Sendable {}
 
@@ -54,12 +45,6 @@
         public func index(before position: Index) -> Index { position.predecessor.saturating() }
 
         public subscript(position: Index) -> Acoustics.Shell.Mode { elements[Int(bitPattern: position.underlying)] }
-    }
-
-    extension Acoustics.Shell.Modes {
-        @_disfavoredOverload
-        @available(*, deprecated, message: "rewrite: [Index(_unchecked: Ordinal(UInt($0)))]")
-        public subscript(position: Int) -> Acoustics.Shell.Mode { elements[position] }
     }
 
     extension Acoustics.Shell {

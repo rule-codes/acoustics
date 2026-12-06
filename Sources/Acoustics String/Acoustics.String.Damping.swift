@@ -159,9 +159,9 @@
             var matrix = [[Double]](repeating: [Double](repeating: 0, count: columns), count: columns)
             var vector = [Double](repeating: 0, count: columns)
             for row in rows {
-                (0..<columns).forEach { i in
+                for i in (0..<columns) {
                     let left = column(i, row)
-                    (0..<columns).forEach { j in matrix[i][j] += row.weight * left * column(j, row) }
+                    for j in (0..<columns) { matrix[i][j] += row.weight * left * column(j, row) }
                     vector[i] += row.weight * left * row.target
                 }
             }
@@ -216,13 +216,13 @@
                         break
                     }
                     var step = 1.0
-                    (0..<size).forEach { i in
-                        guard free[i] && trial[i] <= 0 else { return }
+                    for i in (0..<size) {
+                        guard free[i] && trial[i] <= 0 else { continue }
                         step = Swift.min(step, solution[i] / (solution[i] - trial[i]))
                     }
-                    (0..<size).forEach { i in solution[i] += step * (trial[i] - solution[i]) }
-                    (0..<size).forEach { i in
-                        guard free[i] && solution[i] <= 1e-300 else { return }
+                    for i in (0..<size) { solution[i] += step * (trial[i] - solution[i]) }
+                    for i in (0..<size) {
+                        guard free[i] && solution[i] <= 1e-300 else { continue }
                         free[i] = false
                         solution[i] = 0
                     }
@@ -248,9 +248,9 @@
                 }
             }
             var solution = [Double](repeating: 0, count: size)
-            (0..<size).reversed().forEach { row in
+            for row in (0..<size).reversed() {
                 var sum = matrix[row][size]
-                ((row + 1)..<size).forEach { index in sum -= matrix[row][index] * solution[index] }
+                for index in ((row + 1)..<size) { sum -= matrix[row][index] * solution[index] }
                 solution[row] = sum / matrix[row][row]
             }
             return solution

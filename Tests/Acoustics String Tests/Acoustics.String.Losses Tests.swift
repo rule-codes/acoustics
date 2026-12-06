@@ -167,12 +167,12 @@
                 return (now * now + speed * speed / (angular * angular)).squareRoot()
             }
             let settle = Int(0.02 / interval)
-            (0..<settle).forEach { _ in string.advance() }
+            for _ in (0..<settle) { string.advance() }
             var before = string.shape.map { $0.up.underlying }
             string.advance()
             let start = amplitude(string, before)
             let steps = Int(time / interval)
-            (0..<steps).forEach { _ in
+            for _ in (0..<steps) {
                 before = string.shape.map { $0.up.underlying }
                 string.advance()
             }
@@ -208,7 +208,7 @@
             var last = string.energy.underlying
             let start = last
             var rise = 0.0
-            (0..<30_000).forEach { _ in
+            for _ in (0..<30_000) {
                 string.advance()
                 let energy = string.energy.underlying
                 rise = max(rise, energy - last)
@@ -258,7 +258,7 @@
             }
             let start = string.energy.underlying
             var most = start
-            (0..<96_000).forEach { _ in
+            for _ in (0..<96_000) {
                 string.advance()
                 most = max(most, string.energy.underlying)
             }
@@ -311,7 +311,7 @@
         func `A fingertip's push on the points is centred where the tip is, as it slides between them`(widths: Double) {
             let spacing = `Acoustics Tests`.string(losses: .none).spacing.underlying
             let point = Int((0.30 / spacing).rounded())
-            (0...4).forEach { quarter in
+            for quarter in (0...4) {
                 let place = (Double(point) + Double(quarter) / 4) * spacing
                 let pushes = Self.pushes(at: place, width: widths * spacing)
                 let total = pushes.reduce(0, +)

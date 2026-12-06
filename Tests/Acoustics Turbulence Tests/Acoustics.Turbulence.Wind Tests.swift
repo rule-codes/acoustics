@@ -20,8 +20,8 @@
             let samples = wind.pressures(count: 48_000, interval: Time.Duration.amount(1 / rate)).map(\.underlying)
             let expected = wire.shedding(speed: speed, air: .room)!.underlying
             var crossings: [Double] = []
-            (1..<samples.count).forEach { i in
-                guard samples[i - 1] < 0 && samples[i] >= 0 else { return }
+            for i in (1..<samples.count) {
+                guard samples[i - 1] < 0 && samples[i] >= 0 else { continue }
                 crossings.append(Double(i - 1) + samples[i - 1] / (samples[i - 1] - samples[i]))
             }
             let measured = Double(crossings.dropFirst().count) / ((crossings.last! - crossings.first!) / rate)

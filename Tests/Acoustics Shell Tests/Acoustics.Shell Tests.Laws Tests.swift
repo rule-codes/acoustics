@@ -10,8 +10,8 @@
         typealias T = `Acoustics.Shell Tests`
 
         /// A quartersawn Sitka spruce panel, 0.40 × 0.25 m × 3 mm, its grain along x.
-        static func panel(columns: Int = 16, rows: Int = 10) throws -> (mesh: Mesh<Point<3, Double>>, rim: [Int]) {
-            let mesh = try T.rectangle(0.4, 0.25, columns: columns, rows: rows)
+        static func panel(columns: Int = 16, rows: Int = 10) -> (mesh: Mesh<Point<3, Double>>, rim: [Int]) {
+            let mesh = T.rectangle(0.4, 0.25, columns: columns, rows: rows)
             return (mesh, T.rim(mesh, 0.4, 0.25))
         }
 

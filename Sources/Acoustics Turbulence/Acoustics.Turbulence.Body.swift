@@ -60,35 +60,4 @@
             }
         }
     }
-    extension Acoustics.Turbulence.Body {
-        @_disfavoredOverload
-        @available(
-            *,
-            deprecated,
-            message: "rewrite: thicket(count: Cardinal(UInt($0)), thinnest: $1, thickest: $2, span: $3, lift: $4, correlation: $5, nearest: $6, farthest: $7, seed: $8)"
-        )
-        public static func thicket(
-            count: Int,
-            thinnest: Space::Space.Length<Space.Physical, Double>,
-            thickest: Space::Space.Length<Space.Physical, Double>,
-            span: Space::Space.Length<Space.Physical, Double>,
-            lift: Double,
-            correlation: Double,
-            nearest: Space::Space.Length<Space.Physical, Double>,
-            farthest: Space::Space.Length<Space.Physical, Double>,
-            seed: UInt64 = 0
-        ) -> [Self] {
-            thicket(
-                count: Cardinal(UInt(count)),
-                thinnest: thinnest,
-                thickest: thickest,
-                span: span,
-                lift: lift,
-                correlation: correlation,
-                nearest: nearest,
-                farthest: farthest,
-                seed: seed
-            )
-        }
-    }
 #endif

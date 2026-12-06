@@ -35,22 +35,6 @@
         }
     }
 
-    extension Acoustics.Cavity.Modes {
-        @_disfavoredOverload
-        @available(*, deprecated, message: "rewrite: Modes.init($0, count: Cardinal(UInt($1)))")
-        public init(_ cavity: Acoustics.Cavity, count: Int) throws(Acoustics.Cavity.Error) {
-            guard count >= 0 else { throw .count }
-            try self.init(cavity, count: Cardinal(UInt(count)))
-        }
-
-        @_disfavoredOverload
-        @available(*, deprecated, message: "rewrite: Modes.init($0, count: Cardinal(UInt($1)), air: $2)")
-        public init(_ cavity: Acoustics.Cavity, count: Int, air: Acoustics.Air) throws(Acoustics.Cavity.Error) {
-            guard count >= 0 else { throw .count }
-            try self.init(cavity, count: Cardinal(UInt(count)), air: air)
-        }
-    }
-
     extension Acoustics.Cavity.Modes: Hashable {}
     extension Acoustics.Cavity.Modes: Sendable {}
 
@@ -67,9 +51,4 @@
         public subscript(position: Index) -> Acoustics.Cavity.Mode { elements[Int(bitPattern: position.underlying)] }
     }
 
-    extension Acoustics.Cavity.Modes {
-        @_disfavoredOverload
-        @available(*, deprecated, message: "rewrite: [Index(_unchecked: Ordinal(UInt($0)))]")
-        public subscript(position: Int) -> Acoustics.Cavity.Mode { elements[position] }
-    }
 #endif

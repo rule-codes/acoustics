@@ -47,9 +47,9 @@
                 }
                 var matrix = Dense(rows: n + body.interior.count, columns: n)
                 var right = [Complex.Number<Double>](repeating: .zero, count: n + body.interior.count)
-                (0..<n).forEach { i in
+                for i in (0..<n) {
                     let sums = row(body.faces[i].centroid, own: i)
-                    (0..<n).forEach { j in
+                    for j in (0..<n) {
                         matrix[i, j] = -sums[j].double
                         right[i] -= sums[j].single
                     }
@@ -57,7 +57,7 @@
                 }
                 for (index, point) in body.interior.enumerated() {
                     let sums = row(point, own: nil)
-                    (0..<n).forEach { j in
+                    for j in (0..<n) {
                         matrix[n + index, j] = sums[j].double
                         right[n + index] += sums[j].single
                     }
