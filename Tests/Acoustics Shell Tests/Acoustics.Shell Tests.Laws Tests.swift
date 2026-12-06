@@ -19,7 +19,7 @@
 
         @Test
         func `A flat shell bends as the plate does`() throws {
-            let (mesh, rim) = try Self.panel()
+            let (mesh, rim) = Self.panel()
             let shell = Acoustics.Shell(
                 mesh: mesh,
                 thickness: T.metres(0.003),
@@ -49,7 +49,7 @@
 
         @Test
         func `A shell held nowhere has six rigid motions first`() throws {
-            let (mesh, _) = try Self.panel(columns: 8, rows: 5)
+            let (mesh, _) = Self.panel(columns: 8, rows: 5)
             let bent = try Mesh(
                 vertices: mesh.vertices.map { p in Point(x: p.x, y: p.y, z: 0.3 * (p.x - 0.2) * (p.x - 0.2)) },
                 faces: mesh.faces
@@ -68,7 +68,7 @@
 
         @Test
         func `A shell turned in space rings as before`() throws {
-            let (mesh, _) = try Self.panel(columns: 8, rows: 5)
+            let (mesh, _) = Self.panel(columns: 8, rows: 5)
             func curved(_ p: Point<3, Double>) -> Vector<3, Double> {
                 Vector(x: p.x, y: p.y, z: 0.5 * (p.y - 0.125) * (p.y - 0.125))
             }
@@ -109,7 +109,7 @@
 
         @Test
         func `A shell scaled in every length rings at the scale's inverse`() throws {
-            let (mesh, rim) = try Self.panel(columns: 8, rows: 5)
+            let (mesh, rim) = Self.panel(columns: 8, rows: 5)
             func shell(_ scale: Double) throws -> Acoustics.Shell {
                 let curved = try Mesh(
                     vertices: mesh.vertices.map { p in
@@ -135,7 +135,7 @@
 
         @Test
         func `Bad input is refused`() throws {
-            let (mesh, _) = try Self.panel(columns: 2, rows: 2)
+            let (mesh, _) = Self.panel(columns: 2, rows: 2)
             let shell = Acoustics.Shell(
                 mesh: mesh,
                 thickness: T.metres(0.003),

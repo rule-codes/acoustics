@@ -238,7 +238,7 @@
             // fₙ = (n²π / 2L²) √(EI / m′).
             let (l, w, h, b, t) = (0.5, 0.02, 0.002, 0.006, 0.012)
             let wood = T.isotropic(density: 500, young: 10e9, poisson: 0)
-            let mesh = try T.rectangle(l, w, columns: 40, rows: 2)
+            let mesh = T.rectangle(l, w, columns: 40, rows: 2)
             var held: [Int: Acoustics.Shell.Hold] = [:]
             for (index, p) in mesh.vertices.enumerated() {
                 var hold: Acoustics.Shell.Hold = [.y, .turn.x]
