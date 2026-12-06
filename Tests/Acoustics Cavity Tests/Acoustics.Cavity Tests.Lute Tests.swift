@@ -97,11 +97,11 @@
         static func model(_ options: Options) throws(`Acoustics.Cavity Tests`.Failure) -> Model {
             typealias Failure = `Acoustics.Cavity Tests`.Failure
             let outline = Body.lute
-            let volume = try Failure.volume {
+            let volume = try Failure.volume { () throws(Failure.Volume) in
                 try Mesh<Space3>.Volume(under: outline, around: centre, depth: depth, cells: Cardinal(UInt(options.cells)))
             }
             let cavity = Body.cavity(volume)
-            let air = try Failure.air { try Acoustics.Cavity.Modes(cavity, count: 12) }
+            let air = try Failure.air { () throws(Failure.Air) in try Acoustics.Cavity.Modes(cavity, count: 12) }
             let points = volume.vertices
             let rose = Point<2, Double>(x: along(35), y: 0)
             var top: [[Int]] = []
@@ -120,7 +120,7 @@
             let rim = Set(top.flatMap { $0 }).intersection(Set(bowl.flatMap { $0 }))
             let neck = Set(points.indices.filter { points[$0].x > 0.232 })
             func shell(_ faces: [[Int]], ribs: Bool, top: Bool, held: Set<Int>) throws(Failure) -> Acoustics.Shell {
-                let mesh = try Failure.volume {
+                let mesh = try Failure.volume { () throws(Failure.Volume) in
                     try Mesh(
                         vertices: points,
                         faces: faces.map { face in
@@ -170,21 +170,21 @@
             switch options.bowl {
             case .rigid:
                 let alone = try shell(top, ribs: false, top: true, held: rim.union(neck))
-                let modes = try Failure.shell { try Acoustics.Shell.Modes(alone, count: 20) }
+                let modes = try Failure.shell { () throws(Failure.Shell) in try Acoustics.Shell.Modes(alone, count: 20) }
                 shells = [modes]
                 walls = [wall(modes, faces: top)]
 
             case .separate:
                 let above = try shell(top, ribs: false, top: true, held: rim.union(neck))
                 let below = try shell(bowl, ribs: true, top: false, held: rim.union(neck))
-                let upper = try Failure.shell { try Acoustics.Shell.Modes(above, count: 20) }
-                let lower = try Failure.shell { try Acoustics.Shell.Modes(below, count: 30) }
+                let upper = try Failure.shell { () throws(Failure.Shell) in try Acoustics.Shell.Modes(above, count: 20) }
+                let lower = try Failure.shell { () throws(Failure.Shell) in try Acoustics.Shell.Modes(below, count: 30) }
                 shells = [upper, lower]
                 walls = [wall(upper, faces: top), wall(lower, faces: bowl)]
 
             case .joined:
                 let joined = try shell(top + bowl, ribs: true, top: true, held: neck)
-                let modes = try Failure.shell { try Acoustics.Shell.Modes(joined, count: 40) }
+                let modes = try Failure.shell { () throws(Failure.Shell) in try Acoustics.Shell.Modes(joined, count: 40) }
                 shells = [modes]
                 walls = [wall(modes, faces: top + bowl)]
             }
@@ -193,7 +193,7 @@
                 thickness: Space.Physical.metres(options.top),
                 at: Point(x: along(35), y: 0, z: 0)
             )
-            let body = try Failure.air {
+            let body = try Failure.air { () throws(Failure.Air) in
                 try Acoustics.Cavity.Coupling(air, walls: walls, openings: [opening], count: 16)
             }
             let target = (x: along(11.5), y: -0.05)

@@ -1,6 +1,4 @@
 #if Plate
-    public import Modulus
-
     extension Acoustics.Plate.Material.Wood {
         /// The shear moduli in the wood's three planes, each named by its two axes: `longitudinal.radial` is G_LR,
         /// `longitudinal.tangential` is G_LT and `radial.tangential` is G_RT.
