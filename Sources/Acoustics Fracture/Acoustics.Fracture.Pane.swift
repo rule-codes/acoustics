@@ -1,5 +1,6 @@
 #if Fracture
     internal import Numeric
+    internal import Standard_Library_Extensions
     internal import Threefry
 
     extension Acoustics.Fracture {
@@ -163,18 +164,21 @@
             let a = table[k]
             let b = table[k + 1]
             let t = Double.math.log(side / a.side) / Double.math.log(b.side / a.side)
-            func mix(_ p: Double, _ q: Double) -> Double { p + (q - p) * t }
             return zip(a.modes, b.modes).map { p, q in
-                let fa = mix(p.frequency * a.side * a.side, q.frequency * b.side * b.side)
+                let fa = (p.frequency * a.side * a.side).interpolated(to: q.frequency * b.side * b.side, at: t)
                 let floor = 1e-12
                 let efficiency = Double.math.exp(
-                    mix(Double.math.log(Swift.max(p.efficiency, floor)), Double.math.log(Swift.max(q.efficiency, floor)))
+                    Double.math.log(Swift.max(p.efficiency, floor)).interpolated(to: Double.math.log(Swift.max(q.efficiency, floor)), at: t)
                 )
                 return Acoustics.Fracture.Square.Mode(
                     frequency: fa / (side * side),
                     efficiency: efficiency,
-                    corner: mix(p.corner, q.corner),
-                    bend: (mix(p.bend.xx, q.bend.xx), mix(p.bend.yy, q.bend.yy), mix(p.bend.xy, q.bend.xy))
+                    corner: p.corner.interpolated(to: q.corner, at: t),
+                    bend: (
+                        p.bend.xx.interpolated(to: q.bend.xx, at: t),
+                        p.bend.yy.interpolated(to: q.bend.yy, at: t),
+                        p.bend.xy.interpolated(to: q.bend.xy, at: t)
+                    )
                 )
             }
         }

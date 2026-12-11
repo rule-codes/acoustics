@@ -1,4 +1,6 @@
 #if Fourier
+    internal import Standard_Library_Extensions
+
     extension Acoustics.Voice {
         struct Oscillator {
             var lower: (x: Double, v: Double) = (0, 0)
@@ -98,7 +100,7 @@
             if narrowest > 0 {
                 u = Self.flow(area: narrowest, pressure: pressure, guide: guide)
                 let above = guide.pressure(flow: u)
-                mean = above + (pressure - above) * (1 - a2 / a1)
+                mean = above.interpolated(to: pressure, at: 1 - a2 / a1)
             } else if a1 > 0 {
                 mean = pressure
             }

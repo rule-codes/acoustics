@@ -128,6 +128,7 @@ let package = Package(
         .target(
             name: "Acoustics Fracture",
             dependencies: [
+                .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
                 .target(name: "Acoustics"),
                 .target(name: "Acoustics Plate"),
                 .target(name: "Acoustics Resonator"),
@@ -304,6 +305,7 @@ let package = Package(
         .target(
             name: "Acoustics Turbulence",
             dependencies: [
+                .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
                 .target(name: "Acoustics"),
                 .product(name: "Frequency", package: "frequency"),
                 .product(name: "Numeric", package: "numeric"),
@@ -322,6 +324,7 @@ let package = Package(
         .target(
             name: "Acoustics Voice",
             dependencies: [
+                .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
                 .target(name: "Acoustics"),
                 .product(name: "Fourier", package: "fourier"),
                 .product(name: "Numeric", package: "numeric"),

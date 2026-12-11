@@ -1,5 +1,6 @@
 #if Threefry
     internal import Numeric
+    internal import Standard_Library_Extensions
     internal import Threefry
 
     extension Acoustics.Turbulence {
@@ -40,7 +41,7 @@
                 let k = UInt64(index) * 3
                 let diameter = thinnest.underlying * Double.math.exp(ratio * draws.unit(at: k, as: Double.self))
                 let near = nearest.underlying
-                let distance = near + (farthest.underlying - near) * draws.unit(at: k + 1, as: Double.self)
+                let distance = near.interpolated(to: farthest.underlying, at: draws.unit(at: k + 1, as: Double.self))
                 let alignment = 2 * draws.unit(at: k + 2, as: Double.self) - 1
                 return Self(
                     cylinder: Acoustics.Turbulence.Cylinder(
