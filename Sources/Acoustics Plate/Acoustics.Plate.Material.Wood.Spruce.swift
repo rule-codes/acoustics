@@ -1,6 +1,5 @@
 #if Plate
     extension Acoustics.Plate.Material.Wood {
-        /// The spruces the USDA Wood Handbook's tables give: `Wood.spruce.sitka`, `Wood.spruce.engelmann`.
         public struct Spruce: Hashable, Sendable {
             @inlinable
             public init() {}
@@ -8,8 +7,6 @@
     }
 
     extension Acoustics.Plate.Material.Wood.Spruce {
-        /// Sitka spruce (Picea sitchensis), the soundboard wood. Table 5–3a page 5–8; Table 5–1 "Spruce, Sitka";
-        /// Table 5–2 "Spruce, Sitka".
         public var sitka: Acoustics.Plate.Material.Wood {
             Acoustics.Plate.Material.Wood(
                 specificGravity: 0.40,
@@ -19,7 +16,6 @@
             )
         }
 
-        /// Engelmann spruce (Picea engelmannii). Table 5–3a page 5–8; Tables 5–1 and 5–2 "Spruce, Engelmann".
         public var engelmann: Acoustics.Plate.Material.Wood {
             Acoustics.Plate.Material.Wood(
                 specificGravity: 0.35,

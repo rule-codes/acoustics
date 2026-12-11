@@ -4,34 +4,22 @@
     internal import Numeric
 
     extension Acoustics.Radiation {
-        /// The free-space Green's function of the Helmholtz equation, G = e^{ikR} / 4πR, for time e^{−iωt}, and its
-        /// integrals over one face seen from one point.
-        ///
-        /// With r = x − y from a point y of the face to the point x that sees it, and R = |r|, its derivative along
-        /// the face's normal is ∂G/∂n_y = e^{ikR} (1 − ikR) (r · n_y) / 4πR³.
         struct Kernel {
-            /// The wavenumber, in radians per metre.
             let k: Double
         }
     }
 
     extension Acoustics.Radiation.Kernel {
 
-        /// The rule on each face, or on each piece of one, away from the point that sees it.
         static let rule = Galerkin.Reference.Triangle.quadrature(degree: 4, Double.self)
-        /// The rule on a face seen from its own centroid, collapsed there.
         static let centred = Galerkin.Reference.Triangle.quadrature(degree: 8, around: Point(x: 1.0 / 3, y: 1.0 / 3))
 
-        /// e^{ikR}.
         func phase(_ distance: Double) -> Complex.Number<Double> {
             Complex.Number(Double.cos(k * distance), Double.sin(k * distance))
         }
 
-        /// The integrals over `source`, seen from x off it, by its rule on pieces small next to their distance from x:
-        /// a piece is cut in four while x is nearer to its centroid than twice its longest edge.
         func integrals(from x: Vector<3, Double>, over source: Source) -> Integrals {
             var sums = Integrals()
-            /// The rule on the piece with these corners (ξ, η) on the reference triangle, as a share of the whole.
             func rule(_ p: [Point<2, Double>], share: Double) {
                 for (reference, weight) in zip(Self.rule.points, Self.rule.weights) {
                     let xi = p[0].x + reference.x * (p[1].x - p[0].x) + reference.y * (p[2].x - p[0].x)
@@ -78,7 +66,6 @@
             return sums
         }
 
-        /// G v and ∂G/∂n_y at y, seen from x, times `weight`, added to `sums`.
         func add(
             from x: Vector<3, Double>,
             at y: Vector<3, Double>,
@@ -95,11 +82,6 @@
             sums.double += g * slope
         }
 
-        /// The integrals over `source` seen from its own centroid.
-        ///
-        /// The face is flat, so r · n vanishes on it and ∫ ∂G/∂n_y is zero. Of ∫ G v, the part v̄ / 4πR, with v̄ the
-        /// velocity at the centroid, is integrated in closed form over the triangle, and the bounded rest by the rule
-        /// collapsed at the centroid.
         func integrals(centredOn source: Source) -> Integrals {
             let x = source.centroid
             let mean = (source.velocity[0] + source.velocity[1] + source.velocity[2]) / 3
@@ -116,9 +98,6 @@
             return Integrals(single: single, double: .zero)
         }
 
-        /// ∫ 1/R dA over a flat polygon from a point inside it, in closed form: each edge at distance h from the point,
-        /// with its ends at signed positions s₁ < s₂ along it from the foot of the perpendicular, adds
-        /// h (asinh(s₂/h) − asinh(s₁/h)).
         static func inverse(over corners: [Vector<3, Double>], from x: Vector<3, Double>) -> Double {
             var sum = 0.0
             for edge in (0..<corners.count) {

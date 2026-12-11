@@ -1,6 +1,5 @@
 #if Fourier
     extension Acoustics.Voice {
-        /// The state of a waveguide's mouth: its radiation filter, and the flow out of it.
         struct Radiation {
             var flow: Double = 0
             var numerator: (Double, Double) = (0, 0)

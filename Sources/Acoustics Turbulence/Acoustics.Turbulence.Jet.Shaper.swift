@@ -3,8 +3,6 @@
     internal import Threefry
 
     extension Acoustics.Turbulence.Jet {
-        /// White noise through a band-pass of two equal poles whose frequency may move every sample, scaled to a
-        /// root-mean-square value of 1.
         struct Shaper: Sendable {
             var draws: Threefry.Generator
             var first: Double = 0
@@ -17,11 +15,6 @@
     }
 
     extension Acoustics.Turbulence.Jet.Shaper {
-        /// The next value, the band-pass centred at `peak` cycles per sample.
-        ///
-        /// The input is uniform on [−√3, √3], of variance 1. With k = 1 / Q = 2 and g = tan(π f / fₛ), the band-pass
-        /// k v₁ has unit gain at its peak; for white noise of variance 1 its variance is 2g / (1 + g)², so it is
-        /// divided by the square root of that.
         mutating func next(peak: Double) -> Double {
             let x = (2 * draws.unit(as: Double.self) - 1) * 3.0.squareRoot()
             let share = Swift.min(Swift.max(peak, 1e-6), 0.45)

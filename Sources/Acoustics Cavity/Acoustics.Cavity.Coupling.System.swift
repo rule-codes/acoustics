@@ -4,17 +4,13 @@
     internal import Galerkin
 
     extension Acoustics.Cavity.Coupling {
-        /// The coupled problem's stiffness and mass, and what turns an eigenvector back into a mode.
         internal struct System {
             let stiffness: Sparse.Symmetric<Double>
             let mass: Sparse.Symmetric<Double>
-            /// Per wall mode, in order over the walls: its stiffness ω² m and loss factor.
             let wallStiffness: [Double]
             let wallLoss: [Double]
-            /// How many amplitudes each wall has.
             let wallCounts: [Int]
             let openingCount: Int
-            /// The volume each wall mode and each opening pushes out per unit of its amplitude.
             let swept: [Double]
             let density: Double
             let speed: Double
@@ -172,8 +168,6 @@
             self.speed = speed
         }
 
-        /// The mode of an eigenpair: its frequency, its shares scaled so that the largest amplitude of a wall mode or
-        /// an opening is one, its mass at that scale, the volume it pushes out and its loss.
         func mode(_ pair: Eigen.Pair<Double>) -> Acoustics.Cavity.Coupling.Mode {
             let structural = swept.count
             var amplitudes = Array(pair.vector.prefix(structural))

@@ -1,20 +1,13 @@
 #if String
     extension Acoustics.String {
-        /// A fingerboard under the string, from the nut to `reach`.
         public struct Board: Sendable {
-            /// How far the board reaches from the nut.
             public var reach: Space::Space.Length<Space.Physical, Double>
-            /// The board's push on one metre of string.
             public var contact: Contact
-            /// Sliding friction against the board.
             public var friction: Friction.Value<Double>
-            /// The sliding speed under which friction holds.
             public var creep: Velocity.Value<Double>
-            /// Loss while pressed, as Hunt and Crossley's: the push grows by `damping` × the speed into the board.
             public var damping: Slowness.Value<Double>
             @usableFromInline var clearance: @Sendable (Space::Space.Length<Space.Physical, Double>) -> Space::Space.Length<Space.Physical, Double>
 
-            /// - Parameter clearance: the gap between the resting string and the board, by distance from the nut.
             public init(
                 reach: Space::Space.Length<Space.Physical, Double>,
                 contact: Contact,

@@ -5,11 +5,8 @@
     extension Acoustics {
         public struct Membrane: Hashable, Sendable {
             public var radius: Space::Space.Length<Space.Physical, Double>
-            /// The pull per length of rim: a surface tension, not a stiffness, though they share a dimension.
             public var tension: Tension.Surface.Value<Double>
             public var density: Density.Surface.Value<Double>
-            /// How much air moves with the head, as a pure number: the moved mass per area gains `load` × the air's
-            /// density / wavenumber.
             public var load: Double
 
             public init(
@@ -63,7 +60,6 @@
             Wavenumber.amount(mode.zero / radius.underlying)
         }
 
-        /// The mass per area that moves with a mode: the head's, and the air's load.
         public func moved(by mode: Mode, in air: Acoustics.Air = .room) -> Density.Surface.Value<Double> {
             Density.Surface.amount(density.underlying + load * air.density.underlying / wavenumber(of: mode).underlying)
         }
@@ -75,7 +71,6 @@
             )
         }
 
-        /// The mode's shape at a distance from the centre, where it is largest around the head: a pure number.
         public func shape(of mode: Mode, at distance: Space::Space.Length<Space.Physical, Double>) -> Double {
             let distance = distance.underlying
             let radius = radius.underlying
@@ -83,13 +78,11 @@
                 ? 0 : Bessel.First<Double>(order: mode.diameters).value(at: mode.zero * distance / radius)
         }
 
-        /// How much of the mode a round patch of radius `width` feels against a point: a pure number.
         public func patch(of mode: Mode, across width: Space::Space.Length<Space.Physical, Double>) -> Double {
             let reach = wavenumber(of: mode).underlying * width.underlying
             return reach.magnitude < 1e-9 ? 1 : 2 * Bessel.First<Double>(order: 1).value(at: reach) / reach
         }
 
-        /// The integral of the squared shape over the head, in square metres.
         func square(of mode: Mode) -> Double {
             let radius = radius.underlying
             let edge = Bessel.First<Double>(order: Cardinal(UInt(Int(clamping: mode.diameters)) + 1)).value(
@@ -103,16 +96,11 @@
             Mass.kilograms(moved(by: mode, in: air).underlying * square(of: mode))
         }
 
-        /// The integral of the squared slope of the shape over the head: a pure number.
         public func stretch(of mode: Mode) -> Double {
             let wavenumber = wavenumber(of: mode).underlying
             return wavenumber * wavenumber * square(of: mode)
         }
 
-        /// The mode's area as the far field sees it at `angle` from straight above: the integral over the head of its
-        /// shape times e^(−i k·x), for the wavenumber k of sound leaving at that angle, in the direction around the head
-        /// where the mode is loudest. Far from a head set in a wall, sound pressure × distance is the air's density ×
-        /// this area × the mode's acceleration / 2π (Rayleigh's integral).
         public func area(
             of mode: Mode,
             at frequency: Frequency.Value<Double>,
@@ -132,7 +120,6 @@
             )
         }
 
-        /// The decay a mode has from the sound it sends out alone.
         public func radiated(
             by mode: Mode,
             at frequency: Frequency.Value<Double>,

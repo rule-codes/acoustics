@@ -2,23 +2,11 @@
     internal import Numeric
 
     extension Acoustics.String {
-        /// A rosined bow drawn across the string: it grips the string where it touches and drags it along, until the
-        /// string's pull breaks the grip and it slips back.
-        ///
-        /// The bow touches the string at one place, between two points of the grid, and acts across the string, along the
-        /// top. How hard it grips is the friction of rosin at the speed the string slides under the hair
-        /// (`Acoustics.String.Rosin`), times the force pressing the bow into the string.
         public struct Bow: Hashable, Sendable {
-            /// Where along the string the hair touches it, from the nut.
             public var place: Space::Space.Length<Space.Physical, Double>
-            /// How fast the bow is drawn across the string.
             public var speed: Velocity.Value<Double>
-            /// How hard the bow is pressed into the string.
             public var force: Force.Value<Double>
-            /// How rosin grips the string as it slides.
             public var rosin: Rosin
-            /// How wide the ribbon of hair is along the string. The hair moves as one, so it grips or slips as one, and
-            /// presses hardest at its middle. Zero touches at one place.
             public var width: Space::Space.Length<Space.Physical, Double>
 
             public init(
@@ -38,16 +26,6 @@
     }
 
     extension Acoustics.String {
-        /// The force the hair puts on the string across it, given that with no bow the string under the hair would move
-        /// `free` faster than the bow over the two steps, and that a force f changes that by `give` × f.
-        ///
-        /// WHY: the string's speed under the hair is its move over two steps, so the step is implicit in the friction,
-        /// and solving it is solving one equation. The bow holds (sticks) if a force within the most rosin grips with
-        /// brings the string to the bow's speed. Otherwise it slips, at a sliding speed v with v + give × F μ(v) = free.
-        /// Where both, or two slips, solve it, the string keeps doing what it did: one that was sliding goes on sliding at
-        /// the speed nearest its last, one that held goes on holding. That is the hysteresis of McIntyre, Schumacher and
-        /// Woodhouse (1983, "On the oscillations of musical instruments", J. Acoust. Soc. Am. 74, 1325–1345), Friedlander's
-        /// construction with its jump rule.
         @usableFromInline
         static func grip(
             _ free: Double,
@@ -81,7 +59,6 @@
             var lowExcess = excess(0)
             var sample = 1
             while sample <= samples, found < 4 {
-                // WHY: rosin changes on the scale of its own speeds; samples spaced evenly in the logarithm see both.
                 let high = ahead * Double.math.pow(2, -24 * Double(samples - sample) / Double(samples))
                 let highExcess = sample == samples ? pressed * rosin.friction(sliding: ahead) : excess(high)
                 if (lowExcess < 0) != (highExcess < 0) {
@@ -122,9 +99,6 @@
             return -direction * force * rosin.friction(sliding: chosen)
         }
 
-        /// How much of the bow's push point `index` takes, of a bow whose middle is `along` spacings from the nut and which
-        /// reaches `reach` spacings either side: shared by the hair's cover there, or between the two points beside its
-        /// middle for a bow narrower than a spacing. Over all points the shares add to one.
         @usableFromInline
         static func share(_ index: Int, along: Double, reach: Double, whole: Double) -> Double {
             guard reach > 1 else {
@@ -135,7 +109,6 @@
             return cover((Double(index) - along) / reach) / whole
         }
 
-        /// Lets the bow grip or slip on the string, after everything else has moved it this step.
         @usableFromInline
         mutating func rub(_ bow: Bow, _ slack: Double) {
             let interval = self.interval.underlying
@@ -158,7 +131,6 @@
             guard spread > 0 else { return }
             var free = moving / (2 * interval) - bow.speed.underlying
             var give = slack * spread / (2 * interval)
-            // WHY: the hair grips the surface, which moves across and turns; it feels both, and its force drives both.
             var turning: (index: Int, near: Double, far: Double, slack: Double)?
             if let twisting {
                 let (index, near, far) = twisting.beside(bow.place.underlying)

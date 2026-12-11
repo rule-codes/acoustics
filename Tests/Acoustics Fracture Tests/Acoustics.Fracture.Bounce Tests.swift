@@ -25,15 +25,12 @@
             #expect(abs(first.time.underlying - (2 * drop / g).squareRoot()) < 1e-6)
             #expect(abs(first.speed.underlying - (2 * g * drop).squareRoot()) < 1e-4)
             #expect(abs(first.mass.underlying / 0.016 - 1) < 1e-9)
-            // Straight up at e v and back down: the next landing 2 e v / g later, at e v.
             let rise = first.restitution * first.speed.underlying
             #expect(abs(bounces[1].time.underlying - first.time.underlying - 2 * rise / g) < 1e-5)
             #expect(abs(bounces[1].speed.underlying - rise) < 1e-4)
         }
 
         @Test func `a fragment landing flat on a corner feels a quarter of its mass, m / (1 + m r² / I)`() {
-            // A rod of length L about its centre: I = m L² / 12, so with r = L / 2 the floor feels m / 4
-            // (Stronge 2000, Impact Mechanics, ch. 5).
             let first = tumble(tilt: 0)[0]
             #expect(abs(first.mass.underlying / 0.016 - 0.25) < 1e-6)
             #expect(first.tilt < 1e-6)

@@ -4,26 +4,9 @@
     internal import Numeric
 
     extension Acoustics.Fracture {
-        /// One landing followed through its contact: the floor, through Hertz's contact, strikes a resonator that holds
-        /// the fragment's motion at its corner and its bending modes, and the force and what the modes are left with
-        /// come out.
-        ///
-        /// - The corner is a sphere of half the thickness on the flat floor: `Contact.hertz`, F = (4/3) E* √R δ^(3/2)
-        ///   (Johnson 1985, *Contact Mechanics*, eq. 4.23).
-        /// - The fragment's motion at the corner is a resonance of no frequency with the corner's `Bounce.mass`; each
-        ///   bending mode is one of its frequency and of the fragment's mass, moving the corner by φ cos(tilt) per metre,
-        ///   φ its shape there. swift-acoustics-resonator steps them all, struck by the floor as a striker a million
-        ///   times the fragment's mass, every 1/400 of Hertz's contact time 2.94 δ* / v,
-        ///   δ* = (15 m v² / (16 E* √R))^(2/5) (Johnson 1985, §11.1), or finer where a mode needs it, until the step
-        ///   after the floor last pressed.
-        /// - Hertz's contact is elastic. The landing's restitution e leaves (1 + e) / 2 of its impulse, so the force and what each
-        ///   mode is left with are scaled by that.
         public struct Impact: Sendable {
-            /// The step between force samples.
             public let step: Time.Duration.Value<Double>
-            /// The force at each step from first touch, ending when the floor lets go.
             public let forces: [Force.Value<Double>]
-            /// What each mode is left with: its speed V and phase as V e^(iϕ), Re(V e^(iϕ) e^(iωt)) after first touch.
             public let rings: [(re: Double, im: Double)]
 
             public init(
@@ -110,19 +93,16 @@
     }
 
     extension Acoustics.Fracture.Impact {
-        /// How long the floor presses on the corner.
         public var duration: Time.Duration.Value<Double> {
             Time.Duration.amount(step.underlying * Double(forces.endIndex - 1))
         }
 
-        /// The impulse, ∫ F dt, by the trapezoid rule.
         public var impulse: Double {
             var sum = 0.0
             for index in (1..<forces.count) { sum += 0.5 * (forces[index - 1].underlying + forces[index].underlying) }
             return sum * step.underlying
         }
 
-        /// The force `time` after first touch, linear between samples and zero outside the contact.
         func force(at time: Double) -> Double {
             let x = time / step.underlying
             guard x > 0, x < Double(forces.endIndex - 1) else { return 0 }

@@ -7,7 +7,6 @@
         let jet = Acoustics.Turbulence.Jet(diameter: Space.Physical.metres(0.01))
         let interval = Time.Duration.seconds(1 / 48_000.0)
 
-        /// The power at one spectral line, averaged over segments of `length` samples with a Hann window.
         static func power(_ signal: [Double], at frequency: Double, rate: Double, length: Int = 2_048) -> Double {
             var sum = 0.0
             var segments = 0
@@ -70,7 +69,6 @@
             let at = Self.power(noise, at: peak, rate: 48_000)
             let below = Self.power(noise, at: peak / 8, rate: 48_000)
             let above = Self.power(noise, at: peak * 8, rate: 48_000)
-            // Two equal poles: 4x² / (1 + x²)² is −12.3 dB an eighth of the peak and eight times it.
             #expect(10 * log10(at / below) > 9, "below \(10 * log10(at / below)) dB")
             #expect(10 * log10(at / above) > 9, "above \(10 * log10(at / above)) dB")
             #expect(10 * log10(at / below) < 16)

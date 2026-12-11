@@ -2,22 +2,12 @@
     public import Mesh
 
     extension Acoustics.Radiation {
-        /// The surface of a body that sends sound into the air, as flat triangles, and where that air is.
         public struct Body {
-            /// The surface: its vertices in metres, its faces triangles that run counterclockwise seen from the air.
             public let mesh: Mesh<Point<3, Double>>
-            /// Whether the air is all around the body or above a rigid plane.
             public let mounting: Mounting
-            /// Each face's corners and the quantities the integrals need.
             let faces: [Face]
-            /// Points inside the body, where the radiated field's integral must vanish.
             let interior: [Vector<3, Double>]
 
-            /// The body with surface `mesh`, its vertices in metres and its faces triangles, in `mounting`.
-            ///
-            /// A face that is not a triangle, or has no area, fails with `.face(index)`. A surface listed inside out (its
-            /// faces counterclockwise seen from within) is turned. In `.baffled`, a vertex below the plane z = 0 fails
-            /// with `.vertex(index)`.
             public init(_ mesh: Mesh<Point<3, Double>>, mounting: Mounting = .free) throws(Acoustics.Radiation.Error) {
                 var faces: [Face] = []
                 faces.reserveCapacity(mesh.faces.count)
@@ -55,17 +45,12 @@
     }
 
     extension Acoustics.Radiation.Body {
-        /// The total area of the surface's faces.
         public var area: Space::Space.Area<Space.Physical>.Value<Double> {
             Space::Space.Area<Space.Physical>.amount(faces.reduce(0.0) { $0 + $1.area })
         }
     }
 
     extension Acoustics.Radiation.Body {
-        /// Points inside the body, spread through it: from evenly spaced faces, a point part of the way along the
-        /// inward normal to where it next meets the surface (or the baffle). The share of the way is spread over
-        /// 0.2 to 0.8 by the golden ratio, so no two points sit alike. A face whose inward ray leaves the body, as
-        /// every face of a flat board does, gives no point.
         static func interior(_ faces: [Face], baffled: Bool) -> [Vector<3, Double>] {
             let count = Swift.min(faces.count, Swift.max(8, faces.count / 8))
             var points: [Vector<3, Double>] = []

@@ -5,16 +5,10 @@
     internal import Sparse
 
     extension Acoustics.Shell {
-        /// A shell's lowest modes, computed once from its shape and material and kept as a value.
         public struct Modes {
-            /// The shell they belong to.
             public let shell: Acoustics.Shell
-            /// The modes, lowest first; a repeated frequency appears once for each mode that has it.
             public let elements: [Mode]
 
-            /// The `count` lowest modes of `shell`.
-            ///
-            /// A shell held nowhere has six modes at zero frequency to rounding first: its rigid motions.
             public init(_ shell: Acoustics.Shell, count: Cardinal) throws(Acoustics.Shell.Error) {
                 let system = try Acoustics.Shell.System(shell)
                 guard Int(clamping: count) <= system.order else { throw .count }
@@ -48,8 +42,6 @@
     }
 
     extension Acoustics.Shell {
-        /// The unit normal at each vertex: the mean of the normals of the faces that use it, each weighted by the face's
-        /// area and pointing to where its corners turn counterclockwise. A vertex no face uses has zero.
         public var normals: [Vector<3, Double>] {
             let points = mesh.vertices
             var sums = [Vector<3, Double>](repeating: .zero, count: points.count)

@@ -2,7 +2,6 @@
     import Standard_Library_Extensions_Span
 
     extension Acoustics.String {
-        /// One sample of a fingertip: where along the string it is, whose it is and how much of the tip it stands for.
         @usableFromInline
         struct Press: Sendable {
             @usableFromInline var place: Double
@@ -19,7 +18,6 @@
     }
 
     extension Acoustics.String {
-        /// How much a fingertip presses at a place `off` across its half-width from its middle: 1 there, 0 at its edges.
         @usableFromInline
         static func cover(_ off: Double) -> Double {
             guard off.magnitude < 1 else { return 0 }
@@ -27,16 +25,11 @@
             return rest * rest
         }
 
-        /// How many samples a fingertip is taken at: at least two to a spacing, and an odd number, so one is at its middle.
         @usableFromInline
         func samples(_ finger: Finger) -> Int {
             2 * Int((finger.width.underlying / spacing.underlying).rounded(.up)) + 1
         }
 
-        /// Every fingertip as samples spread evenly over its width, finger by finger, each finger's along the string.
-        ///
-        /// WHY: a tip that pressed the points themselves pinned them, so a stopped pitch moved a whole spacing at a time.
-        /// The samples slide with the tip, and the string is held where they are.
         @usableFromInline
         func presses() -> [Press] {
             var presses: [Press] = []
@@ -60,15 +53,6 @@
             return presses
         }
 
-        /// The regions the presses make, nut to bridge.
-        ///
-        /// WHY: a tip pressing the string onto the board holds it where the tip is, seldom at a point, and the string bends
-        /// there. So each press holds a node of the string of its own, without mass, and the string runs straight from
-        /// vertex to vertex. Bending is taken at the vertices too, each by its share of the length, so the string's free
-        /// length, and a stopped pitch with it, move smoothly as a tip slides between points. Points under a tip are left
-        /// out of the bending: the tip's evenly spaced nodes stand for them, so the string bends the same wherever the tip
-        /// is between points. The last point before a tip, as the tip's edge comes within half a spacing of it, is handed
-        /// out of the bending smoothly; at the edge it is gone, as it is once the tip covers it.
         @usableFromInline
         func regions(_ presses: [Press]) -> [Region] {
             guard !presses.isEmpty else { return [] }
@@ -99,7 +83,6 @@
             return regions
         }
 
-        /// One region: the fingers `spans`, which reach one another.
         @usableFromInline
         func region(_ spans: ArraySlice<(first: Int, last: Int, low: Int, high: Int)>, _ presses: [Press]) -> Region {
             let spacing = self.spacing.underlying
@@ -223,7 +206,6 @@
     }
 
     extension Acoustics.String {
-        /// The board's level under a press, if the board reaches it.
         @usableFromInline
         func level(_ place: Double) -> Double? {
             guard board != nil else { return nil }
@@ -234,8 +216,6 @@
             return top[stretch] * (1 - part) + top[stretch + 1] * part
         }
 
-        /// What a region stores with its vertices at `ups` and `acrosses`: tension above the straight stretches, bending,
-        /// the board under its points and nodes, and the flesh on its nodes.
         @usableFromInline
         func stored(_ region: Region, _ presses: [Press], _ ups: [Double], _ acrosses: [Double]) -> Double {
             var total = 0.0
@@ -274,7 +254,6 @@
             return total
         }
 
-        /// The region's vertices at one level: the points' from `ups` and `acrosses`, the nodes' as kept in `held`.
         @usableFromInline
         func vertices(
             _ region: Region,
@@ -288,7 +267,6 @@
             return level
         }
 
-        /// The same, written into `level`.
         @usableFromInline
         func vertices(
             _ region: Region,
@@ -319,7 +297,6 @@
                     y[index] = held[base]
                     z[index] = held[base + 1]
                 } else {
-                    // WHY: a node not yet kept starts on the straight string.
                     let place = region.places[index] / spacing.underlying
                     let stretch = Swift.min(count - 1, Int(place.rounded(.down)))
                     let part = place - Double(stretch)
@@ -332,8 +309,6 @@
 
     extension Acoustics.String {
 
-        /// The presses and regions for the fingers as they are now, laid out afresh only when a tip has moved along the
-        /// string or changed width.
         @usableFromInline
         mutating func laid() -> (presses: [Press], regions: [Region]) {
             var same = !plain && layout.tips.count == 2 * fingers.count
@@ -359,7 +334,6 @@
             return (layout.presses, layout.regions)
         }
 
-        /// Whether `pattern` is each finger's count of samples, as kept with `held`.
         @usableFromInline
         var patterned: Bool {
             guard pattern.count == fingers.count else { return false }
@@ -370,14 +344,6 @@
 
     extension Acoustics.String {
 
-        /// Solves a region: `from` is where its vertices were two steps before (or, at rest, where the points are),
-        /// `toward` where the points would coast, and the result where every vertex is one step on.
-        ///
-        /// WHY: one Newton's solve over the region's points and nodes, its matrix banded. The stores that are springs
-        /// push by their slope at the middle of the two steps; the board and the flesh each by the change of what they
-        /// store over the change of how far they are pressed, so the energy the solve moves is exact. The losses of the
-        /// flesh and the board are a push against each node's and point's motion over the two steps, frozen at where it
-        /// was then, so they only take energy.
         @usableFromInline
         func solve(
             _ region: Region,
@@ -405,7 +371,6 @@
             return level
         }
 
-        /// `solve`, from `start` and into it, writing as it goes into `work`.
         @usableFromInline
         func solve(
             _ region: Region,
@@ -484,7 +449,6 @@
                 swap(&columns, &work.columns)
                 swap(&sites, &work.sites)
             }
-            // WHY: only sized; each is written before it is read.
             Self.size(&matrix, unknowns * row)
             Self.size(&miss, unknowns)
             Self.size(&saved, unknowns * row)
@@ -497,7 +461,6 @@
             let half = resting ? 1.0 : 0.5
 
             var building = true
-            // WHY: the matrix's place for row `i`, column `j`.
             func at(_ i: Int, _ j: Int) -> Int { i * row + j - i + band }
 
             var lossy = false
@@ -506,7 +469,6 @@
                 if let board, board.friction > .zero || board.damping > .zero { lossy = true }
             }
 
-            // WHY: the arrays a round writes are handed in, so each is written through one span, not looked up afresh.
             func assemble(
                 _ matrix: inout [Double],
                 _ miss: inout [Double],
@@ -525,9 +487,6 @@
                     guard building else { return }
                     m[at(i, j)] += value
                 }
-                // WHY: the masses', springs' and bending's part of the matrix is the same every round and every step while
-                // the region is, and every entry takes it before anything that touches; so it is laid once and kept in
-                // `assembled`, and a round starts from it with the same bits.
                 let laying = building && (plain || assembled.count != m.count)
                 func lay(_ m: inout Span<Double>.Mutable, _ i: Int, _ j: Int, _ value: Double) {
                     guard laying else { return }
@@ -607,7 +566,6 @@
                     var laid = assembled.mutableSpan
                     for index in m.indices { laid[index] = m[index] }
                 }
-                // WHY: where nothing touches, now or two steps before, nothing below adds anything.
                 if !untouched {
                     for index in mu.indices {
                         let at = unknown[index]
@@ -690,9 +648,6 @@
                                             * contact.force(pressed: Space.Physical.metres($0)).underlying / $0 : 0
                                 }
                             )
-                            // WHY: what the flesh stores falls as the node moves away from the tip's centre, by `mean` over
-                            // the change of that distance; the change of the distance is the sum of the two places over the
-                            // sum of the two distances, dotted with the move.
                             let sum = now + was
                             let outUp = (nowUp + wasUp) / sum
                             let outAcross = (nowAcross + wasAcross) / sum
@@ -744,16 +699,10 @@
                 return (worst, touching)
             }
 
-            /// Banded elimination without pivoting, the multipliers kept: the masses' and the springs' rule the matrix.
-            ///
-            /// WHY: only a pivot row's entries that aren't zero are taken off the rows below. That leaves every bit as it
-            /// was: no entry is ever −0 (each starts at +0 and is only summed and differenced), so taking off a zero
-            /// product changed nothing.
             func factor(_ matrix: inout [Double]) {
                 var m = matrix.mutableSpan
                 var nonzero = columns.mutableSpan
                 for pivot in (0..<unknowns) {
-                    // WHY: row `i`'s entry in column `j` is at `i × (row − 1) + band + j`.
                     let pivots = pivot * (row - 1) + band
                     let diagonal = m[pivots + pivot]
                     let reach = Swift.min(unknowns - 1, pivot + band)
@@ -778,18 +727,15 @@
                     }
                 }
             }
-            /// The factored `matrix`'s answer to `right`, in place.
             func through(_ matrix: [Double], _ right: inout [Double]) {
                 var r = right.mutableSpan
                 through(matrix.span, &r, from: 0)
             }
-            /// The same for the `unknowns` entries of `r` from `base` on.
             func through(_ m: Span<Double>, _ r: inout Span<Double>.Mutable, from base: Int) {
                 for pivot in (0..<unknowns) {
                     let reach = Swift.min(unknowns - 1, pivot + band)
                     let value = r[base + pivot]
                     guard pivot < reach, value != 0 else { continue }
-                    // WHY: row `lower`'s entry in column `pivot` is at `lower × (row − 1) + band + pivot`.
                     var entry = (pivot + 1) * (row - 1) + band + pivot
                     for lower in ((base + pivot + 1)..<(base + reach + 1)) {
                         r[lower] -= m[entry] * value
@@ -811,7 +757,6 @@
                     pivot -= 1
                 }
             }
-            /// Whether anything touches a vertex, now or two steps before.
             func touches() -> Bool {
                 let ups = ups.span
                 let acrosses = acrosses.span
@@ -844,12 +789,8 @@
             var lastSize = Double.infinity
             var rounds = 0
             var scale = 0x1p-30
-            // WHY: plain Newton's steps. A friction that has just turned round is given its holding stiffness (`grip`),
-            // which keeps the steps from turning it back and forth; a step cut short by the miss growing did worse.
             while rounds < 60 {
                 rounds += 1
-                // WHY: where nothing touches, the region's matrix is its springs' alone, the same step after step while the
-                // tips stay where they are along the string; one step of it is the answer.
                 untouched = !touches()
                 if untouched, wasLinear { break }
                 building = !(untouched && factored.count == matrix.count)
@@ -857,8 +798,6 @@
                 if worst == 0 { break }
                 let linear = !touching && sites.isEmpty
                 wasLinear = linear
-                // WHY: first each friction is taken as holding (on the first round) or as it goes now, and Newton's step
-                // made with it; if the step leaves every friction going as taken, that is the step. Most steps are so.
                 if !sites.isEmpty {
                     saved.replaceSubrange(saved.indices, with: matrix)
                     savedMiss.replaceSubrange(savedMiss.indices, with: miss)
@@ -882,7 +821,6 @@
                         }
                     }
                 }
-                // WHY: a kept factoring is solved with where it is kept; nothing reads the matrix after an untouched step.
                 let reused = linear && factored.count == matrix.count
                 if !reused {
                     factor(&matrix)
@@ -901,9 +839,6 @@
                     }
                 }
                 if !kept {
-                    // WHY: the frictions are solved exactly against the rest, made straight: each one's push is what holds
-                    // it, or its most, given the others'. Newton's steps then never turn a friction back and forth between
-                    // holding and sliding.
                     matrix.replaceSubrange(matrix.indices, with: saved)
                     miss.replaceSubrange(miss.indices, with: savedMiss)
                     factor(&matrix)
@@ -911,7 +846,6 @@
                     through(matrix, &change)
                     for index in change.indices { change[index] = -change[index] }
                     let count = sites.count
-                    // WHY: each friction's reach, how the unknowns move for a unit of its push, one after another.
                     Self.fill(&reaches, 0, count * unknowns)
                     var free = [Double](repeating: 0, count: count)
                     var weights = [Double](repeating: 0, count: count * count)
@@ -952,7 +886,6 @@
                         size = Swift.max(size, change[at].magnitude, change[at + 1].magnitude)
                     }
                 }
-                // WHY: done once a step moves nothing past the last bits, or once rounding stops it shrinking.
                 let previous = lastSize
                 lastSize = size
                 if size <= 0x1p-48 * scale { break }
@@ -961,14 +894,12 @@
             }
         }
 
-        /// Sets `array` to `count` copies of `value`, keeping what it has room for.
         @usableFromInline
         static func fill<Element>(_ array: inout [Element], _ value: Element, _ count: Int) {
             array.removeAll(keepingCapacity: true)
             array.append(contentsOf: repeatElement(value, count: count))
         }
 
-        /// Makes `array` `count` long, keeping what it holds where it can and adding zeros.
         @usableFromInline
         static func size<Element: Swift.Numeric>(_ array: inout [Element], _ count: Int) {
             if array.count > count {
@@ -978,7 +909,6 @@
             }
         }
 
-        /// The mean slope of a store `energy` between being pressed `now` and `was`, and its slope in `now`.
         @usableFromInline
         static func mean(
             _ now: Double,
@@ -996,12 +926,6 @@
             return (value, (force(now) - value) / change)
         }
 
-        /// The frictions' pushes `f` that hold where they can: `slid = free − weights · f`, each push the holding spring's
-        /// on what it slid, or its most where that is more.
-        ///
-        /// WHY: the pushes minimise a quadratic with each within its most, so the ones at their most are guessed, the rest
-        /// solved together exactly, and the guess mended until every push agrees with its slide. With the holding springs
-        /// in, the matrix is positive, so this ends; should it not soon, sweeps one push at a time finish it.
         @usableFromInline
         static func box(_ weights: [Double], _ free: [Double], _ sites: [Site]) -> [Double] {
             let count = sites.count

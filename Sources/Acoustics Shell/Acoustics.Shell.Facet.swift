@@ -2,22 +2,10 @@
     internal import Galerkin
 
     extension Acoustics.Shell {
-        /// One flat facet of a shell: a quadrilateral laid into the plane through its centre square to its normal there,
-        /// with axes e₁ along the grain, e₂ across it and e₃ along the normal.
-        ///
-        /// Each corner has six unknowns in space, the motion (u, v, w) and the turn (θx, θy, θz). In the facet's axes
-        /// the bending is the plate's MITC4 element, with βx = θ₂ and βy = −θ₁; the membrane is the bilinear plane-stress
-        /// quadrilateral at 2 × 2 Gauss points; and the turn about the normal, which neither resists, is tied to the
-        /// membrane's own rotation ½(∂v/∂x − ∂u/∂y) by a weak penalty (Hughes and Brezzi 1989), so that a facet that lies
-        /// flat among its neighbours keeps no free turn.
         internal struct Facet {
-            /// The corners, as the mesh's vertices, in the order whose normal is e₃.
             let corners: [Int]
-            /// The facet's axes in space.
             let axes: (first: Vector<3, Double>, second: Vector<3, Double>, normal: Vector<3, Double>)
-            /// The centre the corners are measured from.
             let centre: Vector<3, Double>
-            /// The plate element over the corners in the facet's axes.
             let plate: Acoustics.Plate.Element
         }
     }
@@ -26,10 +14,8 @@
 
         static let quadrature = Galerkin.Reference.Quadrilateral.quadrature(degree: 3, Double.self)
 
-        /// The share of the in-plane shear stiffness that ties the turn about the normal to the membrane's rotation.
         static let drilling = 1e-3
 
-        /// The facet over these corners, or nil where it has no area or turns over when laid flat.
         init?(corners: [Int], points: [Point<3, Double>], grain: Vector<3, Double>) {
             let positions = corners.map { points[$0] }
             let middle = Galerkin.Reference.Quadrilateral.shape(at: Point(x: 0.0, y: 0.0))
@@ -57,13 +43,11 @@
             self.plate = plate
         }
 
-        /// A point of space in the facet's axes: along e₁, along e₂, and off the facet along e₃.
         func local(_ point: Point<3, Double>) -> (x: Double, y: Double, z: Double) {
             let offset = point.coordinates - centre
             return (offset.dot(axes.first), offset.dot(axes.second), offset.dot(axes.normal))
         }
 
-        /// The shape functions and their gradients in the facet's axes at (ξ, η), with the area element.
         func gradients(at point: Point<2, Double>) -> (values: [Double], x: [Double], y: [Double], area: Double) {
             let shape = Galerkin.Reference.Quadrilateral.shape(at: point)
             let jacobian = Galerkin.Jacobian(shape, corners: plate.corners)
@@ -71,7 +55,6 @@
             return (shape.values, x, y, jacobian.determinant)
         }
 
-        /// The reference point (ξ, η) that maps onto (x, y) in the facet's plane, by Newton's method from the centre.
         func reference(x: Double, y: Double) -> Point<2, Double> {
             var xi = 0.0
             var eta = 0.0
@@ -97,7 +80,6 @@
     }
 
     extension Acoustics.Shell.Facet {
-        /// The 24 × 24 stiffness and mass, row-major over (u, v, w, θ₁, θ₂, θ₃) at each corner in the facet's axes.
         func matrices(
             thickness h: Double,
             material: Acoustics.Plate.Material
@@ -166,15 +148,10 @@
     }
 
     extension Acoustics.Shell.Facet {
-        /// The part of a bar inside a facet: its ends in the facet's axes, and the share of it that counts here.
         typealias Piece = (from: (Double, Double), to: (Double, Double), share: Double)
 
-        /// At a point of a bar, the shape functions and the rows over the facet's 24 unknowns of the bar's stretching
-        /// along its line, its curvature, its twist and its shear.
         typealias Strains = (values: [Double], axial: [Double], curvature: [Double], twist: [Double], shear: [Double])
 
-        /// The part of the segment from `start` to `end`, laid into the facet's plane, that lies inside it: its ends
-        /// in the facet's axes and the share of it that counts here, a half where it runs along the facet's edge.
         func clip(_ start: Point<3, Double>, _ end: Point<3, Double>) -> Piece? {
             let a = local(start)
             let b = local(end)
@@ -206,8 +183,6 @@
             return (from, to, along ? 0.5 : 1)
         }
 
-        /// The 24 × 24 stiffness and mass a bar adds over the part of it inside the facet, in the facet's axes, for a
-        /// shell of thickness `h` here.
         func bar(_ bar: Acoustics.Shell.Bar, thickness h: Double) -> (stiffness: [Double], mass: [Double])? {
             guard let piece = clip(bar.start, bar.end) else { return nil }
             let dx = piece.to.0 - piece.from.0
@@ -292,8 +267,6 @@
     }
 
     extension Acoustics.Shell.Facet {
-        /// `matrix` over the facet's axes turned into one over the axes of space: Tᵀ A T, T taking each corner's motion
-        /// and turn in space to the facet's axes.
         func turned(_ matrix: [Double]) -> [Double] {
             let rows = [axes.first, axes.second, axes.normal]
             var r = [Double](repeating: 0, count: 9)

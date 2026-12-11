@@ -4,21 +4,16 @@
     @testable import Acoustics_Plate
 
     extension `Acoustics.Plate Tests` {
-        /// Plates whose modes are known in closed form.
         @Suite struct Closed {}
     }
 
     extension `Acoustics.Plate Tests`.Closed {
-        /// The lowest natural frequency of the (m, n) mode of a hard simply supported orthotropic Mindlin plate,
-        /// a × b: Navier's solution w = W sin αx sin βy, βx = X cos αx sin βy, βy = Y sin αx cos βy, α = mπ/a,
-        /// β = nπ/b, whose amplitudes solve a 3 × 3 pencil, solved here by swift-eigen.
         static func navier(_ plate: Acoustics.Plate, a: Double, b: Double, m: Int, n: Int) throws(Eigen.Error) -> Double {
             let (stiffness, mass) = pencil(plate, a: a, b: b, m: m, n: n)
             let lowest = try Eigen.Pencil(stiffness, mass).lowest(1)[0].value
             return lowest.squareRoot() / (2 * .pi)
         }
 
-        /// The stiffness and mass of the (m, n) mode's 3 × 3 pencil.
         static func pencil(
             _ plate: Acoustics.Plate,
             a: Double,
@@ -61,7 +56,6 @@
             return (stiffness, mass)
         }
 
-        /// The symmetric matrix of `order` with `entries`, each in the upper triangle and once only.
         static func matrix(order: Cardinal, entries: [Sparse.Symmetric<Double>.Entry]) -> Sparse.Symmetric<Double> {
             do throws(Sparse.Error) {
                 return try Sparse.Symmetric<Double>(order: order, entries: entries)
@@ -82,7 +76,6 @@
             )
             let modes = try Acoustics.Plate.Modes(plate, count: 6)
             let found = `Acoustics.Plate Tests`.frequencies(modes)
-            // Kirchhoff: f = (π / 2) (m² + n²) / a² √(D / ρh), for (1,1), (1,2), (2,1), (2,2), (1,3), (3,1).
             let c = `Acoustics.Plate Tests`.flexural(plate.material, thickness: h) * .pi / 2 / (a * a)
             let expected = [2.0, 5, 5, 8, 10, 10].map { c * $0 }
             for (f, e) in zip(found, expected) {
@@ -122,8 +115,6 @@
                 edge: .clamped
             )
             let found = `Acoustics.Plate Tests`.frequencies(try Acoustics.Plate.Modes(plate, count: 6))
-            // Leissa (1969), Vibration of Plates, NASA SP-160, Table 2.1, page 8: ω a² √(ρh / D) for (n, s) = (0, 0), (1, 0)
-            // twice, (2, 0) twice, (0, 1).
             let lambda = [10.2158, 21.26, 21.26, 34.88, 34.88, 39.771]
             let c = `Acoustics.Plate Tests`.flexural(plate.material, thickness: h) / (radius * radius) / (2 * .pi)
             for (f, l) in zip(found, lambda) {
@@ -144,8 +135,6 @@
             let found = `Acoustics.Plate Tests`.frequencies(try Acoustics.Plate.Modes(plate, count: 6))
             let c = `Acoustics.Plate Tests`.flexural(plate.material, thickness: h) / (a * a) / (2 * .pi)
             for f in found.prefix(3) { #expect(f < 1e-3 * c) }
-            // Leissa (1969), Vibration of Plates, NASA SP-160, Table 4.65, pages 104 to 106, the completely free
-            // square with ν = 0.3: ω a² √(ρh / D) = 13.4728, 19.5961, 24.2702.
             let lambda = [13.4728, 19.5961, 24.2702]
             for (f, l) in zip(found.dropFirst(3), lambda) {
                 #expect(abs(f - c * l) / (c * l) < 0.005, "found \(f) Hz, Leissa \(c * l) Hz")

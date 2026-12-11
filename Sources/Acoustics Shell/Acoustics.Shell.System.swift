@@ -4,12 +4,9 @@
     internal import Sparse
 
     extension Acoustics.Shell {
-        /// A shell's stiffness and mass over its unknowns that are not held, and what turns an eigenvector back into a
-        /// mode.
         internal struct System {
             let stiffness: Sparse.Symmetric<Double>
             let mass: Sparse.Symmetric<Double>
-            /// For each vertex, the unknowns of its motion along x, y and z, or nil where held.
             let motion: [[Int?]]
         }
     }
@@ -68,8 +65,6 @@
             }
         }
 
-        /// The mode of an eigenpair: its frequency, its shape scaled so that the longest motion is one, and its mass at
-        /// that scale.
         func mode(_ pair: Eigen.Pair<Double>) -> Acoustics.Shell.Mode {
             var shape = motion.map { components in
                 let values = components.map { $0.map { pair.vector[$0] } ?? 0 }

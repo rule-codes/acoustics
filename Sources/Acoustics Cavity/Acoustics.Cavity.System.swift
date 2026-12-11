@@ -4,12 +4,9 @@
     internal import Galerkin
 
     extension Acoustics.Cavity {
-        /// The weak form of the Helmholtz equation over the cavity's unknown pressures: ∫ ∇N·∇N dV p = k² ∫ N N dV p,
-        /// with k = ω / c. A rigid wall is its natural boundary condition; an open vertex is held at zero.
         internal struct System {
             let stiffness: Sparse.Symmetric<Double>
             let mass: Sparse.Symmetric<Double>
-            /// For each vertex, the unknown its pressure is, or nil where it is open.
             let pressure: [Int?]
         }
     }
@@ -87,8 +84,6 @@
             self.pressure = points.indices.map { unknowns[Ordinal(UInt($0)), 0].map(Int.init(bitPattern:)) }
         }
 
-        /// The mode of an eigenpair: its frequency, its shape scaled to a largest pressure of one, and its modal volume
-        /// at that scale.
         func mode(_ pair: Eigen.Pair<Double>, speed: Double) -> Acoustics.Cavity.Mode {
             var shape = pressure.map { $0.map { pair.vector[$0] } ?? 0 }
             var peak = 0.0

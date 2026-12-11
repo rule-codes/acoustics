@@ -12,7 +12,6 @@
 
         @Test
         func `A uniform tube closed at the source rings at odd quarter wavelengths`() {
-            // f = (2n − 1) c / 4L.
             let length = 0.17
             let tract = Acoustics.Voice.Tract.uniform(length: Base.metres(length), area: Base.area(3e-4))
             let formants = tract.formants(count: Cardinal(5), air: Base.air, mouth: .open)
@@ -25,7 +24,6 @@
 
         @Test
         func `Two tubes ring where their impedances match`() throws {
-            // Closed at the source, open at the mouth: A₁ tan(kL₁) = A₂ cot(kL₂), solved by bisection.
             let (l1, l2, a1, a2) = (0.09, 0.08, 1e-4, 7e-4)
             let areas = Array(repeating: Base.area(a1), count: 9) + Array(repeating: Base.area(a2), count: 8)
             let tract = Acoustics.Voice.Tract(length: Base.metres(l1 + l2), areas: areas)
@@ -55,7 +53,6 @@
 
         @Test
         func `A radiating mouth lengthens the tube by the baffled piston's end correction`() {
-            // The parallel inertance is that of a tube 8a / 3π longer, so F₁ ≈ c / 4(L + 8a / 3π).
             let length = 0.17
             let radius = 0.01
             let tract = Acoustics.Voice.Tract.uniform(

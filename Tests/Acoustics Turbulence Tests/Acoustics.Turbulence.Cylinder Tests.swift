@@ -20,7 +20,6 @@
         }
 
         @Test func `the tone's pressure is Phillips's form of Curle's dipole`() {
-            // p_rms = St ρ U³ C′L cos θ √(L Λ) / (4 c r).
             let air = Acoustics.Air.room
             let u = 10.0
             let strouhal = Acoustics.Turbulence.strouhal(reynolds: u * 0.004 * 1.204 / 1.8e-5)!
@@ -59,7 +58,6 @@
         }
 
         @Test func `the tone has the dimension of pressure`() {
-            // St ρ U³ / c × length / length: (M L⁻³)(L³ T⁻³)/(L T⁻¹) = M L⁻¹ T⁻².
             let density = Quantity.Dimension.of(Density.self)
             let speed = Quantity.Dimension.of(Velocity.self)
             let result = density * speed * speed * speed / speed

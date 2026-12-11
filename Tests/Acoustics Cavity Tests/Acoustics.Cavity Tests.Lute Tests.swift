@@ -6,8 +6,6 @@
     import Testing
 
     extension `Acoustics.Cavity Tests` {
-        /// A lute's whole body from its geometry: a barred spruce top with its bridge, a bowl of ribs, and the air inside,
-        /// the top and the bowl one shell joined at the rim, against Firth's (1977) measured admittance at the bridge.
         @Suite struct Lute {}
     }
 
@@ -15,13 +13,10 @@
         typealias Body = `Acoustics.Cavity Tests`.Body
         typealias Space3 = Point<3, Double>
 
-        /// Gamut's Fantasia model's size, 43.2 cm long, 31.5 cm wide and 15.3 cm deep, as in `Body.lute`.
         static let length = 0.432
         static let centre = Point<2, Double>(x: -0.02, y: 0)
         static let depth = 0.153
-        /// A point `centimetres` from the tail of Firth's 45 cm body, scaled to this one.
         static func along(_ centimetres: Double) -> Double { -0.18 + length * centimetres / 45 }
-        /// The outline's half width at x, close to `Body.lute`'s.
         static func half(_ x: Double) -> Double {
             0.1575 * Swift.max(0, 1 - (x + 0.02) * (x + 0.02) / (0.24 * 0.24)).squareRoot()
         }
@@ -30,17 +25,12 @@
         static let walnut = Acoustics.Plate.Material(.blackWalnut, cut: .quarter)
         static let up = Vector<3, Double>(x: 0, y: 0, z: 1)
 
-        /// How the bowl is taken.
         enum Bowl {
-            /// Held still: only the top moves, clamped at the rim.
             case rigid
-            /// A wall of its own beside the top, both clamped at the rim they share.
             case separate
-            /// One shell with the top, joined at the rim, held only at the neck block.
             case joined
         }
 
-        /// What a body is built from.
         struct Options {
             var top = 0.0025
             var ribs = 0.0025
@@ -50,8 +40,6 @@
             var cells = 8
         }
 
-        /// Firth's four bars at 10, 20, 30 and 40 cm, inside, with Schreiner's section from the Jauch lute: 4.2 mm wide,
-        /// 15.8 mm high in the middle falling to 6 mm at the ribs, each cut into pieces of their mean height.
         static var bars: [Acoustics.Shell.Bar] {
             [10.0, 20, 30, 40].flatMap { centimetres -> [Acoustics.Shell.Bar] in
                 let x = along(centimetres)
@@ -74,7 +62,6 @@
             }
         }
 
-        /// The bridge at Firth's 11.5 cm, glued on top: walnut, 130 mm long, 9 mm wide and 6 mm high, about 4.5 g.
         static var bridge: Acoustics.Shell.Bar {
             Acoustics.Shell.Bar(
                 from: Point(x: along(11.5), y: -0.065, z: 0),
@@ -86,7 +73,6 @@
             )
         }
 
-        /// A body: its coupled modes, the vertex at the treble end of the bridge, and the walls.
         struct Model {
             let body: Acoustics.Cavity.Coupling
             let bridge: Int
@@ -206,7 +192,6 @@
             return Model(body: body, bridge: bridge, walls: walls, shells: shells)
         }
 
-        /// The peaks of the admittance's magnitude at the bridge, along z, from 60 to 800 Hz.
         static func peaks(_ model: Model) -> [Double] {
             let reach = model.body.reach(at: Index(_unchecked: Ordinal(UInt(model.bridge))), along: up)
             let frequencies = stride(from: 60.0, through: 800, by: 0.5).map { $0 }
@@ -216,7 +201,6 @@
             }.map { frequencies[$0] }
         }
 
-        /// How far each body mode moves the top along z and the bowl, at most, at its own scale.
         static func reach(_ model: Model) -> [(top: Double, bowl: Double)] {
             let shell = model.shells[0]
             let points = shell.shell.mesh.vertices
@@ -240,8 +224,6 @@
 
         @Test
         func `The joined body's peaks at the bridge are near Firth's`() throws {
-            // Firth (1977), the input admittance at the treble end of a lute's bridge (Rossing 2010, Fig. 3.26a, p. 41):
-            // the air at 132 Hz, the top at 254, 304, 395 and 602 Hz. The lute is not Firth's.
             let model = try Self.model(Options(cells: 12))
             let peaks = Self.peaks(model)
             func nearest(_ f: Double) -> Double { peaks.min { abs($0 - f) < abs($1 - f) }! }
@@ -249,8 +231,6 @@
             for measured in [304.0, 395, 602] {
                 #expect(abs(nearest(measured) / measured - 1) < 0.1, "\(measured): \(peaks)")
             }
-            // His 254 Hz has no mode of the top near it. The nearest peak is the body rocking on its neck block, the top
-            // and the bowl moving alike and no air through the rose, about a fifth low.
             let rocking = nearest(254)
             #expect(abs(rocking / 254 - 1) < 0.25, "\(peaks)")
             let index = model.body.indices.min {
@@ -263,8 +243,6 @@
 
         @Test
         func `Joining the bowl at the rim lowers the top's peaks, holding it does not`() throws {
-            // With the rim clamped the top rings at its #345 frequencies, 400 Hz and up, whether the bowl is rigid or a
-            // wall of its own; joined, the top's first peak above the air falls by a fifth.
             let rigid = Self.peaks(try Self.model(Options(bowl: .rigid)))
             let separate = Self.peaks(try Self.model(Options(bowl: .separate)))
             let joined = try Self.model(Options(bowl: .joined))
@@ -275,7 +253,6 @@
             #expect(top < 0.85 * firstTop(rigid), "\(top)")
         }
 
-        /// The first peak above 200 Hz whose mode moves the top more than twice as far as the bowl.
         static func topPeak(_ model: Model) -> Double {
             let reach = Self.reach(model)
             let peaks = Self.peaks(model)
@@ -296,8 +273,6 @@
             let directions = [Vector<3, Double>(x: 0, y: 0, z: 1), Vector(x: 1, y: 0, z: 0), Vector(x: 0, y: -0.6, z: 0.8)]
             let air = model.body.min { abs($0.frequency.underlying - 130) < abs($1.frequency.underlying - 130) }!
             let index = model.body.firstIndex(of: air)!
-            // At 130 Hz the body is a tenth of a wavelength across, so every direction hears the simple source; its
-            // phase is only that of where the volume is pushed out, which is not the origin.
             for direction in directions {
                 let sent = model.body.radiated(toward: direction)[index].underlying
                 let size = (sent.real.value * sent.real.value + sent.imaginary.value * sent.imaginary.value).squareRoot()

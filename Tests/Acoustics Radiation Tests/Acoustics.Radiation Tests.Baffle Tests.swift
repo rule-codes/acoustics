@@ -10,7 +10,6 @@
     }
 
     extension `Acoustics.Radiation Tests`.Baffle {
-        /// A flat mesh in the plane z = 0.
         static func flat(_ mesh: Mesh<Point<2, Double>>) -> Mesh<Point<3, Double>> {
             mesh.map { Point<3, Double>(x: $0.x, y: $0.y, z: 0) }.triangulated
         }
@@ -18,7 +17,6 @@
         @Test(arguments: [1, Double.pi])
         func `A pulsating hemisphere on a baffle radiates as the whole sphere`(ka: Double) throws {
             let radius = 0.1
-            // 112 triangles.
             let body = try Acoustics.Radiation.Body(
                 `Acoustics.Radiation Tests`.sphere(radius: radius, bands: 8, around: 16, upper: true),
                 mounting: .baffled
@@ -33,7 +31,6 @@
             let surface = `Acoustics.Radiation Tests`.pulsating(ka: ka, radius: a, distance: a)
             let mean = `Acoustics.Radiation Tests`.mean(field)
             #expect(`Acoustics.Radiation Tests`.error(mean, surface) < 0.02, "surface \(mean), exact \(surface)")
-            // Along the baffle as well as above it.
             for direction in [Vector<3, Double>(x: 0, y: 0, z: 1), Vector(x: 1, y: 0, z: 0), Vector(x: 1, y: 1, z: 1)] {
                 let far = 100 * radius
                 let found = field.pressure(toward: direction, at: Space.Physical.metres(far)).underlying
@@ -44,8 +41,6 @@
 
         @Test(arguments: [0.5, 1, 2])
         func `A baffled disk moving as one radiates as a piston, 1 − J₁(2ka) / ka`(ka: Double) throws {
-            // 160 triangles. The disk's outline is a polygon inside its circle: it is compared with the piston of its
-            // own area.
             let body = try Acoustics.Radiation.Body(Self.flat(Mesh.disk(radius: 0.1, cells: 4)), mounting: .baffled)
             let radius = (body.area.underlying / Double.pi).squareRoot()
             let field = try `Acoustics.Radiation Tests`.field(body, ka: ka, radius: radius) { _ in 1 }
@@ -74,8 +69,6 @@
             let modes = try Acoustics.Plate.Modes(plate, count: 4)
             let body = try Acoustics.Radiation.Body(Self.flat(mesh), mounting: .baffled)
             for mode in modes {
-                // The plate's shape is its deflection; the velocity is iω times it, and the efficiency does not
-                // depend on the scale.
                 let field = try Acoustics.Radiation.Field(
                     body,
                     frequency: mode.frequency,

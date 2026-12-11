@@ -4,7 +4,6 @@
     @testable import Acoustics_Plate
 
     extension `Acoustics.Plate Tests` {
-        /// What holds for every plate.
         @Suite struct Laws {}
     }
 
@@ -67,7 +66,6 @@
                 try Acoustics.Plate.Modes(everywhere, count: 4).map(\.frequency)
                     == Acoustics.Plate.Modes(uniform, count: 4).map(\.frequency)
             )
-            // Stiffer cross-grain faces in a band across the middle raise every mode, and only a little.
             var stiff = Self.panel.material
             stiff.young.y = Modulus.Young.amount(10 * stiff.young.y.underlying)
             var banded = Self.panel
@@ -140,7 +138,6 @@
     }
 
     extension `Acoustics.Plate Tests` {
-        /// The woods are the USDA Wood Handbook's (2021) tables, as the source states them.
         @Suite struct Wood {}
     }
 

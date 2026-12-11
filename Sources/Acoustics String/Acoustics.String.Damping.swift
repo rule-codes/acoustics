@@ -2,26 +2,12 @@
     internal import Numeric
 
     extension Acoustics.String {
-        /// The losses the grid steps with: a decay every partial shares, one that grows with the wavenumber squared, one
-        /// that grows with its fourth power, and the string's memory. A partial of wavenumber β and angular frequency ω
-        /// decays at `steady + rising β² + steep β⁴ + Σ g β² τ / (2 (1 + ω² τ²))`.
-        ///
-        /// None may be negative: a negative loss feeds the grid's highest partials, and the string blows up.
         @usableFromInline
         struct Damping: Sendable {
             @usableFromInline let steady: Decay::Decay.Value<Double>
             @usableFromInline let rising: Viscosity.Kinematic.Value<Double>
-            /// In m⁴/s. No atom holds this kind, so it is a scalar.
             @usableFromInline let steep: Double
-            /// The string's memory, a standard linear solid in its tension: each part keeps a copy ψ of the string that
-            /// follows it with lag `time` (ψ′ = (u − ψ) / τ), and pulls the string toward it with `strength` g, in m²/s²
-            /// (a tension per mass per length). No atom holds that kind, so it is a scalar.
-            ///
-            /// WHY: a + b β² + c β⁴ can't follow air's √f and heat's f. Each part's decay rises as f² below 1/τ and is
-            /// flat above it, so parts with lags spread over the band, none of them negative, follow any rising law closely,
-            /// and the string stays passive.
             @usableFromInline let memory: [(strength: Double, time: Double)]
-            /// The step the memory is followed with; zero for a memory followed continuously.
             @usableFromInline let interval: Double
 
             @usableFromInline
@@ -46,12 +32,9 @@
     }
 
     extension Acoustics.String.Damping {
-        /// The pull of all the memory's parts together when the string moves too fast for any of them to follow.
         @usableFromInline
         var strength: Double { memory.reduce(0) { $0 + $1.strength } }
 
-        /// The decay of a partial of wavenumber `beta` and angular frequency `angular` on a grid of this spacing, in
-        /// 1/s: the grid's second difference sees β² as (2/h · sin(βh/2))².
         @usableFromInline
         func decay(_ beta: Double, angular: Double, spacing: Double) -> Double {
             let square = Self.felt(beta, spacing)
@@ -60,12 +43,6 @@
             return total
         }
 
-        /// How much of a part's pull lags the string, as a decay per pull and squared wavenumber: τ / (2 (1 + ω² τ²))
-        /// when followed continuously.
-        ///
-        /// WHY: the shortest lags are a sample or two, where stepping changes the lag. Stepped every k, followed by
-        /// α = 1 − e^(−k/τ) a step and pulling on the step before, a partial at θ = ω k decays by
-        /// k α (1 − α) / (2 ((cos θ − 1 + α)² + sin² θ)) per pull and squared wavenumber.
         @usableFromInline
         static func lagging(_ angular: Double, _ time: Double, _ interval: Double) -> Double {
             guard interval > 0 else { return time / (2 * (1 + angular * angular * time * time)) }
@@ -76,7 +53,6 @@
             return interval * follow * (1 - follow) / (2 * (real * real + imaginary * imaginary))
         }
 
-        /// The square of the wavenumber the grid's second difference sees.
         @usableFromInline
         static func felt(_ beta: Double, _ spacing: Double) -> Double {
             guard spacing > 0 else { return beta * beta }
@@ -86,9 +62,6 @@
     }
 
     extension Acoustics.String.Damping {
-        /// The lags the memory may use: corners a third of a decade apart, from 16 kHz down to half of `lowest`.
-        ///
-        /// WHY: a part that lags longer than the lowest partial's period damps nothing heard and only creeps.
         static func lags(down lowest: Double) -> [Double] {
             var lags: [Double] = []
             var corner = 16_000.0
@@ -99,12 +72,6 @@
             return lags
         }
 
-        /// The grid's closest match to a law that gives each partial its own decay.
-        ///
-        /// The partials are those of the stiff string up to `top`, as a grid of `spacing` holds them (zero for the
-        /// continuous string). Each one's decay is matched in proportion to itself, and each octave counts alike, by least
-        /// squares with no coefficient below zero (Lawson and Hanson's active set). With `remembering`, the string's
-        /// memory joins the match.
         init(
             matching decay: (_ frequency: Double) -> Double,
             length: Double,
@@ -138,8 +105,6 @@
                 return
             }
             let lags = remembering ? Self.lags(down: rows[0].angular / (2 * Double.pi)) : []
-            // WHY: β⁴ spans twelve orders across the band; the columns are taken in β / reach, and each memory part in the
-            // decay it gives the top partial, so the normal equations stay well conditioned.
             let top = rows[rows.endIndex - 1]
             func column(_ which: Int, _ row: (x: Double, angular: Double, target: Double, weight: Double)) -> Double {
                 let scaled = (row.x / reach) * (row.x / reach)
@@ -180,7 +145,6 @@
             )
         }
 
-        /// Least squares with no coefficient below zero, from its normal equations: Lawson and Hanson's active set.
         static func nonnegative(_ matrix: [[Double]], _ vector: [Double]) -> [Double] {
             let size = vector.count
             var solution = [Double](repeating: 0, count: size)
@@ -231,7 +195,6 @@
             return solution.map { Swift.max($0, 0) }
         }
 
-        /// Solves a small augmented system by elimination with partial pivoting; nil when it is singular.
         static func solve(_ system: [[Double]]) -> [Double]? {
             var matrix = system
             let size = matrix.count

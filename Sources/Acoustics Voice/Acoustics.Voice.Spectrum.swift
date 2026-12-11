@@ -3,14 +3,10 @@
     import Numeric
 
     extension Acoustics.Voice {
-        /// Where a response's spectrum peaks.
         enum Spectrum {}
     }
 
     extension Acoustics.Voice.Spectrum {
-        /// The frequencies, in hertz and ascending, at which the magnitude of the response's transform is greatest
-        /// within `width` hertz either side, each refined by a parabola through the logarithms of its bin and the two
-        /// beside it. The response is zero-padded to the next power of two of at least four times its length.
         static func peaks(of response: [Double], rate: Double, width: Double) -> [Double] {
             var n = 1
             while n < 4 * response.count { n <<= 1 }

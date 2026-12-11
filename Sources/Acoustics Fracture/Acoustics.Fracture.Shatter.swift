@@ -2,7 +2,6 @@
     internal import Numeric
 
     extension Acoustics.Fracture {
-        /// A broken pane: its fragments, each rung by the crack that frees it and again by every landing.
         public struct Shatter: Hashable, Sendable {
             public var material: Material
             public var thickness: Space::Space.Length<Space.Physical, Double>
@@ -28,7 +27,6 @@
     }
 
     extension Acoustics.Fracture.Shatter {
-        /// The landing `bounce` of `fragment`, followed through its contact with `modes` of it.
         public func impact(
             _ bounce: Acoustics.Fracture.Bounce,
             of fragment: Acoustics.Fracture.Fragment,
@@ -47,19 +45,12 @@
             )
         }
 
-        /// The loss factor a mode of `fragment` has from radiating out of both faces, 2 ρ₀ c σ / (ω ρ h)
-        /// (Cremer, Heckl and Petersson 2005, *Structure-Borne Sound*, §7.4).
         public func radiation(_ mode: Acoustics.Fracture.Mode) -> Double {
             let omega = 2 * Double.pi * mode.frequency.underlying
             let rho = material.density.underlying * thickness.underlying
             return 2 * air.density.underlying * air.speed.underlying * mode.efficiency / (omega * rho)
         }
 
-        /// The pressure amplitude, per unit of the mode's speed, that a mode of `fragment` sends `distance` away.
-        ///
-        /// Both faces radiate W = ρ₀ c σ S V² (each ½ ρ₀ c σ S V², the mean square of its velocity being ½ V²), and
-        /// spread evenly over a sphere this is a mean square pressure ρ₀ c W / 4π r², an amplitude
-        /// ρ₀ c V √(σ S / 2π) / r.
         public func gain(
             _ mode: Acoustics.Fracture.Mode,
             of fragment: Acoustics.Fracture.Fragment,
@@ -69,9 +60,6 @@
             return rc * (mode.efficiency * fragment.area.underlying / (2 * Double.pi)).squareRoot() / distance
         }
 
-        /// The dipole moment, per newton of the floor's push, that `bounce` gives `fragment` through the air it carries:
-        /// the face's entrained mass m_a = 8 ρ₀ b³ / 3 of the disk of its area, b = √(S / π) (Lamb 1932,
-        /// *Hydrodynamics*, §108), moving along its normal, and the air it displaces, ρ₀ V, moving with it.
         func dipole(_ bounce: Acoustics.Fracture.Bounce, of fragment: Acoustics.Fracture.Fragment) -> Double {
             let rho = air.density.underlying
             let radius = (fragment.area.underlying / Double.pi).squareRoot()
@@ -83,20 +71,6 @@
             return (normal * normal + along * along).squareRoot() / fragment.mass.underlying
         }
 
-        /// The sound pressure `distance` from the fragments, one value for each `interval` over `count` intervals, from
-        /// the moment the pane broke, in free air: no floor reflection and no room.
-        ///
-        /// - **Rings.** A mode struck to complex speed U at t₀ moves at Re(U e^(iω(t−t₀))) e^(−σ(t−t₀)), with
-        ///   σ = π f (η + η_rad), the material's loss and its radiation's; its pressure is `gain` times that. The crack
-        ///   leaves it displaced and at rest, so its speed is −V sin ω(t − t₀) with V the mode's `release`. A landing
-        ///   strikes the fragment's corner and its modes together through Hertz's contact, and leaves each mode
-        ///   ringing as `impact` finds. A mode at or above half the
-        ///   sampling rate is left out; each strike is followed until it has fallen 120 dB.
-        /// - **Ticks.** The landing's push jolts the whole fragment, and a compact body whose acceleration changes
-        ///   radiates as a dipole, p = (cos ϑ / 4π c r) d/dt [(m_a + ρ₀ V) a] (Koss and Alfredson 1973, *J. Sound Vib.*
-        ///   27, 59–75, for a sphere), taken at its root mean square over directions, cos ϑ → 1/√3. Each sample is the
-        ///   mean over its interval, the change of the moment across it over the interval's length, so the tick is
-        ///   heard whatever the fragment's size, even where its modes are above hearing.
         public func pressures(
             count: Cardinal,
             interval: Time.Duration.Value<Double>,
@@ -149,7 +123,6 @@
             return out.map { Pressure.pascals($0) }
         }
 
-        /// Adds Re((re + i im) e^(iω(t − t₀))) e^(−σ(t − t₀)) from t₀ on.
         static func ring(
             into out: inout [Double],
             from time: Double,

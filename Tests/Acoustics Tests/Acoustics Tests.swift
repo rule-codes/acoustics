@@ -13,7 +13,6 @@ extension `Acoustics Tests`.Air {
         #expect(Acoustics.Air.room.speed == Velocity.amount(343.2))
     }
 
-    /// Paté, Le Carrou and Fabre (2014, p. 3049) and Issanchou et al. (2017, §2.3.1): "ηair = 1.8 × 10⁻⁵ kg m⁻¹ s⁻¹".
     @Test func `Air in a room has the viscosity the string-loss literature uses, 1.8 × 10⁻⁵ pascal seconds`() {
         #expect(Acoustics.Air.room.viscosity == Viscosity.amount(1.8e-5))
     }

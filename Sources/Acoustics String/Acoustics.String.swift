@@ -2,34 +2,21 @@
     internal import Numeric
 
     extension Acoustics {
-        /// A stiff string between a nut and a bridge, free to move in both directions across itself.
-        ///
-        /// The string is a row of points stepped together. Everything that touches it (a fingerboard, a fingertip) is a
-        /// stored energy at each point, so with no loss set the string and what it touches keep their energy exactly.
         public struct String: Sendable {
             public let length: Space::Space.Length<Space.Physical, Double>
             public let tension: Force.Value<Double>
-            /// Mass per length.
             public let density: Density.Linear.Value<Double>
-            /// Bending stiffness.
             public let stiffness: Rigidity.Flexural.Value<Double>
-            /// The stiffness the grid is stepped with: a little more than `stiffness`, so the grid's own flattening of
-            /// high partials is cancelled and they sound where the stiff string's law puts them.
             @usableFromInline let stepped: Rigidity.Flexural.Value<Double>
             @usableFromInline let damping: Damping
-            /// Each memory part's pull and how far its copy follows the string, per step.
             @usableFromInline let pulls: [Double]
             @usableFromInline let follows: [Double]
             public let interval: Time.Duration.Value<Double>
-            /// The distance between neighbouring points.
             public let spacing: Space::Space.Length<Space.Physical, Double>
-            /// The number of stretches between points; the nut is point 0 and the bridge point `count`.
             public let count: Int
             public let board: Board?
             public var fingers: [Finger] = []
-            /// The bow on the string, if one is drawn across it.
             public var bow: Bow?
-            /// How the string twists, which only a bow drives; nil for a string the bow moves only across.
             public var twist: Twist? {
                 didSet {
                     guard twist != oldValue else { return }
@@ -37,33 +24,19 @@
                 }
             }
             @usableFromInline var twisting: Twisting?
-            /// How fast the string last slid under the bow, past the bow: zero while the bow holds it.
             public internal(set) var rubbing: Velocity.Value<Double> = .zero
-            /// The force the bow last put on the string, across it.
             public internal(set) var gripping: Force.Value<Double> = .zero
-            /// How fast the string slid under the bow the step before, signed; zero while it held.
             @usableFromInline var slipping = 0.0
             @usableFromInline var up: Line
             @usableFromInline var across: Line
             @usableFromInline var top: [Double]
-            /// Where the string is under each press of the fingers, now and a step before: up and across, by press.
             @usableFromInline var held: [Double] = []
-            /// How many presses each finger had when `held` was kept.
             @usableFromInline var pattern: [Int] = []
-            /// Each region's factored matrix where nothing touches it, by where its vertices are.
             @usableFromInline var factorings: [(places: [Double], matrix: [Double])] = []
-            /// The fingers' presses and regions, kept while no tip moves along the string.
             @usableFromInline var layout = Layout()
-            /// What the region solves write as they go.
             @usableFromInline var work = Work()
-            /// Steps the plain way: the presses, regions and matrices laid out afresh each time, every entry eliminated.
-            /// The tests hold the usual way to the same bits.
             @usableFromInline var plain = false
 
-            /// A string that loses what physics says it loses: to the air, and inside its material.
-            ///
-            /// The grid carries a decay of the form a + b β² + c β⁴ in the wavenumber β; it is matched to `losses` over
-            /// the partials up to 16 kHz.
             public init(
                 length: Space::Space.Length<Space.Physical, Double>,
                 tension: Force.Value<Double>,
@@ -73,7 +46,6 @@
                 board: Board? = nil,
                 every interval: Time.Duration.Value<Double>
             ) {
-                // WHY: the grid's spacing depends on the losses, and the match on the spacing; two rounds settle both.
                 var spacing = 0.0
                 var damping = Damping(steady: .zero, rising: .zero, steep: 0)
                 for _ in 0..<3 {
@@ -117,8 +89,6 @@
                 )
             }
 
-            /// A string whose ringing dies by a fitted decay: the behaviour before physical losses, kept until they are
-            /// heard and approved. Delete it then.
             public init(
                 length: Space::Space.Length<Space.Physical, Double>,
                 tension: Force.Value<Double>,
@@ -182,7 +152,6 @@
     }
 
     extension Acoustics.String {
-        /// The number of stretches the grid needs to stay stable, and the stiffness it is stepped with.
         static func grid(
             length: Double,
             tension: Double,
@@ -192,18 +161,13 @@
             interval: Double
         ) -> (count: Int, stepped: Double) {
             let step = interval * interval
-            // WHY: a memory that can't follow pulls as more tension does, so the spacing allows for its whole pull.
             let wave = (tension / density + damping.strength) * step + 4 * damping.rising.underlying * interval
             let steep = 64 * damping.steep * interval
             func points(_ stiff: Double) -> Int {
-                // WHY: von Neumann on the step: h⁴ ≥ (c²k² + 4σ₁k) h² + 4κ²k² + 16σ₂k keeps every partial bounded.
                 let least = ((wave + (wave * wave + 16 * stiff / density * step + steep).squareRoot()) / 2)
                     .squareRoot()
                 return Swift.max(2, Int(length / least))
             }
-            // WHY: The grid flattens a partial of wavenumber β by c²β⁴(h² − c²k²)/12 in ω²; a stiff string sharpens it by
-            // κ²β⁴. Stepping with κ² raised by that much cancels the flattening to this order. The spacing is chosen
-            // for the raised stiffness, which is never less than the one stepped with, so the grid stays stable.
             var sized = stiffness
             var raised = stiffness
             for _ in 0..<8 {
@@ -218,7 +182,6 @@
     }
 
     extension Acoustics.String {
-        /// The lowest frequency of the bare string between rigid ends.
         public var frequency: Frequency.Value<Double> {
             let tension = self.tension.underlying
             let density = self.density.underlying
@@ -231,7 +194,6 @@
             )
         }
 
-        /// How fast a partial of this wavenumber dies on the grid, before anything touches the string.
         public func decay(at wavenumber: Wavenumber.Value<Double>) -> Decay::Decay.Value<Double> {
             let beta = wavenumber.underlying
             let angular =
@@ -240,14 +202,12 @@
             return Decay::Decay.amount(damping.decay(beta, angular: angular, spacing: spacing.underlying))
         }
 
-        /// Where the string is, point by point from nut to bridge.
         public var shape: [Offset<Space::Space.Measure<1, Space.Physical>>] {
             up.now.indices.map {
                 Offset(up: Space.Physical.metres(up.now[$0]), across: Space.Physical.metres(across.now[$0]))
             }
         }
 
-        /// The string's force on the bridge.
         public var pull: Offset<Force> {
             let tension = self.tension.underlying
             let stepped = self.stepped.underlying
@@ -265,7 +225,6 @@
             return -taut * (line.now[last] - line.now[last - 1]) - stiff * curve
         }
 
-        /// Sets the string at rest in a shape; the ends keep to what the shape gives them.
         public mutating func displace(
             _ shape: (Space::Space.Length<Space.Physical, Double>) -> Offset<Space::Space.Measure<1, Space.Physical>>
         ) {
@@ -295,7 +254,6 @@
             }
         }
 
-        /// The energy in the string and in whatever presses on it.
         public var energy: Energy.Value<Double> {
             let interval = self.interval.underlying
             let density = self.density.underlying
@@ -327,7 +285,6 @@
                     }
                 }
             }
-            // WHY: before the nodes are kept, they are where the stores balance.
             let kept = patterned
             var inside = [Bool](repeating: false, count: count + 1)
             for region in regions {
@@ -352,21 +309,18 @@
     }
 
     extension Acoustics.String {
-        /// The board's energy at point `index`, the point at `up`.
         @usableFromInline
         func lying(_ index: Int, _ up: Double) -> Double {
             guard let board, top[index] > up else { return 0 }
             return spacing.underlying * board.contact.energy(pressed: Space.Physical.metres(top[index] - up)).underlying
         }
 
-        /// The board's push up on point `index` at `up`.
         @usableFromInline
         func lifting(_ index: Int, _ up: Double) -> Double {
             guard let board, top[index] > up else { return 0 }
             return spacing.underlying * board.contact.force(pressed: Space.Physical.metres(top[index] - up)).underlying
         }
 
-        /// Finds where the string rests under every press, now and a step before, for fingers just set or changed.
         @usableFromInline
         mutating func keep(_ presses: [Press], _ regions: [Region]) {
             held = [Double](repeating: 0, count: 4 * presses.count)
@@ -391,7 +345,6 @@
             pattern = fingers.map(samples)
         }
 
-        /// Steps the string once, with the bridge end moved to `end`.
         public mutating func advance(end: Offset<Space::Space.Measure<1, Space.Physical>> = .zero) {
             let interval = self.interval.underlying
             let tension = self.tension.underlying
@@ -411,7 +364,6 @@
             let (presses, regions) = laid()
             var inside = [Bool](repeating: false, count: regions.isEmpty ? 0 : count + 1)
             if regions.isEmpty, !pattern.isEmpty {
-                // WHY: with no finger on it the string keeps no nodes; a finger that comes back takes it as it is then.
                 pattern = []
                 held = []
                 factorings = []
@@ -420,7 +372,6 @@
                 up.ahead[count] = end.up.underlying
                 across.ahead[count] = end.across.underlying
                 if !patterned { keep(presses, regions) }
-                // WHY: a region bends its own points; the grid's bending there comes out of the step.
                 let shared = 1 + steady
                 for region in regions {
                     for vertex in region.vertices where vertex >= 0 { inside[vertex] = true }
@@ -450,8 +401,6 @@
                 }
             }
             if !regions.isEmpty {
-                // WHY: taken out of the string while the regions are solved, so nothing else holds them and they are
-                // written in place.
                 var work = Work()
                 var assembled: [[Double]] = []
                 swap(&work, &self.work)
@@ -471,7 +420,6 @@
                     swap(&toward, &work.toward)
                     swap(&start, &work.level)
                 }
-                // WHY: the matrices are kept as they were unless a region's changes, so a step builds no new list.
                 var kept = true
                 var found = 0
                 var results: [[Double]] = []
@@ -482,7 +430,6 @@
                     Self.size(&start.across, toward.across.count)
                     for index in region.vertices.indices {
                         if region.vertices[index] < 0 {
-                            // WHY: a node starts from where it would coast.
                             start.up[index] = 2 * toward.up[index] - from.up[index]
                             start.across[index] = 2 * toward.across[index] - from.across[index]
                         } else {
@@ -490,7 +437,6 @@
                             start.across[index] = toward.across[index]
                         }
                     }
-                    // WHY: a region's matrix where nothing touches is kept while its vertices stay where they are.
                     var factored = factorings.first { $0.places == region.places }?.matrix ?? []
                     solve(
                         region,
@@ -519,7 +465,6 @@
                             up.ahead[vertex] = start.up[index]
                             across.ahead[vertex] = start.across[index]
                         } else if vertex < 0 {
-                            // WHY: a press's place now becomes its place a step before; each press is in one region.
                             let base = 4 * (-1 - vertex)
                             held[base + 2] = held[base]
                             held[base + 3] = held[base + 1]
@@ -547,7 +492,6 @@
             twisting?.line.turn(end: 0)
         }
 
-        /// Lets the board push a point it lies on, then takes the board's losses at the point.
         @usableFromInline
         mutating func settle(_ index: Int, _ mass: Double, _ slack: Double) {
             let interval = self.interval.underlying
@@ -577,7 +521,6 @@
             across.ahead[index] = nextAcross
         }
 
-        /// A slide over two steps after friction: it holds below `creep`, and takes a fixed amount off above it.
         @usableFromInline
         static func rub(_ slide: Double, _ grip: Double, _ creep: Double) -> Double {
             guard grip > 0 else { return slide }

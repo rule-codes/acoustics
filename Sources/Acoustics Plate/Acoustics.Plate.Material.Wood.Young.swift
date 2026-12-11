@@ -2,7 +2,6 @@
     public import Modulus
 
     extension Acoustics.Plate.Material.Wood {
-        /// E_L, E_R and E_T.
         public struct Young: Hashable, Sendable {
             public var longitudinal: Modulus.Young.Value<Double>
             public var radial: Modulus.Young.Value<Double>

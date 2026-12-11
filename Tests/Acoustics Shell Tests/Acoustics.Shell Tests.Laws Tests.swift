@@ -9,7 +9,6 @@
     extension `Acoustics.Shell Tests`.Laws {
         typealias T = `Acoustics.Shell Tests`
 
-        /// A quartersawn Sitka spruce panel, 0.40 × 0.25 m × 3 mm, its grain along x.
         static func panel(columns: Int = 16, rows: Int = 10) -> (mesh: Mesh<Point<3, Double>>, rim: [Int]) {
             let mesh = T.rectangle(0.4, 0.25, columns: columns, rows: rows)
             return (mesh, T.rim(mesh, 0.4, 0.25))
@@ -38,7 +37,6 @@
             let plateModes = try Acoustics.Plate.Modes(plate, count: 6)
             for (s, p) in zip(shellModes, plateModes) {
                 #expect(abs(s.frequency.underlying / p.frequency.underlying - 1) < 1e-6)
-                // The shape is the plate's deflection along z, and the modal mass the same at that scale.
                 #expect(abs(s.mass.underlying / p.mass.underlying - 1) < 1e-6)
                 for (motion, w) in zip(s.shape, p.shape) {
                     #expect(abs(abs(motion.z) - abs(w)) < 1e-6)
@@ -72,7 +70,6 @@
             func curved(_ p: Point<3, Double>) -> Vector<3, Double> {
                 Vector(x: p.x, y: p.y, z: 0.5 * (p.y - 0.125) * (p.y - 0.125))
             }
-            // A turn of 40° about (1, 2, 2) / 3, by Rodrigues' formula.
             let axis = Vector<3, Double>(x: 1.0 / 3, y: 2.0 / 3, z: 2.0 / 3)
             let (c, s) = (0.766044443118978, 0.6427876096865393)
             func turn(_ v: Vector<3, Double>) -> Vector<3, Double> {

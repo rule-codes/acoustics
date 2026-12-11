@@ -2,17 +2,11 @@
     internal import Numeric
 
     extension Acoustics.Fracture {
-        /// One landing of a fragment's corner on the floor.
         public struct Bounce: Hashable, Sendable {
-            /// When it lands, from the moment the pane broke.
             public var time: Time.Duration.Value<Double>
-            /// How fast the corner comes down onto the floor.
             public var speed: Velocity.Value<Double>
-            /// How far the fragment's face is turned from the floor as it lands, in radians: zero lying flat, π/2 on edge.
             public var tilt: Double
-            /// The mass the floor feels at the corner, 1 / (1/m + r²/I) with r the corner's horizontal reach.
             public var mass: Mass.Value<Double>
-            /// The coefficient of restitution of this landing.
             public var restitution: Double
 
             @inlinable
@@ -33,15 +27,6 @@
     }
 
     extension Acoustics.Fracture.Bounce {
-        /// A fragment's fall and bounces, seen edge on: a thin rod of length `side` and mass `mass`, its moment of inertia
-        /// m a² / 12 about its centre, dropped from rest with its centre `height` above the floor, tilted by `tilt`.
-        ///
-        /// Between landings it falls freely and turns at a steady rate. A landing is a planar rigid-body impact at the
-        /// lower end with Newton's restitution e and Coulomb friction μ (Brach 1989, *J. Appl. Mech.* 56, 133–138;
-        /// Stronge 2000, *Impact Mechanics*, ch. 5): the impulse that stops the end sliding and sends it back up at e
-        /// times its approach speed, unless that needs more than μ times its normal part, when the end slides and the
-        /// tangential impulse is μ times the normal one. The fragment bounces until a landing comes down at less than
-        /// 5 cm/s, or after 32 landings or 4 s.
         public static func tumble(
             side: Double,
             mass: Double,

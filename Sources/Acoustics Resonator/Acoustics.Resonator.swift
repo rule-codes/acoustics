@@ -4,17 +4,12 @@
     extension Acoustics {
         public struct Resonator: Sendable {
             public let interval: Time.Duration.Value<Double>
-            /// How much tighter the head is held the further it moves, for a head whose `stretch` is a pure number: the
-            /// head's force on a resonance grows as the cube of how far the resonances move.
             public let stiffening: Stiffness.Cubic.Value<Double>
             public let ears: Int
             public private(set) var touching = false
-            /// What the striker pressed with during the last step.
             public private(set) var force = Force.Value<Double>.zero
             public private(set) var heard: [Double]
-            /// The number of places the modes can be driven.
             public let ports: Int
-            /// Where each driven place is now.
             public private(set) var felt: [Space::Space.Length<Space.Physical, Double>]
             @usableFromInline var driven: [Double]
             @usableFromInline var count: Int
@@ -81,10 +76,8 @@
     }
 
     extension Acoustics.Resonator {
-        /// Each resonance's displacement, in order.
         public var displacements: [Space::Space.Length<Space.Physical, Double>] { now.map { Space.Physical.metres($0) } }
 
-        /// The displacement at the place that is struck.
         public var surface: Space::Space.Length<Space.Physical, Double> { Space.Physical.metres(reached) }
 
         @usableFromInline
@@ -115,7 +108,6 @@
 
         public var struck: Bool { striker != nil }
 
-        /// The motion's energy and what the springs and the felt store.
         public var energy: Energy.Value<Double> {
             let interval = self.interval.underlying
             var total = 0.0
@@ -144,7 +136,6 @@
             return Energy.joules(total)
         }
 
-        /// Steps once. `forces` push on the driven places, one each, as they stand now.
         public mutating func advance(driven forces: [Force.Value<Double>] = []) {
             let interval = self.interval.underlying
             var spread = 0.0
@@ -242,12 +233,10 @@
             return secant(low + (high - low) / 2)
         }
 
-        /// The striker's push at a compression, in newtons.
         static func force(of striker: Acoustics.Striker, pressed compression: Double) -> Double {
             striker.contact.force(pressed: Space.Physical.metres(compression)).underlying
         }
 
-        /// The energy the striker's contact stores at a compression, in joules.
         static func energy(of striker: Acoustics.Striker, pressed compression: Double) -> Double {
             striker.contact.energy(pressed: Space.Physical.metres(compression)).underlying
         }

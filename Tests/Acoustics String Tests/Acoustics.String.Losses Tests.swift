@@ -8,7 +8,6 @@
     }
 
     extension `Acoustics Tests`.Losses {
-        /// The test string's partial `n`: its wavenumber and frequency by the stiff string's law.
         static func partial(_ n: Double, of string: Acoustics.String) -> (wavenumber: Double, frequency: Double) {
             let beta = n * Double.pi / string.length.underlying
             let tension = string.tension.underlying
@@ -20,13 +19,10 @@
             return (beta, frequency)
         }
 
-        /// A plain steel string of the test string's mass: 1.0 mm across at 7850 kg/m³.
         static let steel = Acoustics.String.Losses.steel(diameter: 0.001)
     }
 
     extension `Acoustics Tests`.Losses {
-        /// Issanchou, Bilbao, Le Carrou, Touzé and Doaré (2017, §4.2): "Selected values are δve = 4.5 × 10⁻³ and
-        /// Q⁻¹te = 2.03 × 10⁻⁴."
         @Test func `Steel loses 4.5 × 10⁻³ in bending and 2.03 × 10⁻⁴ to heat, as Issanchou et al. select`() {
             let steel = Acoustics.String.Losses.steel(diameter: 0.001)
             #expect(steel.bending == 4.5e-3)
@@ -34,7 +30,6 @@
             #expect(steel.air == .room)
         }
 
-        /// Woodhouse (2004, Table I, second string, B₃, plain nylon): "η_B (×10⁻²) … 2.0" and "η_F (×10⁻⁵) … 40".
         @Test func `Nylon loses 2.0 × 10⁻² in bending and 4.0 × 10⁻⁴ steadily, as Woodhouse fits`() {
             let nylon = Acoustics.String.Losses.nylon(diameter: 0.001)
             #expect(nylon.bending == 2.0e-2)
@@ -42,8 +37,6 @@
             #expect(nylon.air == .room)
         }
 
-        /// Woodhouse and Lynch-Aird (2019, Table I): natural gut, E′ 6.0 GPa and E″ 0.24 GPa; p. 520: "fixed values
-        /// E = 6 GPa, η_E = 0.04".
         @Test func `Gut loses 0.04 in bending and nothing steadily, as Woodhouse and Lynch-Aird fit`() {
             let gut = Acoustics.String.Losses.gut(diameter: 0.001)
             #expect(gut.bending == 0.04)
@@ -52,9 +45,6 @@
             #expect(gut.air == .room)
         }
 
-        /// Woodhouse's bending term (2004, eq. 8), B η_B k² / (T + B k²) with k = nπ/L, is this law's to first order in
-        /// x = B k² / T: this law gives B δ k² (1 + x) / T, so the two differ by exactly (1 + x)². On his second string
-        /// (Table I: L 0.65 m, T 53.4 N, ρ 0.52 g/m, B 160 × 10⁻⁶ N m²), with no air and no steady loss.
         @Test func `Nylon's bending loss is Woodhouse's eq. 8 bending term to first order in the stiffness`() {
             let losses = Acoustics.String.Losses(diameter: 0.001, air: nil, bending: 2.0e-2)
             let (length, tension, density, stiffness) = (0.65, 53.4, 0.52e-3, 160e-6)
@@ -73,9 +63,6 @@
             }
         }
 
-        /// Issanchou et al. (2017, eq. 12, on their Table 1 string: L 1.002 m, d 0.43 mm, T 180.5 N, μ 1.17 × 10⁻³ kg/m,
-        /// B 1.78 × 10⁻⁵, in air of η 1.8 × 10⁻⁵ Pa·s and ρ 1.2 kg/m³):
-        /// Q⁻¹ = R / (2π μ ν) + 4π² μ E I δ ν² / T² + Q⁻¹te, with R = 2π η + 2π d √(π η ρ ν) and E I = B T L² / π².
         @Test func `A partial's loss is the air's, the bending's and the heat's, by Issanchou et al.'s law`() {
             let air = Acoustics.Air(density: 1.2, speed: 343, viscosity: 1.8e-5)
             let losses = Acoustics.String.Losses.steel(diameter: 0.43e-3, in: air)
@@ -113,9 +100,6 @@
     }
 
     extension `Acoustics Tests`.Losses {
-        /// The grid carries a + b β² + c β⁴ and its memory; the law grows as √f in air, as f in heat and as f³ in bending.
-        /// Without the memory the match held only within −40 % and +30 %; with it, within −3 % and +8 % for steel, and
-        /// −16 % and +10 % for a very lossy string, on every partial that rings for 50 ms or longer.
         @Test func `The grid's decay follows the physical law within −20 % and +15 % on every partial that rings`() {
             for losses in [Self.steel, .steel(diameter: 0.001, in: nil), .init(diameter: 0.001, bending: 0.05)] {
                 let string = `Acoustics Tests`.string(losses: losses)
@@ -141,11 +125,6 @@
             }
         }
 
-        /// Rings one partial alone and reads its decay from how its own amplitude falls: the string's shape projected on
-        /// the partial, with its speed, as √(q² + (q′/ω)²).
-        ///
-        /// WHY: not from the energy, which also holds the string's memory; its slowest part relaxes on its own and, late
-        /// on, holds more energy than a high partial does.
         static func rung(_ n: Double, losses: Acoustics.String.Losses, for time: Double) -> (found: Double, wanted: Double) {
             var string = `Acoustics Tests`.string(losses: losses)
             let partial = partial(n, of: string)
@@ -220,8 +199,6 @@
     }
 
     extension `Acoustics Tests`.Losses {
-        /// rule-codes/acoustics#1: a lute string set to ring 5 s at its pitch and 6 s at 2.5 kHz went NaN,
-        /// because the fitted decay gave a negative viscosity, which feeds the grid's highest partials.
         @Test func `A decay that falls with frequency is carried without any negative loss, and the string stays bounded`() {
             let length = 0.6
             let tension = 29.4
@@ -273,7 +250,6 @@
     }
 
     extension `Acoustics Tests`.Fingers {
-        /// The push a fingertip pressing 4 mm into the resting string gives each point, nut to bridge.
         static func pushes(at place: Double, width: Double) -> [Double] {
             var string = `Acoustics Tests`.string(losses: .none)
             string.fingers = [
@@ -292,7 +268,6 @@
                 var level = string.vertices(region, flat, flat, before: false, straight: true)
                 var unused: [Double] = []
                 level = string.solve(region, presses, from: level, toward: level, start: level, .rest, factored: &unused)
-                // WHY: the nodes balance, so a point's push is the store's slope at it with the nodes held.
                 for index in region.vertices.indices where region.vertices[index] > 0 {
                     var raised = level.0
                     var lowered = level.0

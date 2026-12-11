@@ -4,18 +4,10 @@
     public import Strain
 
     extension Acoustics.Plate {
-        /// An orthotropic material whose axes of symmetry are the plate's: x and y in its plane, z through its thickness.
-        ///
-        /// An isotropic material is the case where both Young's moduli are equal and every shear modulus is
-        /// E / 2(1 + ν).
         public struct Material {
-            /// The mass of a cubic metre.
             public var density: Density.Value<Double>
-            /// Young's moduli along x and y.
             public var young: Young
-            /// The shear moduli in the x–y, x–z and y–z planes.
             public var shear: Shear
-            /// Poisson's ratio ν_xy: the narrowing along y per stretch along x. ν_yx follows as ν_xy E_y / E_x.
             public var poisson: Strain.Ratio.Value<Double>
 
             @inlinable
@@ -37,7 +29,6 @@
     extension Acoustics.Plate.Material: Sendable {}
 
     extension Acoustics.Plate.Material {
-        /// The isotropic material of this density, Young's modulus and Poisson's ratio, every shear modulus E / 2(1 + ν).
         @inlinable
         public static func isotropic(
             density: Density.Value<Double>,
@@ -53,12 +44,6 @@
             )
         }
 
-        /// This wood, cut so that its grain runs along x.
-        ///
-        /// Quartersawn, the plate lies in the wood's longitudinal–radial plane and its thickness is tangential:
-        /// E_x = E_L, E_y = E_R, G_xy = G_LR, G_xz = G_LT, G_yz = G_RT, ν_xy = μ_LR. Flatsawn, it lies in the
-        /// longitudinal–tangential plane and its thickness is radial: E_y = E_T, G_xy = G_LT, G_xz = G_LR,
-        /// G_yz = G_RT, ν_xy = μ_LT.
         @inlinable
         public init(_ wood: Wood, cut: Wood.Cut) {
             switch cut {

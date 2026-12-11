@@ -4,14 +4,12 @@
     import Testing
 
     extension `Acoustics.Shell Tests` {
-        /// Shells and barred strips whose modes are known in closed form.
         @Suite struct Closed {}
     }
 
     extension `Acoustics.Shell Tests`.Closed {
         typealias T = `Acoustics.Shell Tests`
 
-        /// The eigenvalues of a symmetric 3 × 3 matrix, ascending, by Jacobi's rotations.
         static func eigenvalues(_ matrix: [[Double]]) -> [Double] {
             var a = matrix
             for _ in 0..<100 {
@@ -43,14 +41,6 @@
             return [a[0][0], a[1][1], a[2][2]].sorted()
         }
 
-        /// The lowest frequency of a cylinder of radius `a`, length `l` and thickness `h`, its ends held by shear
-        /// diaphragms (v = w = 0), in the mode with `m` half waves along it and `n` waves round it, by Love's equations.
-        ///
-        /// Love's strains and changes of curvature (Leissa 1973, Vibration of Shells, NASA SP-288, §2.2; Soedel 2004,
-        /// Vibrations of Shells and Plates, 3rd ed., §8.4): ε_x = u,x; ε_θ = (v,θ + w)/a; γ = v,x + u,θ/a;
-        /// κ_x = −w,xx; κ_θ = (v,θ − w,θθ)/a²; τ = (v,x − w,xθ)/a. With u = A cos λx cos nθ, v = B sin λx sin nθ and
-        /// w = C sin λx cos nθ, λ = mπ/l, the strain and kinetic energies are quadratic forms in (A, B, C) and ω² the
-        /// eigenvalues of the first over ρh.
         static func cylinder(
             radius a: Double,
             length l: Double,
@@ -86,15 +76,12 @@
             return omega2.squareRoot() / (2 * Double.pi)
         }
 
-        /// The modes of the cylinder of radius 0.1 m, length 0.2 m and thickness 1 mm, `around` × `along` facets, each
-        /// with the half waves m along it and the waves n round it that its shape shows, and its frequency.
         static func cylinder(around: Int, along: Int) throws(Acoustics.Shell.Error) -> [(m: Int, n: Int, frequency: Double)] {
             let (a, l, h) = (0.1, 0.2, 0.001)
             let mesh = T.grid(columns: around, rows: along, wrap: true) { i, j in
                 let theta = 2 * Double.pi * Double(i) / Double(around)
                 return Point(x: a * Double.cos(theta), y: a * Double.sin(theta), z: l * Double(j) / Double(along))
             }
-            // The ends hold the motion across the axis and leave the axial motion and every turn free.
             let ends = mesh.vertices.indices.filter {
                 abs(mesh.vertices[$0].z) < 1e-12 || abs(mesh.vertices[$0].z - l) < 1e-12
             }
@@ -106,7 +93,6 @@
                 held: Dictionary(uniqueKeysWithValues: ends.map { ($0, [.x, .y] as Acoustics.Shell.Hold) })
             )
             let modes = try Acoustics.Shell.Modes(shell, count: 17)
-            // The first is the free sliding along the axis.
             #expect(modes[0].frequency.underlying < 1e-3 * modes[1].frequency.underlying)
             func radial(_ mode: Acoustics.Shell.Mode, _ i: Int, _ j: Int) -> Double {
                 let theta = 2 * Double.pi * Double(i % around) / Double(around)
@@ -118,7 +104,6 @@
                 return zip(signs, signs.dropFirst()).filter { $0 != $1 }.count
             }
             return modes.dropFirst().map { mode in
-                // Round the ring a quarter of the way along, where no mode with m ≤ 3 has a node.
                 let ring = (0...around).map { radial(mode, $0, along / 4) }
                 let n = changes(ring) / 2
                 let widest = (0..<around).max { abs(radial(mode, $0, along / 4)) < abs(radial(mode, $1, along / 4)) }!
@@ -129,9 +114,6 @@
 
         @Test
         func `A cylinder held by shear diaphragms rings as Love's equations give`() throws {
-            // Every mode of the fine mesh with at least 16 facets to a wave round (n ≤ 6) within 2% of Love's, and every
-            // mode's error at least three times smaller than on a mesh twice as coarse each way: second-order convergence
-            // onto Love's frequencies. At n = 7 and 8 the fine mesh is still 2–3% high.
             let coarse = try Self.cylinder(around: 48, along: 16)
             let fine = try Self.cylinder(around: 96, along: 32)
             for mode in fine {
@@ -152,8 +134,6 @@
             }
         }
 
-        /// A sphere of radius `radius` made of six grids of `cells` × `cells` quadrilaterals, the faces of a cube carried
-        /// out onto it, every face's corners turning counterclockwise seen from outside.
         static func sphere(radius: Double, cells: Int) throws(Mesh<Point<3, Double>>.Error) -> Mesh<Point<3, Double>> {
             var vertices: [Point<3, Double>] = []
             var numbers: [[Int]: Int] = [:]
@@ -194,10 +174,6 @@
 
         @Test
         func `A thin sphere rings as Lamb's membrane equation gives`() throws {
-            // Lamb (1882), Proc. London Math. Soc. 14, 50; in the membrane limit, as Kalnins (1964), J. Acoust. Soc. Am.
-            // 36, 74, and Soedel (2004) give it: Ω⁴ − (1 + 3ν + λ)Ω² + (λ − 2)(1 − ν²) = 0, λ = n(n + 1),
-            // Ω² = ρ(1 − ν²)a²ω²/E, each root 2n + 1 times over. The lower root of n = 2 and n = 3, at a/h = 100, where
-            // bending adds less than 0.2%.
             let (a, h) = (0.1, 0.001)
             let mesh = try Self.sphere(radius: a, cells: 6)
             let shell = Acoustics.Shell(
@@ -218,8 +194,6 @@
                 let omega2 = (b - (b * b - 4 * c).squareRoot()) / 2
                 return (omega2 * e / (rho * (1 - nu * nu) * a * a)).squareRoot() / (2 * Double.pi)
             }
-            // The sphere the facets enclose is smaller than the one they were drawn on; compare with the sphere of equal
-            // area, as the membrane frequencies scale with 1 / a.
             var area = 0.0
             for face in mesh.faces {
                 let p = face.vertices.map { mesh.vertices[Int(bitPattern: $0)].coordinates }
@@ -232,10 +206,6 @@
 
         @Test
         func `A barred strip bends as a beam of its whole section`() throws {
-            // A strip 0.5 m × 20 mm × 2 mm with a bar 6 mm wide and 12 mm high along its middle line, which is an edge
-            // between two faces, simply supported at its ends and held from twisting and moving sideways: a beam whose
-            // section is the strip and the bar together, bending about their common centroid, so that
-            // fₙ = (n²π / 2L²) √(EI / m′).
             let (l, w, h, b, t) = (0.5, 0.02, 0.002, 0.006, 0.012)
             let wood = T.isotropic(density: 500, young: 10e9, poisson: 0)
             let mesh = T.rectangle(l, w, columns: 40, rows: 2)

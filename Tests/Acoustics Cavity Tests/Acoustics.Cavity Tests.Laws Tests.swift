@@ -17,8 +17,6 @@
             #expect(modes[0].frequency.underlying < 1e-3)
             #expect(modes[0].shape.allSatisfy { Swift.abs($0 - 1) < 1e-9 })
             #expect(Swift.abs(modes[0].volume.underlying - 0.5 * 0.4 * 0.3) < 1e-12)
-            // The (1, 0, 0) mode is cos(π x / 0.5): its modal volume is half the box's, less the mesh's error of
-            // about (k h)² / 6 with ten cells along x.
             #expect(Base.error(modes[1].volume.underlying, 0.03) < 0.02)
         }
 
@@ -38,7 +36,6 @@
 
         @Test
         func `Open vertices have no pressure`() throws {
-            // Release the face x = 0: the box becomes a closed–open duct along x, f = c (2l + 1) / 4 x at the lowest.
             let closed = Self.box
             let open = Set(closed.vertices.indices.filter { closed.vertices[$0].x == 0 })
             let cavity = Acoustics.Cavity(vertices: closed.vertices, cells: closed.cells, open: open)
@@ -106,7 +103,6 @@
             #expect(throws: Acoustics.Cavity.Error.cell(0)) {
                 try Acoustics.Cavity.Modes(missing, count: 1)
             }
-            // A tetrahedron with no volume, and a hexahedron folded through itself.
             #expect(throws: Acoustics.Cavity.Error.cell(0)) {
                 try Acoustics.Cavity.Modes(Acoustics.Cavity(vertices: vertices, cells: [[0, 1, 2, 3]]), count: 1)
             }

@@ -17,7 +17,6 @@
         }
 
         @Test func `Douglas-fir across the grain is the Wood Handbook's`() {
-            // Table 5–3a: 13,400 MPa, raised 10%; Table 5–1: E_R / E_L = 0.068; Table 5–2: μ_LR = 0.292.
             #expect(abs(floor.elastic.young.underlying - 13_400e6 * 1.1 * 0.068) < 1)
             #expect(floor.elastic.poisson.underlying == 0.292)
             #expect(floor.yield.underlying == 5.5e6)
@@ -30,9 +29,7 @@
                 3.8 * (5.5e6 / modulus).squareRoot() * Double.math.pow(0.5 * m * v * v / (5.5e6 * r * r * r), -0.125)
             #expect(abs(restitution(m, v, r) - expected) < 1e-12)
             #expect(expected > 0.2 && expected < 0.4)
-            // e falls as v^(−1/4): sixteen times the speed is half the restitution.
             #expect(abs(restitution(m, 0.25, r) / restitution(m, 4, r) - 2) < 1e-12)
-            // No landing gives back more than it took.
             #expect(restitution(m, 1e-6, r) == 1)
         }
     }

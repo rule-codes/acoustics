@@ -43,7 +43,6 @@
 
         static func metres(_ scalar: Double) -> Space::Space.Length<Space.Physical, Double> { Space.Physical.metres(scalar) }
 
-        /// The flesh of a fingertip: 12.2 N at 2⁻¹⁰ m (about a millimetre), Hertzian.
         static let flesh = Contact(pushing: 12.207_031_25, at: 0x1p-10, exponent: 1.5)
 
         static func board(friction: Double = 0, damping: Double = 0) -> Acoustics.String.Board {
@@ -159,8 +158,6 @@
             #expect((energy.most - energy.least) / energy.start < 1e-9)
         }
 
-        /// A tip that never touches changes the energy only by how its region shares out the bending, under 10⁻³; one that
-        /// came back to where its nodes were kept long before, on a string that has moved on, gave it a thousand times.
         @Test func `A fingertip that comes back to a ringing string takes it as it is, not as it was`() {
             var string = `Acoustics Tests`.string()
             string.displace(`Acoustics Tests`.pulled(.init(up: 0.002, across: 0.003), at: 0.86))
@@ -239,7 +236,6 @@
             #expect(worst / start < 1e-9)
         }
 
-        /// A body with two drives per string takes each string at its own place, and energy is kept as at one place.
         @Test func `Strings at their own places on a bridge keep their energy`() {
             var string = `Acoustics Tests`.string()
             string.displace(`Acoustics Tests`.pulled(.init(up: 0.004, across: 0.007), at: 0.86))
@@ -272,7 +268,6 @@
             #expect(bridge.body.ports == 4)
         }
 
-        /// Plucks with a fingertip drawn across 20 cm from the bridge, a finger stopping the string at `stop` if given.
         static func plucked(
             stop: Double?,
             width: Double = 0.014,
@@ -339,9 +334,6 @@
             return (pulled, kept, Self.pitch(trace, near: 102.02 * 1.06 / (1.06 - (stop ?? 0))))
         }
 
-        /// The lowest pitch in `trace`, within a fifth of `near`: the lag where the trace best matches itself.
-        ///
-        /// WHY: counting zero crossings counts the upper partials' too, and a stop shifts how many there are.
         static func pitch(_ trace: [Double], near: Double) -> Double {
             let interval = `Acoustics Tests`.interval
             let shortest = Int(1 / (near * 1.5 * interval))
@@ -448,28 +440,17 @@
             typealias D = Quantity.Dimension
             let length = D.of(Space::Space.Measure<1, Space.Physical>.self)
             let speed = D.of(Velocity.self)
-            // c² = T / μ
             #expect(D.of(Force.self) / D.of(Density.Linear.self) == speed * speed)
-            // ω² = (T / μ) β² + (EI / μ) β⁴, with β a wavenumber
             let wavenumber = D.of(Wavenumber.self)
             let angular = D.of(Frequency.Angular.self)
             #expect(speed * speed * wavenumber * wavenumber == angular * angular)
             #expect(D.of(Rigidity.Flexural.self) / D.of(Density.Linear.self) * wavenumber * wavenumber * wavenumber * wavenumber == angular * angular)
-            // the rising decay: a viscosity times a squared wavenumber is a decay rate
             #expect(D.of(Viscosity.Kinematic.self) * wavenumber * wavenumber == D.of(Decay::Decay.self))
-            // a point of the grid: linear density times spacing is a mass
             #expect(D.of(Density.Linear.self) * length == D.of(Mass.self))
         }
     }
 
     extension `Acoustics Tests`.String {
-        /// rule-codes/acoustics-string#1: a stopped pitch moved a grid spacing at a time.
-        ///
-        /// A 14 mm tip, as the instruments' are, rises within a fifth of what each quarter spacing is due. A 1.2 mm tip
-        /// holds the string across by friction over little more than a spacing, so the board's grip at the points still
-        /// shows; it stays within half and twice.
-        ///
-        /// Eighteen plucks: run optimized only, as unoptimized they take most of an hour.
         @Test(.enabled(if: optimized), arguments: [(0.014, 0.2), (0.0012, 0.5)])
         func `A stopped pitch rises smoothly as a fingertip moves, not a grid spacing at a time`(tip: (width: Double, off: Double)) {
             let spacing = `Acoustics Tests`.string().spacing.underlying

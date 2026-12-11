@@ -4,14 +4,6 @@
     @testable import Acoustics_Plate
 
     extension `Acoustics.Plate Tests` {
-        /// Spruce boards whose frequencies were measured, computed from the constants identified for them.
-        ///
-        /// Ducceschi, Duran, Tahvanainen and Ausiello (2024), "A method to estimate the rectangular orthotropic plate
-        /// elastic constants using least-squares and Chladni patterns", Applied Acoustics 220, 109949 (open access,
-        /// CC BY; arXiv:2311.06935): the boards' sizes and densities (Table 1 and section 4.2), their measured
-        /// frequencies (Tables 8 and 9), and the mean E_x, E_y and G_xy identified from them (Table 10). ν_xy and the
-        /// transverse shear moduli G_xz and G_yz are the ones their Table 1 assumes. Their own finite-element model
-        /// (COMSOL) with the same constants is within 2% of the measurements (Tables 11 and 12).
         @Suite struct Measured {}
     }
 
@@ -44,7 +36,6 @@
                 exceptions: clamped
             )
             let found = `Acoustics.Plate Tests`.frequencies(try Acoustics.Plate.Modes(plate, count: 6))
-            // Table 8: (1,0), (1,1), (2,0), (1,2), (2,1), (2,2).
             let measured = [52.0, 98, 310, 337, 398, 637]
             for (f, m) in zip(found, measured) {
                 #expect(abs(f - m) / m < 0.03, "computed \(f) Hz, measured \(m) Hz")
@@ -60,7 +51,6 @@
                 edge: .clamped
             )
             let found = `Acoustics.Plate Tests`.frequencies(try Acoustics.Plate.Modes(plate, count: 6))
-            // Table 9: (0,0), (0,1), (1,0), (1,1), (0,2), (1,2).
             let measured = [57.0, 100, 130, 162, 170, 224]
             for (f, m) in zip(found, measured) {
                 #expect(abs(f - m) / m < 0.03, "computed \(f) Hz, measured \(m) Hz")

@@ -2,13 +2,9 @@
     public import Complex
 
     extension Acoustics.Radiation {
-        /// A dense complex matrix with at least as many rows as columns.
-        ///
-        /// The boundary element method couples every face to every other, so its matrix is full.
         struct Dense {
             let rows: Int
             let columns: Int
-            /// Row by row.
             var entries: [Complex.Number<Double>]
 
             init(rows: Int, columns: Int) {
@@ -28,8 +24,6 @@
     }
 
     extension Acoustics.Radiation.Dense {
-        /// The x that minimizes |A x − b|, from the normal equations Aᴴ A x = Aᴴ b when there are more rows than
-        /// columns, or nil when the columns are dependent.
         func solve(_ b: [Complex.Number<Double>]) -> [Complex.Number<Double>]? {
             precondition(b.count == rows, "one right-hand side per row")
             guard rows > columns else { return Self.eliminate(entries, b, order: columns) }
@@ -49,8 +43,6 @@
             return Self.eliminate(normal, right, order: n)
         }
 
-        /// The x with A x = b for a square A, by Gaussian elimination with partial pivoting, or nil when a pivot
-        /// vanishes.
         static func eliminate(
             _ matrix: [Complex.Number<Double>],
             _ b: [Complex.Number<Double>],

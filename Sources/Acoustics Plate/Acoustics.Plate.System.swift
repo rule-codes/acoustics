@@ -5,14 +5,10 @@
     internal import Numeric
 
     extension Acoustics.Plate {
-        /// A plate's stiffness and mass over its unknowns that are not held, and what turns an eigenvector back into a
-        /// mode.
         internal struct System {
             let stiffness: Sparse.Symmetric<Double>
             let mass: Sparse.Symmetric<Double>
-            /// For each vertex, the unknown its deflection is, or nil where it is held.
             let deflection: [Int?]
-            /// Each face's corners, counterclockwise, as vertex indices, and the element over them.
             let faces: [[Int]]
             let elements: [Element]
         }
@@ -65,12 +61,6 @@
             self.elements = elements
         }
 
-        /// Which of each vertex's unknowns the edge and its exceptions hold, and where only the rotation about the edge's
-        /// normal is held, the rotations turned into the outline's tangent and normal.
-        ///
-        /// The outline is the mesh's `outline`, the edges that only one face uses. For `.supported`, a vertex where the
-        /// outline turns by no more than 45° keeps its rotation about the outline, along the tangent that bisects its two
-        /// edges; any other vertex of the outline, such as a corner, has both rotations held.
         static func held(
             _ edge: Acoustics.Plate.Edge,
             exceptions: [Int: Acoustics.Plate.Edge],
@@ -121,8 +111,6 @@
     }
 
     extension Acoustics.Plate.System {
-        /// The mode of an eigenpair: its frequency, its shape scaled to a largest deflection of one, its mass at that
-        /// scale, and its radiation into `air`.
         func mode(_ pair: Eigen.Pair<Double>, air: Acoustics.Air) -> Acoustics.Plate.Mode {
             var shape = deflection.map { $0.map { pair.vector[$0] } ?? 0 }
             var peak = 0.0
@@ -142,11 +130,6 @@
             )
         }
 
-        /// The signed swept area and the baffled radiation efficiency of a shape vibrating at wavenumber `k`.
-        ///
-        /// Each face is a point source at its centroid of strength ∫ w dA (the Rayleigh integral, one point per face),
-        /// so the radiated power over ρ₀ c is (k² / 4π) Σᵢ Σⱼ qᵢ qⱼ sin(k rᵢⱼ) / (k rᵢⱼ) per square of the angular
-        /// frequency, and the efficiency is that over ½ ∫ w² dA.
         func radiation(_ shape: [Double], wavenumber k: Double) -> (area: Double, efficiency: Double) {
             var strength = [Double](repeating: 0, count: faces.count)
             var cx = strength

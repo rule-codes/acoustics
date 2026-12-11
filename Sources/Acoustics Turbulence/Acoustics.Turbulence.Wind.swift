@@ -3,15 +3,10 @@
     internal import Threefry
 
     extension Acoustics.Turbulence {
-        /// Wind heard at one place: gusts in the air, and the bodies they blow past, each shedding its aeolian tone.
-        ///
-        /// One wire whistles; a thicket of twigs of many diameters, each shedding at its own frequency and each bent by
-        /// the same gusts, sums to a broadband rush.
         public struct Wind: Sendable {
             public var air: Acoustics.Air
             public var gust: Gust
             public var bodies: [Body]
-            /// Draws the gusts' phases and each body's starting phase.
             public var seed: UInt64
 
             @inlinable
@@ -25,11 +20,6 @@
     }
 
     extension Acoustics.Turbulence.Wind {
-        /// The sound pressure at the listener, one value for each `interval` over `count` intervals.
-        ///
-        /// Every 32 samples the gust speed is read at the middle of the block; each body's tone takes that speed's
-        /// shedding frequency, and its amplitude, √2 times the root-mean-square pressure of `Cylinder.pressure`, glides
-        /// there across the block. A tone at or above half the sampling rate is silent.
         public func pressures(count: Cardinal, interval: Time.Duration.Value<Double>) -> [Pressure.Value<Double>] {
             let count = Int(clamping: count)
             let dt = interval.underlying

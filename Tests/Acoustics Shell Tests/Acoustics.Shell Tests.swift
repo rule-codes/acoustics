@@ -7,8 +7,6 @@
     extension `Acoustics.Shell Tests` {
         typealias Space3 = Point<3, Double>
 
-        /// Quadrilaterals over a grid of `columns` × `rows` cells, vertex (i, j) at `point(i, j)`. With `wrap`, the last
-        /// column of vertices is the first, as round a cylinder.
         static func grid(
             columns: Int,
             rows: Int,
@@ -24,14 +22,12 @@
             }
         }
 
-        /// A rectangle `a` × `b` in the x–y plane with its lower left corner at the origin.
         static func rectangle(_ a: Double, _ b: Double, columns: Int, rows: Int) -> Mesh<Space3> {
             grid(columns: columns, rows: rows) { i, j in
                 Point(x: a * Double(i) / Double(columns), y: b * Double(j) / Double(rows), z: 0)
             }
         }
 
-        /// The vertices on the outline of `rectangle(a, b, …)`.
         static func rim(_ mesh: Mesh<Space3>, _ a: Double, _ b: Double) -> [Int] {
             mesh.vertices.indices.filter { index in
                 let p = mesh.vertices[index]
@@ -55,7 +51,6 @@
             modes.map { $0.frequency.underlying }
         }
 
-        /// Each found frequency against the nearest expected one; the largest relative difference.
         static func worst(_ found: [Double], against expected: [Double]) -> Double {
             found.map { f in expected.map { abs(f / $0 - 1) }.min() ?? .infinity }.max() ?? .infinity
         }

@@ -6,7 +6,6 @@
     @testable import Acoustics_Plate
 
     extension `Acoustics.Plate Tests` {
-        /// Radiation into a half-space through an infinite rigid baffle, against closed forms.
         @Suite struct Radiation {}
     }
 
@@ -28,7 +27,6 @@
                 abs(found.efficiency - exact) < 0.01 * Swift.max(exact, 0.1),
                 "found \(found.efficiency), piston \(exact)"
             )
-            // The mesh's outline is a polygon inside the circle.
             #expect(abs(found.area - Double.pi * radius * radius) < 0.005 * Double.pi * radius * radius)
         }
 
@@ -45,11 +43,9 @@
             let system = try Acoustics.Plate.System(plate)
             let shape = plate.mesh.vertices.map { Double.sin(.pi * $0.x / a) * Double.sin(.pi * $0.y / b) }
             let k = 0.05 / a
-            // Wallace (1972), J. Acoust. Soc. Am. 51, 946: σ ≈ 32 k² a b / (π⁵ m² n²) for odd m, n when ka ≪ 1.
             let wallace = 32 * k * k * a * b / (Double.pi * .pi * .pi * .pi * .pi)
             let found = system.radiation(shape, wavenumber: k)
             #expect(abs(found.efficiency - wallace) / wallace < 0.01, "found \(found.efficiency), Wallace \(wallace)")
-            // ∫∫ sin(πx/a) sin(πy/b) = 4ab / π².
             #expect(abs(found.area - 4 * a * b / (.pi * .pi)) / (4 * a * b / (.pi * .pi)) < 0.005)
         }
 

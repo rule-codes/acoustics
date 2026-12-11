@@ -7,33 +7,15 @@
     public import Pressure
 
     extension Acoustics.Radiation {
-        /// The sound a body sends into the air when its surface moves at one frequency: the pressure on every face,
-        /// the power it radiates and how well it radiates, and the pressure anywhere in the air.
-        ///
-        /// Amplitudes are complex, for time e^{−iωt}: a value A stands for Re(A e^{−iωt}).
         public struct Field {
-            /// The body.
             public let body: Body
-            /// The air around it.
             public let air: Acoustics.Air
-            /// The frequency of the motion.
             public let frequency: Frequency.Value<Double>
-            /// The velocity amplitude at each vertex of the body's mesh, along the surface's normal into the air, and
-            /// linear over each face.
             public let velocity: [Velocity.Value<Double>]
-            /// The pressure amplitude on each face, in the mesh's order.
             public let pressure: [Pressure.Value<Complex.Number<Double>>]
-            /// The power radiated into the air, averaged over a period.
             public let power: Power.Value<Double>
-            /// The radiation efficiency: `power` over ρ₀ c times the body's area times the mean square normal velocity,
-            /// ½ ∫ |v|² dS / S.
             public let efficiency: Double
 
-            /// The field of `body` moving at `frequency` with normal velocity amplitude `velocity` at each vertex of its
-            /// mesh, into `air`.
-            ///
-            /// It fails with `.velocity` unless there is one velocity per vertex, with `.frequency` unless the frequency
-            /// is positive and finite, and with `.singular` if the boundary equations cannot be solved.
             public init(
                 _ body: Body,
                 frequency: Frequency.Value<Double>,
@@ -69,10 +51,8 @@
     }
 
     extension Acoustics.Radiation.Field {
-        /// The wavenumber ω / c.
         var wavenumber: Double { 2 * Double.pi * frequency.underlying / air.speed.underlying }
 
-        /// The faces as sources of the integrals: corners, normal and velocity, with their images where baffled.
         var sources: [(face: Acoustics.Radiation.Kernel.Source, pressure: Complex.Number<Double>)] {
             var sources: [(face: Acoustics.Radiation.Kernel.Source, pressure: Complex.Number<Double>)] = []
             for (index, face) in body.faces.enumerated() {
@@ -87,8 +67,6 @@
             return sources
         }
 
-        /// The pressure amplitude at `point` in the air, off the surface, by the Kirchhoff–Helmholtz integral
-        /// p(x) = ∫ (p ∂G/∂n_y − G ∂p/∂n) dS, with ∂p/∂n = iωρ₀ v.
         public func pressure(at point: Point<3, Double>) -> Pressure.Value<Complex.Number<Double>> {
             let kernel = Acoustics.Radiation.Kernel(k: wavenumber)
             let x = point.coordinates
@@ -101,9 +79,6 @@
             return Pressure.pascals(sum)
         }
 
-        /// The pressure amplitude far away, at `distance` along `direction` from the origin, where it falls as one
-        /// over the distance: e^{ikr} / 4πr ∫ (−ik (r̂ · n) p − iωρ₀ v) e^{−ik r̂ · y} dS. The direction need not be of
-        /// unit length; it must not be zero.
         public func pressure(
             toward direction: Vector<3, Double>,
             at distance: Space::Space.Length<Space.Physical, Double>

@@ -50,11 +50,9 @@
             )
             let result = impact([slow, still])
             let ring = result.rings[0]
-            // A mode far below 1/T rings as if struck by the whole impulse J at once: speed φ J / m.
             let speed = (ring.re * ring.re + ring.im * ring.im).squareRoot()
             #expect(abs(speed / (2 * result.impulse / 0.01) - 1) < 0.02)
             #expect(abs(result.rings[1].re) < 1e-12 && abs(result.rings[1].im) < 1e-12)
-            // A face turned on edge takes none of a push along the floor's normal.
             let edge = impact([slow], tilt: Double.pi / 2).rings[0]
             #expect(abs(edge.re) < 1e-9 && abs(edge.im) < 1e-9)
         }

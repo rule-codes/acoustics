@@ -7,7 +7,6 @@
     }
 
     extension `Acoustics Tests`.Line {
-        /// The step as plain separate passes over the points: the line before it was taken in spans.
         static func plain(
             _ line: Acoustics.String.Line,
             wave: Double,

@@ -7,34 +7,12 @@
     internal import Numeric
 
     extension Acoustics.Cavity {
-        /// A cavity's air coupled to the walls that move and the openings it breathes through: the modes of a whole
-        /// body, such as a guitar's or a lute's, computed once from the modes of its parts and kept as a value.
-        ///
-        /// The air's modes and each wall's modes in vacuo are the basis. Pressure on a wall drives its modes, and a
-        /// wall's motion drives the air's: mode j's amplitude a, the pressure a × shape, obeys
-        /// ä + ωⱼ² a = −(ρc² / Λⱼ) ∫ shape ü dS. The cavity's zero mode, a pressure the same everywhere, is a spring
-        /// against the volume the walls and the openings push out, (ρc² / V)(Σ swept volume)²; each other mode adds the
-        /// air's mass to the walls and its own resonance. The coupled problem is symmetric: K x = ω² M x with
-        ///
-        ///     K = [Kʷ + K⁰   0 ]     M = [Mʷ + D Dᵀ   D]
-        ///         [0         Ω²]         [Dᵀ          I]
-        ///
-        /// over the walls' and openings' amplitudes and the other air modes' scaled amplitudes, where
-        /// Dₖⱼ = ∫ φₖ ψⱼ dS √(ρc² / Λⱼ) / ωⱼ.
         public struct Coupling {
-            /// The air's modes the coupling is built on.
             public let air: Acoustics.Cavity.Modes
-            /// The walls that move.
             public let walls: [Wall]
-            /// The openings.
             public let openings: [Opening]
-            /// The coupled modes, lowest first.
             public let elements: [Mode]
 
-            /// The `count` lowest modes of `air` coupled to `walls` and `openings`.
-            ///
-            /// The more air and wall modes go in, the closer the low coupled modes come to the body's; the highest
-            /// coupled modes are only as good as the basis allows.
             public init(
                 _ air: Acoustics.Cavity.Modes,
                 walls: [Wall],
@@ -75,10 +53,6 @@
     }
 
     extension Acoustics.Cavity.Coupling {
-        /// How far each mode moves `vertex` along `direction`, a unit vector, per unit of its amplitude: the sum of its
-        /// walls' modes' motions there, weighted by their shares. A vertex no wall covers does not move.
-        ///
-        /// Struck there along `direction`, each mode is a resonator of mass `mass / r²`.
         public func reach(at vertex: Index::Index<Point<3, Double>>, along direction: Vector<3, Double>) -> [Double] {
             let vertex = Int(bitPattern: vertex.underlying)
             return elements.map { mode in
@@ -94,17 +68,6 @@
     }
 
     extension Acoustics.Cavity.Coupling {
-        /// What each mode sends far away toward `direction`, a unit vector in the cavity's frame, as a volume: the
-        /// volume a simple source at the origin would push out to send the same.
-        ///
-        /// Every part of the walls is a simple source of its own outward motion, and each opening's plug one at its
-        /// centre, each phased by where it is: V(û) = Σ ∫ (u · n) e^{−ik û·y} dS + Σ S x e^{−ik û·c}, with
-        /// k = ω / c at the mode's own frequency and time going as e^{−iωt}. Moving with acceleration ä per unit of
-        /// its amplitude, the mode sends ρ V(û) ä / (4π r) at a distance r far away, less the delay r / c.
-        ///
-        /// At low frequency V(û) is the mode's `volume`, the simple source the coupling's radiation loss is taken from.
-        /// The pressure the air puts back on the walls, which a boundary-element solve adds, is left out: a large flat
-        /// part well above its coincidence sends twice as much as it gives here (Rayleigh's baffled board).
         public func radiated(
             toward direction: Vector<3, Double>
         ) -> [Space::Space.Volume<Space.Physical>.Value<Complex.Number<Double>>] {

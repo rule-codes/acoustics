@@ -3,15 +3,9 @@
     internal import Threefry
 
     extension Acoustics.Turbulence {
-        /// The wind as it gusts: a mean speed and the turbulence along it, with von Kármán's (1948) spectrum in the form
-        /// wind engineering uses, S(f) = 4 σ² (L / U) / (1 + 70.8 (f L / U)²)^(5/6) (IEC 61400-1, Annex C). It integrates
-        /// to σ², and falls as f^(−5/3) at high frequency, Kolmogorov's (1941) inertial range.
         public struct Gust: Hashable, Sendable {
-            /// The mean wind speed, U.
             public var mean: Velocity.Value<Double>
-            /// The standard deviation of the speed about its mean, σ.
             public var deviation: Velocity.Value<Double>
-            /// The integral length scale of the turbulence along the wind, L.
             public var scale: Space::Space.Length<Space.Physical, Double>
 
             @inlinable
@@ -28,13 +22,11 @@
     }
 
     extension Acoustics.Turbulence.Gust {
-        /// A steady wind, with no turbulence.
         @inlinable
         public static func steady(_ speed: Velocity.Value<Double>) -> Self {
             Self(mean: speed, deviation: .zero, scale: Space.Physical.metres(1))
         }
 
-        /// The one-sided power spectral density of the speed at `frequency`, in (m/s)² per hertz.
         public func spectrum(at frequency: Frequency.Value<Double>) -> Double {
             let time = scale.underlying / mean.underlying
             let x = frequency.underlying * time
@@ -42,11 +34,6 @@
             return 4 * sigma * sigma * time / Double.math.pow(1 + 70.8 * x * x, 5.0 / 6.0)
         }
 
-        /// The speeds of one realization, one for each `interval` over `count` intervals.
-        ///
-        /// It is the spectral representation of Shinozuka and Deodatis (1991, Appl. Mech. Rev. 44, 191–204):
-        /// u(t) = U + Σ √(2 S(fₖ) Δfₖ) cos(2π fₖ t + φₖ), with `components` bands spaced evenly in log frequency from one
-        /// over the whole duration to `highest`, and each phase φₖ drawn from the seed.
         public func speeds(
             count: Cardinal,
             interval: Time.Duration.Value<Double>,

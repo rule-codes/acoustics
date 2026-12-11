@@ -1,7 +1,5 @@
 #if String
     extension Acoustics.String {
-        /// An amount in the plane across the string, of one kind (a place, a speed, a force): `up` is away from the
-        /// fingerboard, `across` along it.
         public struct Offset<Kind: Quantity.Kind>: Hashable, Sendable {
             public var up: Tagged<Kind, Double>
             public var across: Tagged<Kind, Double>

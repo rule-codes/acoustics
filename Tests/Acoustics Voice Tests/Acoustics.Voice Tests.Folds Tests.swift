@@ -9,8 +9,6 @@
     extension `Acoustics.Voice Tests`.Folds {
         typealias Base = `Acoustics.Voice Tests`
 
-        /// The human folds on a uniform tract of 17 cm and 3 cm², held at `pressure` and `tension` for half a second;
-        /// the fundamental and RMS pressure at 1 m over 0.25–0.42 s.
         static func sustain(
             _ folds: Acoustics.Voice.Folds = .human,
             pressure: Double,

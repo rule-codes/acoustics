@@ -80,9 +80,7 @@
             let shatter = single(0, bounces: [bounce])
             let samples = render(shatter, count: 2000)
             #expect(samples.contains { $0 != 0 })
-            // p = d/dt [(m_a + ρ₀ V) a] / (4π c r √3): the moment is zero before and after, so the samples sum to zero.
             #expect(abs(samples.reduce(0, +)) < 1e-9 * samples.map { abs($0) }.max()!)
-            // Lying flat, its face carries the air of the disk of its area, 8 ρ₀ b³ / 3 with b = √(S / π) (Lamb 1932).
             let b = (0.0025 / Double.pi).squareRoot()
             let carried = 8 * 1.204 * b * b * b / 3 + 1.204 * 0.0025 * 0.004
             let impact = shatter.impact(bounce, of: shatter.fragments[0], modes: [])

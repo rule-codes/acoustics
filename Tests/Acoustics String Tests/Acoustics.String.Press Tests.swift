@@ -7,8 +7,6 @@
     }
 
     extension `Acoustics Tests`.Press {
-        /// Two tips stopping the string side by side, so they share a region, and a third drawn across and lifted; the
-        /// first held, then slid half a spacing and more, then held again.
         static func played(plain: Bool, steps: Int) -> [[UInt64]] {
             let interval = `Acoustics Tests`.interval
             var string = `Acoustics Tests`.string(
@@ -68,8 +66,6 @@
             return shapes
         }
 
-        /// The presses and regions kept while the tips stay put, each region's matrix laid once, and only the entries
-        /// that aren't zero eliminated: the string moves to the same bits as when all of it is done afresh every step.
         @Test func `Kept layouts and matrices and a sparse elimination leave every bit as the plain step's`() {
             let fast = Self.played(plain: false, steps: 1_200)
             let plain = Self.played(plain: true, steps: 1_200)

@@ -3,8 +3,6 @@
     internal import Threefry
 
     extension Acoustics.Fracture {
-        /// A flat, upright pane of a brittle material, such as a window, standing with its lower edge `elevation` above
-        /// the floor.
         public struct Pane: Hashable, Sendable {
             public var material: Material
             public var width: Space::Space.Length<Space.Physical, Double>
@@ -30,24 +28,6 @@
     }
 
     extension Acoustics.Fracture.Pane {
-        /// The pane broken from the point (`x`, `y`) at strain rate `rate` (per second), its fragments landing on
-        /// `floor` and radiating into `air`.
-        ///
-        /// - Fragment areas are drawn from Grady and Kipp's (1985, *J. Appl. Phys.* 58, 1210–1222) linear exponential
-        ///   distribution, N(> A) ∝ exp(−A / Ā), with Ā = s² from `Material.fragment(rate:)`, until they fill the pane;
-        ///   the last is cut to what is left, so the areas sum to the pane's.
-        /// - Each fragment sits at a point drawn evenly over the pane, and is freed when the crack front, running out
-        ///   from the break at the material's terminal crack speed, reaches it.
-        /// - Its modes are a free square's of its area (`Square`). It is cut free still bent as the pane was when it
-        ///   broke, and rings from that shape: each mode starts displaced by the shape's share in it, at rest.
-        /// - The pane bends as a simply supported circular plate of its area loaded at the break (Timoshenko and
-        ///   Woinowsky-Krieger 1959, *Theory of Plates and Shells*, §19): at a distance r, M_r = P (1 + ν) ln(R / r) / 4π
-        ///   and M_t = P ((1 + ν) ln(R / r) + 1 − ν) / 4π, held at r = b, their equivalent radius 0.325 h of a load
-        ///   spread over a point, and at the plate's edge beyond R. P is what puts M_t at b to the modulus of rupture,
-        ///   σ = 6 M / h². The curvatures are κ_r = 12 (M_r − ν M_t) / (E h³) and κ_t = 12 (M_t − ν M_r) / (E h³), and
-        ///   the fragment's shape is w = ½ (κ_r x_r² + κ_t x_t²) along and across the line from the break.
-        /// - It then falls and bounces as `Bounce.tumble` follows it, from its height in the pane, its face turned from
-        ///   the floor by a tilt drawn evenly from `seed`: nothing here says how it leaves the frame.
         public func shatter(
             x: Space::Space.Length<Space.Physical, Double>,
             y: Space::Space.Length<Space.Physical, Double>,
@@ -135,9 +115,6 @@
     }
 
     extension Acoustics.Fracture.Pane {
-        /// The pane's curvatures `distance` from the break, along and across the line from it, as it breaks: those of
-        /// a simply supported circular plate of the pane's area, loaded at its centre so that its hoop stress at the
-        /// load's equivalent radius 0.325 h is the modulus of rupture (Timoshenko and Woinowsky-Krieger 1959, §19).
         public func curvatures(at distance: Space::Space.Length<Space.Physical, Double>) -> (radial: Double, hoop: Double) {
             let h = thickness.underlying
             let nu = material.poisson.underlying
@@ -153,8 +130,6 @@
     }
 
     extension Acoustics.Fracture.Pane {
-        /// Free squares from the smallest side whose lowest mode is below 24 kHz up to the largest side, a factor of √2
-        /// apart, so that no fragment's modes need more than a few finite-element solutions.
         static func squares(
             sides: [Double],
             thickness h: Double,
@@ -177,8 +152,6 @@
             return out
         }
 
-        /// A fragment's modes from the squares on either side of it: f a² and the shapes' values linearly in log side,
-        /// the efficiency in log too. Below the smallest square f a² is held, as for a thin plate, and so is the rest.
         static func interpolate(_ table: [Acoustics.Fracture.Square], side: Double) -> [Acoustics.Fracture.Square.Mode] {
             guard let first = table.first, let last = table.last else { return [] }
             if table.count == 1 || side <= first.side {

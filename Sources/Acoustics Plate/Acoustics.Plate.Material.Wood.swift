@@ -4,16 +4,10 @@
     public import Strain
 
     extension Acoustics.Plate.Material {
-        /// The elastic constants of a clear wood at 12% moisture content along its three axes: longitudinal (along the
-        /// grain), radial (across the growth rings) and tangential (along them).
         public struct Wood: Hashable, Sendable {
-            /// The mass of a cubic metre at 12% moisture content.
             public var density: Density.Value<Double>
-            /// E_L, E_R and E_T.
             public var young: Young
-            /// G_LR, G_LT and G_RT.
             public var shear: Shear
-            /// μ_LR and μ_LT, the narrowing across the grain per stretch along it.
             public var poisson: Poisson
 
             @inlinable
@@ -27,15 +21,6 @@
     }
 
     extension Acoustics.Plate.Material.Wood {
-        /// The wood the USDA Wood Handbook's tables give, at 12% moisture content.
-        ///
-        /// - `specificGravity`: Table 5–3a, on ovendry mass and volume at 12% moisture content.
-        /// - `modulus`: Table 5–3a's modulus of elasticity in megapascals, from static bending. E_L is it increased by
-        ///   10%, as footnote a of Table 5–1 and footnote c of Table 5–3a give, to remove the effect of shear deflection.
-        /// - `ratios`: Table 5–1's E_T/E_L, E_R/E_L, G_LR/E_L, G_LT/E_L and G_RT/E_L.
-        /// - `poisson`: Table 5–2's μ_LR and μ_LT.
-        ///
-        /// The density is ρ_w G₁₂ (1 + 12/100) with ρ_w = 1,000 kg m⁻³, Equation 4–14.
         @inlinable
         init(
             specificGravity: Double,
@@ -67,11 +52,8 @@
     }
 
     extension Acoustics.Plate.Material.Wood {
-        /// The spruces: Sitka, the soundboard wood, and Engelmann.
         public static var spruce: Spruce { Spruce() }
 
-        /// Western redcedar (Thuja plicata). Table 5–3a page 5–7 "Western redcedar"; Tables 5–1 and 5–2
-        /// "Cedar, western red".
         public static var westernRedcedar: Self {
             Self(
                 specificGravity: 0.32,
@@ -81,8 +63,6 @@
             )
         }
 
-        /// Douglas-fir (Pseudotsuga menziesii), Coast. Table 5–3a page 5–7 "Douglas-fir, Coast"; Tables 5–1 and 5–2
-        /// "Douglas-fir".
         public static var douglasFir: Self {
             Self(
                 specificGravity: 0.48,
@@ -92,7 +72,6 @@
             )
         }
 
-        /// Yellow-poplar (Liriodendron tulipifera). Table 5–3a page 5–6; Tables 5–1 and 5–2 "Yellow-poplar".
         public static var yellowPoplar: Self {
             Self(
                 specificGravity: 0.42,
@@ -102,7 +81,6 @@
             )
         }
 
-        /// Black walnut (Juglans nigra). Table 5–3a page 5–6; Tables 5–1 and 5–2 "Walnut, black".
         public static var blackWalnut: Self {
             Self(
                 specificGravity: 0.55,

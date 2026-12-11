@@ -11,7 +11,6 @@
         )
 
         @Test func `von Kármán's spectrum integrates to the variance`() {
-            // ∫ S df over 10⁻⁶ to 10⁴ Hz, by the trapezoid rule in log frequency.
             let steps = 200_000
             let low = Double.math.log(1e-6)
             let high = Double.math.log(1e4)
@@ -38,8 +37,6 @@
             let speeds = gust.speeds(count: Cardinal(UInt(count)), interval: interval, highest: Frequency.hertz(3), seed: 3)
             let mean = speeds.reduce(0.0) { $0 + $1.underlying } / Double(count)
             let variance = speeds.reduce(0.0) { $0 + ($1.underlying - mean) * ($1.underlying - mean) } / Double(count)
-            // Bands from 1 / 3600 s to 3 Hz hold almost all of σ² = 2.25; the lowest bands are few cycles long, so
-            // one realization scatters.
             #expect(abs(mean - 8) < 0.5)
             #expect(abs(variance / 2.25 - 1) < 0.3)
         }

@@ -28,7 +28,6 @@
                 let dy = fragment.y.underlying
                 #expect(abs(fragment.released.underlying - (dx * dx + dy * dy).squareRoot() / 1500) < 1e-15)
                 #expect(abs(fragment.mass.underlying - 2500 * 0.004 * fragment.area.underlying) < 1e-15)
-                // Its lower end, half a side times the sine of its tilt below its centre, falls 0.9 m + y less that.
                 let first = fragment.bounces[0]
                 let drop = 0.9 + dy - fragment.side.underlying / 2 * Double.math.sin(first.tilt)
                 let fall = (2 * drop / 9.80665).squareRoot()
@@ -40,12 +39,10 @@
             let h = 0.004
             let nu = 0.22
             let e = 72e9
-            // At the load's equivalent radius 0.325 h the hoop stress 6 M_t / h² is the modulus of rupture.
             let at = pane.curvatures(at: Space.Physical.metres(0.325 * h))
             let d = e * h * h * h / (12 * (1 - nu * nu))
             let mt = d * (at.hoop + nu * at.radial)
             #expect(abs(6 * mt / (h * h) / 41e6 - 1) < 1e-12)
-            // M_t − M_r = P (1 − ν) / 4π everywhere inside; M_r is zero at the edge of the circle of the pane's area.
             let edge = pane.curvatures(at: Space.Physical.metres((0.06 / Double.pi).squareRoot()))
             #expect(abs(d * (edge.radial + nu * edge.hoop)) < 1e-9)
             let near = pane.curvatures(at: Space.Physical.metres(0.01))

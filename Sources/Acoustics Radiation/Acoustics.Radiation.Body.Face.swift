@@ -2,19 +2,13 @@
     import Mesh
 
     extension Acoustics.Radiation.Body {
-        /// A flat triangle of the surface.
         struct Face {
-            /// The mesh's vertices at its corners.
             let vertices: [Int]
-            /// Its corners in metres, counterclockwise seen from the air.
             let corners: [Vector<3, Double>]
-            /// The unit normal, into the air.
             let normal: Vector<3, Double>
             let area: Double
             let centroid: Vector<3, Double>
-            /// Its longest edge.
             let diameter: Double
-            /// Whether it lies in the baffle's plane.
             let planar: Bool
 
             init(vertices: [Int], corners: [Vector<3, Double>]) {
@@ -36,8 +30,6 @@
     }
 
     extension Acoustics.Radiation.Body.Face {
-        /// How far from `origin` along the unit `direction` the ray meets this face, if it does (Möller and
-        /// Trumbore, 1997).
         func hit(from origin: Vector<3, Double>, along direction: Vector<3, Double>) -> Double? {
             let ab = corners[1] - corners[0]
             let ac = corners[2] - corners[0]

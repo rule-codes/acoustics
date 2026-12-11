@@ -197,7 +197,6 @@
         }
     }
 
-    /// A striker of a mass on a felt k δ^α, given as F₀ = k δ₀^α at δ₀ = 2⁻¹⁰ m.
     private func felt(mass: Double, stiffness: Double, exponent: Double) -> Acoustics.Striker {
         let depth = 0x1p-10
         return Acoustics.Striker(

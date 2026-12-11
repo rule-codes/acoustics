@@ -15,7 +15,6 @@
             #expect(heard.dropFirst().allSatisfy { $0 == 0 })
         }
 
-        /// Heat release rising steadily at α watts per second gives a steady pressure (γ − 1) α / (4π c² r).
         @Test func `a flame growing steadily presses steadily, as Hurle and Strahle's monopole`() {
             let flame = Acoustics.Turbulence.Flame(jet: jet, flicker: 0)
             let alpha = 2_000.0

@@ -9,7 +9,6 @@
     extension `Acoustics.Cavity Tests`.Closed {
         typealias Base = `Acoustics.Cavity Tests`
 
-        /// f = (c / 2) √((l / x)² + (m / y)² + (n / z)²), every (l, m, n), sorted.
         static func box(_ x: Double, _ y: Double, _ z: Double, count: Int) -> [Double] {
             var result: [Double] = []
             for l in (0...6) {
@@ -48,7 +47,6 @@
 
         @Test
         func `The box's frequencies converge at second order`() throws {
-            // The (1, 1, 1) mode, refined twice.
             let exact = Self.box(0.5, 0.4, 0.3, count: 12)
             var errors: [Double] = []
             for n in [4, 8] {
@@ -62,8 +60,6 @@
 
         @Test
         func `A rigid cylinder rings at its closed-form frequencies`() throws {
-            // f = (c / 2π) √((j′ / a)² + (p π / h)²), with j′ the zeros of Jₘ′: 1.841184 (m = 1), 3.054237 (m = 2),
-            // 3.831706 (m = 0), each m > 0 twice.
             let a = 0.15
             let h = 0.3
             let cavity = Base.Solid.cylinder(radius: a, height: h, core: 5, rings: 5, layers: 16)
@@ -84,8 +80,6 @@
 
         @Test
         func `A rigid sphere rings at its closed-form frequencies`() throws {
-            // f = c x / 2π a, with x the zeros of jₗ′: 2.081576 (l = 1, three modes), 3.342094 (l = 2, five),
-            // 4.493409 (l = 0, one), 4.514100 (l = 3, seven).
             let a = 0.2
             let cavity = Base.Solid.ball(radius: a, core: 4, shells: 4)
             let modes = try Acoustics.Cavity.Modes(cavity, count: 17, air: Base.air)

@@ -4,18 +4,9 @@
     public import Mesh
 
     extension Acoustics.Plate {
-        /// One quadrilateral of Reissner–Mindlin plate: deflection w and the rotations βx, βy of the normal at each
-        /// corner, so that a point at height z moves z βx along x and z βy along y. Bending is integrated at 2 × 2 Gauss
-        /// points; the transverse shear is MITC4's (Bathe and Dvorkin 1985), its covariant strains tied at the edges'
-        /// midpoints so that the element does not lock when the plate is thin. The mass is consistent and includes the
-        /// normal's rotary inertia ρh³/12.
-        ///
-        /// A shell made of flat facets uses it as each facet's bending, in the facet's own plane.
         public struct Element {
-            /// Corner coordinates, counterclockwise.
             public let corners: [Point<2, Double>]
 
-            /// The element over these four corners, counterclockwise.
             public init(_ corners: [Point<2, Double>]) {
                 self.corners = corners
             }
@@ -26,8 +17,6 @@
     extension Acoustics.Plate.Element: Sendable {}
 
     extension Acoustics.Plate.Element {
-        /// The 12 × 12 stiffness and mass matrices, row-major over (w, βx, βy) at each corner in turn, of this element
-        /// cut from a plate of `thickness` and `material`, the material's first axis along x.
         public func matrices(
             thickness: Space::Space.Measure<1, Space.Physical>.Value<Double>,
             material: Acoustics.Plate.Material
@@ -44,17 +33,13 @@
 
     extension Acoustics.Plate.Element {
 
-        /// The 2 × 2 Gauss rule, exact to degree three.
         static let quadrature = Galerkin.Reference.Quadrilateral.quadrature(degree: 3, Double.self)
 
-        /// The shape functions and the Jacobian at (ξ, η).
         func map(_ point: Point<2, Double>) -> (shape: Galerkin.Shape<Double>, jacobian: Galerkin.Jacobian<Double>) {
             let shape = Galerkin.Reference.Quadrilateral.shape(at: point)
             return (shape, Galerkin.Jacobian(shape, corners: corners))
         }
 
-        /// The smallest Jacobian determinant over the Gauss points and the corners: positive for a counterclockwise
-        /// convex quadrilateral.
         public var determinant: Double {
             var least = Double.infinity
             for point in Self.quadrature.points + Galerkin.Reference.Quadrilateral.corners(Double.self) {
@@ -63,7 +48,6 @@
             return least
         }
 
-        /// The covariant shear strain γ_ξz (`along` true) or γ_ηz at (ξ, η) as a row over the twelve unknowns.
         func covariant(_ xi: Double, _ eta: Double, along: Bool) -> [Double] {
             let (s, j) = map(Point(x: xi, y: eta))
             let d = along ? s.xi : s.eta
@@ -78,8 +62,6 @@
             return row
         }
 
-        /// The 12 × 12 stiffness and mass matrices, row-major, for a plate of thickness `h`, density `rho`, reduced
-        /// in-plane stiffness `q` = (Q11, Q12, Q22, Q66) and transverse shear stiffness `s` = (κ G_xz, κ G_yz).
         func matrices(
             thickness h: Double,
             density rho: Double,
@@ -144,7 +126,6 @@
             return (k, m)
         }
 
-        /// ∫ Nᵢ dA for each corner, ∫ x dA and ∫ y dA, and the area.
         var moments: (weights: [Double], x: Double, y: Double, area: Double) {
             var weights = [Double](repeating: 0, count: 4)
             var mx = 0.0
@@ -163,7 +144,6 @@
             return (weights, mx, my, area)
         }
 
-        /// ∫ Nᵢ Nⱼ dA, row-major 4 × 4.
         var overlap: [Double] {
             var result = [Double](repeating: 0, count: 16)
             for (point, weight) in zip(Self.quadrature.points, Self.quadrature.weights) {

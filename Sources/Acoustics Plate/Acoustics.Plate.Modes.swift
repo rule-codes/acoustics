@@ -6,19 +6,11 @@
     internal import Numeric
 
     extension Acoustics.Plate {
-        /// A plate's lowest modes, computed once from its shape and material and kept as a value, with each mode's
-        /// radiation into the air given.
         public struct Modes {
-            /// The plate they belong to.
             public let plate: Acoustics.Plate
-            /// The air they radiate into.
             public let air: Acoustics.Air
-            /// The modes, lowest first; a repeated frequency appears once for each mode that has it.
             public let elements: [Mode]
 
-            /// The `count` lowest modes of `plate`, radiating into `air`.
-            ///
-            /// A free plate's first three modes are its rigid motions, at zero frequency to rounding.
             public init(_ plate: Acoustics.Plate, count: Cardinal, air: Acoustics.Air = .room) throws(Acoustics.Plate.Error) {
                 let system = try Acoustics.Plate.System(plate)
                 guard Int(clamping: count) <= system.order else { throw .count }

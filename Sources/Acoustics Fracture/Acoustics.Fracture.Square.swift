@@ -3,14 +3,7 @@
     internal import Numeric
 
     extension Acoustics.Fracture {
-        /// A free square of glass as finite elements see it: for each of its three lowest bending modes, how fast it
-        /// rings, how well it radiates, how far it moves at a corner and how much of a bend it takes up.
-        ///
-        /// The modes are swift-acoustics-plate's: Reissner–Mindlin quadrilaterals (MITC4) on a `cells` × `cells` grid,
-        /// with a completely free edge, so the first three are rigid motions and are skipped. Each shape is scaled to a
-        /// mean square of one over the square (mass-normalised: a mode at speed V carries ½ m V²).
         internal struct Square: Hashable, Sendable {
-            /// The side.
             let side: Double
             let modes: [Mode]
 

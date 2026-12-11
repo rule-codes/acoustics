@@ -3,11 +3,9 @@
     internal import Threefry
 
     extension Acoustics.Turbulence {
-        /// A cylinder in the wind, where it is from the listener.
         public struct Body: Hashable, Sendable {
             public var cylinder: Acoustics.Turbulence.Cylinder
             public var distance: Space::Space.Length<Space.Physical, Double>
-            /// The cosine of the angle between the cylinder's lift and the way to the listener.
             public var alignment: Double
 
             @inlinable
@@ -24,9 +22,6 @@
     }
 
     extension Acoustics.Turbulence.Body {
-        /// `count` twigs: diameters spread evenly in log between `thinnest` and `thickest`, distances evenly between
-        /// `nearest` and `farthest`, and alignments evenly in [−1, 1], so that their lift points every way. Each is
-        /// `span` long, with lift coefficient `lift` and a correlation length of `correlation` diameters.
         public static func thicket(
             count: Cardinal,
             thinnest: Space::Space.Length<Space.Physical, Double>,

@@ -2,12 +2,8 @@
     internal import Numeric
 
     extension Acoustics.String {
-        /// How a string's own ringing dies: a rate every partial shares and one that grows with how sharply it bends.
         public struct Decay: Hashable, Sendable {
-            /// Amplitude decay shared by all partials.
             public var steady: Decay::Decay.Value<Double>
-            /// Extra decay per squared wavenumber: the string's own viscosity, which damps a partial by this times its
-            /// wavenumber squared.
             public var rising: Viscosity.Kinematic.Value<Double>
 
             public init(
@@ -23,7 +19,6 @@
     extension Acoustics.String.Decay {
         public static let none = Self()
 
-        /// The decay under which two frequencies each fall 60 dB in the times given.
         public init(
             low: (frequency: Frequency.Value<Double>, time: Time.Duration.Value<Double>),
             high: (frequency: Frequency.Value<Double>, time: Time.Duration.Value<Double>),

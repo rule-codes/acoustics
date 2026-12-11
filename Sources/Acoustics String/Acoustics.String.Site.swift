@@ -3,8 +3,6 @@
 
     extension Acoustics.String {
 
-        /// A friction in a solve: it slides by `along` the unknown `first` and `besides` the unknown `second`, has slid
-        /// `slid` so far, pushes with at most `most`, and holds like a spring below `creep`.
         @usableFromInline
         struct Site: Sendable {
             @usableFromInline var first: Int

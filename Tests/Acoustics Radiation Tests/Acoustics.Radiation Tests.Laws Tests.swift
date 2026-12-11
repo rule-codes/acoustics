@@ -6,9 +6,7 @@
     extension `Acoustics.Radiation Tests` {
         @Suite struct Laws {
             static let radius = 0.1
-            /// 120 triangles.
             static let mesh = `Acoustics.Radiation Tests`.sphere(radius: radius, bands: 6, around: 12)
-            /// An asymmetric motion: the sphere's north side bulging while it rocks.
             static func motion(_ point: Point<3, Double>) -> Double {
                 let z = point.z / radius
                 let x = point.x / radius
@@ -22,7 +20,6 @@
         func `The power through a far sphere is the power the surface gives`() throws {
             let body = try Acoustics.Radiation.Body(Self.mesh)
             let field = try `Acoustics.Radiation Tests`.field(body, ka: 2, radius: Self.radius, velocity: Self.motion)
-            // ∫ |p|² / 2ρ₀c r² dΩ, by the midpoint rule in θ and φ.
             let r = 50.0
             let polar = 24
             let around = 24

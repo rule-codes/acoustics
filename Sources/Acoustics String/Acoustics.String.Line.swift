@@ -7,7 +7,6 @@
             @usableFromInline var ahead: [Double]
             @usableFromInline var bend: [Double]
             @usableFromInline var bent: [Double]
-            /// The string's memory: for each part in turn, the copy of the line it keeps.
             @usableFromInline var kept: [Double]
 
             @usableFromInline
@@ -23,10 +22,6 @@
     }
 
     extension Acoustics.String.Line {
-        /// Where every point would be one step on with nothing touching it.
-        ///
-        /// WHY: one pass over spans, each point taking every term in the same order the terms were once added in separate
-        /// passes, so the optimizer can step several points at a time and every bit stays as it was.
         @usableFromInline
         mutating func coast(
             wave: Double,
@@ -38,7 +33,6 @@
         ) {
             let last = now.endIndex - 1
             let points = now.count
-            // WHY: the array written is taken out of the line while it is written, so reading the others doesn't overlap.
             var bending: [Double] = []
             swap(&bending, &self.bend)
             do {
@@ -73,7 +67,6 @@
                     / shared
                 index += 1
             }
-            // WHY: each part of the memory pulls the line toward the copy it keeps, as tension pulls it straight.
             var part = 0
             while part < parts {
                 let pull = pulls[part]
@@ -87,7 +80,6 @@
                 part += 1
             }
             guard steep != 0 else { return }
-            // WHY: the loss on bending, taken over the last step like `rise`, so the step stays explicit.
             index = 1
             while index < last {
                 let sharp = bend[index - 1] - 2 * bend[index] + bend[index + 1]

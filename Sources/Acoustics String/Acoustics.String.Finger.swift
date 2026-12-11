@@ -1,24 +1,14 @@
 #if String
     extension Acoustics.String {
-        /// A round fingertip against the string: it stops a note, damps one, or pulls the string until it slips off.
         public struct Finger: Hashable, Sendable {
-            /// Where along the string the tip is, from the nut.
             public var place: Space::Space.Length<Space.Physical, Double>
-            /// How much of the string the tip covers.
             public var width: Space::Space.Length<Space.Physical, Double>
-            /// The tip's radius in the plane across the string.
             public var radius: Space::Space.Length<Space.Physical, Double>
-            /// Where the tip's centre is, across the string.
             public var centre: Offset<Space::Space.Measure<1, Space.Physical>>
-            /// How fast the centre moves.
             public var speed: Offset<Velocity>
-            /// The flesh's push for the whole tip.
             public var contact: Contact
-            /// Sliding friction of the skin.
             public var friction: Friction.Value<Double>
-            /// The sliding speed under which the skin holds.
             public var creep: Velocity.Value<Double>
-            /// Loss while pressed, as Hunt and Crossley's: the push grows by `damping` × the speed into the flesh.
             public var damping: Slowness.Value<Double>
 
             public init(

@@ -1,7 +1,5 @@
 #if Fourier
     extension Acoustics.Voice {
-        /// The moving state of a source: for folds, the lower and upper part's displacement and velocity; for the
-        /// syrinx, the labium's in the first pair. Stepped by semi-implicit Euler at the waveguide's rate.
         struct Oscillator {
             var lower: (x: Double, v: Double) = (0, 0)
             var upper: (x: Double, v: Double) = (0, 0)
@@ -9,9 +7,6 @@
     }
 
     extension Acoustics.Voice.Oscillator {
-        /// The flow U through an opening of area `area` from the pressure `pressure` below it into the waveguide:
-        /// Pₛ − p = ρU|U| / 2a², with p = Z(U + 2b) the pressure the waveguide answers with. Solved as
-        /// U = 2D / (Z + √(Z² + 2ρ|D| / a²)), D = Pₛ − 2Zb.
         static func flow(area: Double, pressure: Double, guide: Acoustics.Voice.Waveguide) -> Double {
             let z = guide.impedance[0]
             let drive = pressure - 2 * z * guide.backward[0]
@@ -19,8 +14,6 @@
             return 2 * drive / (z + (z * z + 4 * kinetic * Swift.abs(drive)).squareRoot())
         }
 
-        /// One step of the source at the pressure `pressure` below it and the tension `tension`; returns the flow it
-        /// lets into the waveguide now.
         mutating func step(
             _ source: Acoustics.Voice.Source,
             pressure: Double,

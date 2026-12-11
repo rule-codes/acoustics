@@ -7,9 +7,6 @@
     }
 
     extension `Acoustics Tests`.Twist {
-        /// A violin's plain steel E string: 659.26 Hz on 0.325 m, 0.26 mm across, losing as steel does. Its twist runs at
-        /// √(G / ρ) for steel, G = 79 GPa and ρ = 7850 kg/m³, with a torsional Q of 17, as Bavu, Smith and Wolfe (2005)
-        /// measured on a steel string.
         static let length = 0.325
         static let frequency = 659.26
         static let diameter = 0.000_26
@@ -36,8 +33,6 @@
             return string
         }
 
-        /// Schelleng's (1973) most force, 2 Z₀ v / ((μ_s − μ_d) β), and least, Z₀² v / (2 R (μ_s − μ_d) β²), as in
-        /// `Acoustics Tests.Bow`.
         static func most(speed: Double, beta: Double) -> Double {
             let rosin = Acoustics.String.Rosin()
             return 2 * impedance * speed / ((rosin.still - rosin.sliding).underlying * beta)
@@ -48,8 +43,6 @@
             return impedance * speed / (2 * resistance * (rosin.still - rosin.sliding).underlying * beta * beta)
         }
 
-        /// Bows the E string at `beta` from the bridge, at a bridge of 40 times its impedance, for half a second, and
-        /// returns the steps at which the surface under the hair starts to slip.
         static func starts(force: Double, twisting: Bool, beta: Double = 0.1, speed: Double = 0.1) -> [Int] {
             let interval = `Acoustics Tests`.interval
             var string = string(twisting: twisting)
@@ -72,22 +65,18 @@
             return starts
         }
 
-        /// Over the last 40 periods: the share of gaps between slips that are one period, within half a percent, and how
-        /// many slips a period.
         static func settled(_ starts: [Int]) -> (regular: Double, perPeriod: Double) {
             let interval = `Acoustics Tests`.interval
             let period = 1 / (frequency * interval)
             let total = Int(0.5 / interval)
             let tail = starts.filter { $0 >= total - Int(40 * period) }
             let gaps = zip(tail, tail.dropFirst()).map { Double($1 - $0) }
-            // WHY: the stiff string's period is a little shorter than 1 / f.
             let near = gaps.filter { ($0 - period).magnitude < 0.05 * period }.sorted()
             let heard = near.isEmpty ? period : near[near.count / 2]
             let regular = gaps.filter { ($0 - heard).magnitude <= Swift.max(3, 0.005 * heard) }.count
             return (Double(regular) / 40, Double(tail.count) / 40)
         }
 
-        /// A string with a twist but no bow moves across exactly as one without: nothing but the bow couples them.
         @Test func `With no bow the twist changes no bit`() {
             var plain = Self.string(twisting: false)
             var twisted = Self.string(twisting: true)
@@ -107,21 +96,15 @@
             #expect(plain.pull == twisted.pull)
         }
 
-        /// The twisting wave's grid: as coarse as its speed allows, and its first mode where c / 2L puts it.
         @Test func `The twist's grid steps its speed`() {
             let twist = Self.twist
             #expect((twist.impedance - Self.density / 2 * twist.speed.underlying).magnitude < 1e-12)
-            // WHY: a solid round string's twist carries half its mass per length, so its impedance over the string's is
-            // c_t / (2 c₀): about 3.7 for steel's 3170 m/s against the E's 429 m/s.
             let ratio = twist.impedance / Self.impedance
             let across = (Self.tension / Self.density).squareRoot()
             #expect((ratio - twist.speed.underlying / (2 * across)).magnitude < 1e-12)
             #expect(ratio > 3.5 && ratio < 4)
         }
 
-        /// With steel's own loss and no twist, the E string never settles into Helmholtz motion: the corner's ripples
-        /// break the grip again and again. With the twist, the surface under the hair loses its ripples to the
-        /// twisting wave, and the string settles to one slip a period.
         @Test(.enabled(if: `Acoustics Tests`.String.optimized), arguments: [0.4, 0.5, 0.7])
         func `With the twist the steel E settles where it didn't`(fraction: Double) {
             let force = fraction * Self.most(speed: 0.1, beta: 0.1)
@@ -132,16 +115,12 @@
             #expect((twisted.perPeriod - 1).magnitude <= 0.05, "\(twisted.perPeriod) slips a period")
         }
 
-        /// Above Schelleng's most force the twisting string still can't be let go once a period.
         @Test(.enabled(if: `Acoustics Tests`.String.optimized), arguments: [1.5, 2])
         func `Above Schelleng's most force the twisting string no longer settles`(over: Double) {
             let starts = Self.starts(force: over * Self.most(speed: 0.1, beta: 0.1), twisting: true)
             #expect(Self.settled(starts).regular < 0.2)
         }
 
-        /// Below Schelleng's least force the string slips more than once a period. With the twist it needs about 6 times
-        /// his formula here, between 5 and 6: the string's and the twist's losses round the corner too, and rosin's curve
-        /// is not his two-valued friction.
         @Test(.enabled(if: `Acoustics Tests`.String.optimized), arguments: [1.0, 3, 5])
         func `Below about six times Schelleng's least force the twisting string slips more than once`(under: Double) {
             let least = Self.least(speed: 0.1, beta: 0.1, resistance: 40)
@@ -156,9 +135,6 @@
             #expect(Self.settled(Self.starts(force: 6 * least, twisting: true)).regular >= 0.9)
         }
 
-        /// With the bow held still, and then lifted, the string and its twist only lose energy: the twist's own loss and
-        /// the bow's grip take it, and nothing gives it back. The string loses nothing itself here, as in
-        /// `Acoustics Tests.Bow`, so every loss is the twist's or the bow's.
         @Test func `Without a moving bow the twisting string only loses energy`() {
             var string = Self.string(twisting: true, losses: Acoustics.String.Losses.none)
             string.displace { place in

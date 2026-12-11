@@ -5,7 +5,6 @@
     internal import Numeric
 
     extension Acoustics.Plate.System {
-        /// A material's density, its bending constants Q and its shear stiffnesses κ h G.
         struct Constants {
             let density: Double
             let q: (q11: Double, q12: Double, q22: Double, q66: Double)

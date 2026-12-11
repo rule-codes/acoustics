@@ -24,7 +24,6 @@
             }
             let loudest = levels.indices.max { levels[$0] < levels[$1] }!
             #expect(loudest * window < rate * 3 / 5)
-            // Within a second and a half, the rain is 40 dB below its loudest.
             #expect(levels[30] < levels[loudest] * 1e-4)
             #expect(samples.allSatisfy { $0.isFinite })
         }

@@ -5,10 +5,7 @@
     @Suite struct `Acoustics.Cavity Tests` {}
 
     extension `Acoustics.Cavity Tests` {
-        /// Structured meshes of the solids the closed forms are known for.
         enum Solid {
-            /// The box [0, x] × [0, y] × [0, z] cut into `cells` hexahedra along each axis, or each hexahedron cut
-            /// into six tetrahedra around its diagonal from corner 0 to corner 6.
             static func box(
                 _ x: Double,
                 _ y: Double,
@@ -51,21 +48,14 @@
                 return Acoustics.Cavity(vertices: vertices, cells: result)
             }
 
-            /// A disk's section: a core square of `core` × `core` cells (each side 2 `core` points apart, so `core` is
-            /// half its cells across), then `rings` rings carrying its outline to a circle. Ring r of `rings` lies at
-            /// `radius(r)`, ring 0 being the core's outline; a radius of nil blends the square into the circle of the
-            /// first ring that has one.
             struct Section {
                 let core: Int
                 let rings: Int
 
-                /// The half-width of the grid in points.
                 var half: Int { core + rings }
 
-                /// The ring of grid point (i, j), 0 inside the core.
                 func ring(_ i: Int, _ j: Int) -> Int { Swift.max(Swift.max(Swift.abs(i), Swift.abs(j)) - core, 0) }
 
-                /// The point (i, j) of the section, with the core's half-side `side` and ring radii from `radius`.
                 func point(_ i: Int, _ j: Int, side: Double, blend: Int, radius: (Int) -> Double) -> (Double, Double) {
                     let level = Swift.max(Swift.abs(i), Swift.abs(j))
                     let u = Double(i) / Double(Swift.max(level, 1))
@@ -81,8 +71,6 @@
                     return (radius(r) * u / length, radius(r) * v / length)
                 }
 
-                /// The section's quads, counterclockwise, as (i, j) corners, keeping those whose rings are all at most
-                /// `within`.
                 func quads(within: Int) -> [[(Int, Int)]] {
                     var result: [[(Int, Int)]] = []
                     for j in (-half..<half) {
@@ -95,8 +83,6 @@
                 }
             }
 
-            /// Stacks of a section along z: each slab between two levels keeps the quads whose rings are at most its
-            /// `within`, and each vertex takes its section point from the radii of the first slab that uses it.
             static func stack(
                 _ section: Section,
                 levels: [Double],
@@ -126,7 +112,6 @@
                 return Acoustics.Cavity(vertices: vertices, cells: cells, open: opened)
             }
 
-            /// The cylinder of `radius` about the z axis from z = 0 to `height`.
             static func cylinder(radius: Double, height: Double, core: Int, rings: Int, layers: Int) -> Acoustics.Cavity {
                 let section = Section(core: core, rings: rings)
                 return stack(
@@ -137,8 +122,6 @@
                 )
             }
 
-            /// The ball of `radius` about the origin: a core cube of half-side 0.35 `radius` with `core` cells along each
-            /// half-axis, and `shells` layers carrying each of its faces along rays onto the sphere.
             static func ball(radius: Double, core: Int, shells: Int) -> Acoustics.Cavity {
                 let half = core + shells
                 let width = 2 * half + 1
@@ -180,9 +163,6 @@
             }
         }
 
-        /// A Helmholtz resonator about the z axis: a cylindrical body of `body` radius and depth below z = 0, a
-        /// neck of `neck` radius and length above it, and the air above the neck's flange out to a cylinder of
-        /// `outside` radius and height, released there.
         static func resonator(
             body: (radius: Double, depth: Double),
             neck: (radius: Double, length: Double),
@@ -192,7 +172,6 @@
             let blend = (3 * fineness + 1) / 2
             let rings = blend + 3 * fineness
             let section = Solid.Section(core: (3 * fineness + 1) / 2, rings: rings)
-            /// The growth g of steps that start at `first` and add up to `span` in `count` steps, by halving.
             func growth(first: Double, span: Double, count: Int) -> Double {
                 var low = 1.0
                 var high = 10.0
@@ -228,7 +207,6 @@
                 levels: levels,
                 within: within,
                 point: { i, j, k in
-                    // Beyond the neck the rings start at the blend's own spacing and grow geometrically.
                     let outer = levels[k] <= 0 ? body.radius : outside.radius
                     let first = 0.5 * a / Double(blend)
                     let g = growth(first: first, span: outer - a, count: rings - blend)
@@ -253,7 +231,6 @@
         static let air = Acoustics.Air.room
         static var c: Double { air.speed.underlying }
 
-        /// The relative difference.
         static func error(_ found: Double, _ exact: Double) -> Double { Swift.abs(found - exact) / exact }
     }
 #endif
