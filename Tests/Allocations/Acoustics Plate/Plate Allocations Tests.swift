@@ -46,7 +46,13 @@
             material: plateAluminium,
             edge: .clamped
         )
-        static let plateModes: Acoustics.Plate.Modes = try! Acoustics.Plate.Modes(platePlate, count: 2)
+        static let plateModes: Acoustics.Plate.Modes = {
+            do throws(Acoustics.Plate.Error) {
+                return try Acoustics.Plate.Modes(platePlate, count: 2)
+            } catch {
+                preconditionFailure("\(error)")
+            }
+        }()
         static let plateMode: Acoustics.Plate.Mode = plateModes.elements[0]
 
         @Test
@@ -277,7 +283,9 @@
         @Test
         func `Acoustics.Plate.Modes.init(_:count:air:) solves a small clamped plate`() {
             Self.record("Acoustics.Plate.Modes.init(_:count:air:)", expected: 2306) {
-                Benchmark.consume(try? Acoustics.Plate.Modes(Self.platePlate, count: 2, air: .room))
+                do {
+                    Benchmark.consume(try Acoustics.Plate.Modes(Self.platePlate, count: 2, air: .room))
+                } catch {}
             }
         }
 

@@ -11,15 +11,27 @@
             let c = Point<3, Double>(x: 0, y: 0, z: 0.1)
             return Mesh([Polygon(o, b, a), Polygon(o, a, c), Polygon(o, c, b), Polygon(a, b, c)]).welded
         }()
-        static let radiationBody: Acoustics.Radiation.Body = try! Acoustics.Radiation.Body(radiationMesh, mounting: .free)
+        static let radiationBody: Acoustics.Radiation.Body = {
+            do throws(Acoustics.Radiation.Error) {
+                return try Acoustics.Radiation.Body(radiationMesh, mounting: .free)
+            } catch {
+                preconditionFailure("\(error)")
+            }
+        }()
         static let radiationVelocity: [Velocity.Value<Double>] = radiationMesh.vertices.map { _ in Velocity.amount(1.0) }
         static let radiationFrequency = Frequency.hertz(500.0)
-        static let radiationField: Acoustics.Radiation.Field = try! Acoustics.Radiation.Field(
-            radiationBody,
-            frequency: radiationFrequency,
-            velocity: radiationVelocity,
-            air: .room
-        )
+        static let radiationField: Acoustics.Radiation.Field = {
+            do throws(Acoustics.Radiation.Error) {
+                return try Acoustics.Radiation.Field(
+                    radiationBody,
+                    frequency: radiationFrequency,
+                    velocity: radiationVelocity,
+                    air: .room
+                )
+            } catch {
+                preconditionFailure("\(error)")
+            }
+        }()
         static let radiationPoint = Point<3, Double>(x: 1, y: 1, z: 1)
         static let radiationDirection = Vector<3, Double>(x: 0, y: 0, z: 1)
         static let radiationDistance = Space.Physical.metres(10.0)
@@ -34,21 +46,25 @@
         @Test
         func `Acoustics.Radiation.Body.init(_:mounting:) from a tetrahedron`() {
             Self.record("Acoustics.Radiation.Body.init(_:mounting:)", expected: 12) {
-                Benchmark.consume(try? Acoustics.Radiation.Body(Self.radiationMesh, mounting: .free))
+                do {
+                    Benchmark.consume(try Acoustics.Radiation.Body(Self.radiationMesh, mounting: .free))
+                } catch {}
             }
         }
 
         @Test
         func `Acoustics.Radiation.Field.init(_:frequency:velocity:air:) solves a tetrahedron`() {
             Self.record("Acoustics.Radiation.Field.init(_:frequency:velocity:air:)", expected: 53) {
-                Benchmark.consume(
-                    try? Acoustics.Radiation.Field(
-                        Self.radiationBody,
-                        frequency: Self.radiationFrequency,
-                        velocity: Self.radiationVelocity,
-                        air: .room
+                do {
+                    Benchmark.consume(
+                        try Acoustics.Radiation.Field(
+                            Self.radiationBody,
+                            frequency: Self.radiationFrequency,
+                            velocity: Self.radiationVelocity,
+                            air: .room
+                        )
                     )
-                )
+                } catch {}
             }
         }
 

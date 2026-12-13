@@ -28,7 +28,7 @@
             air: Acoustics.Air = .room,
             mouth: Acoustics.Voice.Mouth = .radiating
         ) -> [Frequency.Value<Double>] {
-            var guide = Acoustics.Voice.Waveguide(tract: self, air: air, sections: sections(atLeast: 64), mouth: mouth)
+            var guide = Acoustics.Voice.Waveguide(tract: self, air: air, sections: sections(minimum: 64), mouth: mouth)
             let n = 1 << 16
             var response = [Double](repeating: 0, count: n)
             for t in response.indices {
@@ -39,7 +39,7 @@
             return peaks.prefix(count).map { Frequency.hertz($0) }
         }
 
-        func sections(atLeast minimum: Int) -> Int {
+        func sections(minimum: Int) -> Int {
             let pieces = Swift.max(areas.count, 1)
             return pieces * ((minimum + pieces - 1) / pieces)
         }

@@ -29,13 +29,25 @@
             centre: Point(x: 0, y: 0, z: 0)
         )
         static let cavityOpenings = [cavityHole]
-        static let cavityAir = try! Acoustics.Cavity.Modes(cavityBox, count: 1)
-        static let cavityCoupling = try! Acoustics.Cavity.Coupling(
-            cavityAir,
-            walls: cavityWalls,
-            openings: cavityOpenings,
-            count: 2
-        )
+        static let cavityAir: Acoustics.Cavity.Modes = {
+            do throws(Acoustics.Cavity.Error) {
+                return try Acoustics.Cavity.Modes(cavityBox, count: 1)
+            } catch {
+                preconditionFailure("\(error)")
+            }
+        }()
+        static let cavityCoupling: Acoustics.Cavity.Coupling = {
+            do throws(Acoustics.Cavity.Error) {
+                return try Acoustics.Cavity.Coupling(
+                    cavityAir,
+                    walls: cavityWalls,
+                    openings: cavityOpenings,
+                    count: 2
+                )
+            } catch {
+                preconditionFailure("\(error)")
+            }
+        }()
         static let cavityShape: [Double] = [1, 1, 1, 1, 1, 1, 1, 1]
         static let cavityAmplitudes: [[Double]] = [[1]]
         static let cavityPlugs: [Double] = [-0.5]
@@ -89,9 +101,11 @@
         @Test
         func `Acoustics.Cavity.Coupling.init solves a piston and a hole`() {
             Self.record("Acoustics.Cavity.Coupling.init(_:walls:openings:count:)", expected: 179) {
-                Benchmark.consume(
-                    try? Acoustics.Cavity.Coupling(Self.cavityAir, walls: Self.cavityWalls, openings: Self.cavityOpenings, count: 2)
-                )
+                do {
+                    Benchmark.consume(
+                        try Acoustics.Cavity.Coupling(Self.cavityAir, walls: Self.cavityWalls, openings: Self.cavityOpenings, count: 2)
+                    )
+                } catch {}
             }
         }
 
@@ -167,7 +181,9 @@
         @Test
         func `Acoustics.Cavity.Modes.init solves a box of air`() {
             Self.record("Acoustics.Cavity.Modes.init(_:count:air:)", expected: 301) {
-                Benchmark.consume(try? Acoustics.Cavity.Modes(Self.cavityBox, count: 1, air: .room))
+                do {
+                    Benchmark.consume(try Acoustics.Cavity.Modes(Self.cavityBox, count: 1, air: .room))
+                } catch {}
             }
         }
 

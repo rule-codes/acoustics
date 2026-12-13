@@ -25,7 +25,7 @@
             let output = rate.underlying
             let length = tract.length.underlying
             let minimum = Swift.max(32, Int((2 * output * length / air.speed.underlying).rounded(.up)))
-            let sections = tract.sections(atLeast: minimum)
+            let sections = tract.sections(minimum: minimum)
             var guide = Waveguide(tract: self.tract, air: air, sections: sections, mouth: .radiating)
             let inner = guide.rate
             let interval = 1 / inner

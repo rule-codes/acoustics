@@ -39,7 +39,13 @@
             grain: shellGrain,
             held: shellHeld
         )
-        static let shellModes: Acoustics.Shell.Modes = try! Acoustics.Shell.Modes(shellShell, count: 2)
+        static let shellModes: Acoustics.Shell.Modes = {
+            do throws(Acoustics.Shell.Error) {
+                return try Acoustics.Shell.Modes(shellShell, count: 2)
+            } catch {
+                preconditionFailure("\(error)")
+            }
+        }()
         static let shellMode: Acoustics.Shell.Mode = shellModes.elements[0]
         static let shellTurn = Acoustics.Shell.Hold.Turn()
 
@@ -145,7 +151,9 @@
         @Test
         func `Acoustics.Shell.Modes.init(_:count:) solves a small pinned shell`() {
             Self.record("Acoustics.Shell.Modes.init(_:count:)", expected: 1865) {
-                Benchmark.consume(try? Acoustics.Shell.Modes(Self.shellShell, count: 2))
+                do {
+                    Benchmark.consume(try Acoustics.Shell.Modes(Self.shellShell, count: 2))
+                } catch {}
             }
         }
 
