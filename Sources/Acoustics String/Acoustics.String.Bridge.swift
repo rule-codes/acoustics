@@ -2,6 +2,7 @@
     extension Acoustics.String {
         public struct Bridge: Sendable {
             public var strings: [Acoustics.String]
+            public var still: [Bool] = []
             public private(set) var body: Acoustics.Resonator
 
             public init(strings: [Acoustics.String], body: Acoustics.Resonator) {
@@ -26,7 +27,7 @@
                     forces.append(pull.across)
                 }
                 body.advance(driven: forces)
-                for index in strings.indices {
+                for index in strings.indices where still.isEmpty || !still[index] {
                     strings[index].advance(end: .init(up: body.felt[2 * index], across: body.felt[2 * index + 1]))
                 }
                 return
@@ -40,7 +41,7 @@
             }
             body.advance(driven: [Force.newtons(up), Force.newtons(across)])
             let end = Acoustics.String.Offset(up: body.felt[0], across: body.felt[1])
-            for index in strings.indices { strings[index].advance(end: end) }
+            for index in strings.indices where still.isEmpty || !still[index] { strings[index].advance(end: end) }
         }
     }
 #endif
