@@ -429,9 +429,13 @@
                     Self.size(&start.up, toward.up.count)
                     Self.size(&start.across, toward.across.count)
                     for index in region.vertices.indices {
-                        if region.vertices[index] < 0 {
+                        let vertex = region.vertices[index]
+                        if vertex < 0 {
                             start.up[index] = 2 * toward.up[index] - from.up[index]
                             start.across[index] = 2 * toward.across[index] - from.across[index]
+                        } else if vertex > 0, vertex < count {
+                            start.up[index] = 2 * up.now[vertex] - from.up[index]
+                            start.across[index] = 2 * across.now[vertex] - from.across[index]
                         } else {
                             start.up[index] = toward.up[index]
                             start.across[index] = toward.across[index]

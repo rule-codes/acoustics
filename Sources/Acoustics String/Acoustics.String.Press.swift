@@ -888,7 +888,7 @@
                 }
                 let previous = lastSize
                 lastSize = size
-                if size <= 0x1p-48 * scale { break }
+                if size <= 0x1p-26 * scale { break }
                 if size <= 0x1p-40 * scale, size > previous / 8 { break }
                 if rounds > 6, size >= previous { break }
             }
