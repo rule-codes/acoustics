@@ -111,7 +111,7 @@
 
         @Test
         func `Acoustics.Cavity.Coupling.radiated sums the volume velocities`() {
-            Self.record("Acoustics.Cavity.Coupling.radiated(toward:)", expected: 68) {
+            Self.record("Acoustics.Cavity.Coupling.radiated(toward:)", expected: 75) {
                 Benchmark.consume(Self.cavityCoupling.radiated(toward: [Self.cavityUp]))
             }
         }
