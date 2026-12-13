@@ -69,15 +69,15 @@
 
     extension Acoustics.Cavity.Coupling {
         public func radiated(
-            toward direction: Vector<3, Double>
-        ) -> [Space::Space.Volume<Space.Physical>.Value<Complex.Number<Double>>] {
+            toward directions: [Vector<3, Double>]
+        ) -> [[Space::Space.Volume<Space.Physical>.Value<Complex.Number<Double>>]] {
             let points = air.cavity.vertices
             let speed = air.air.speed.underlying
             let square = Galerkin.Reference.Quadrilateral.quadrature(degree: 5, Double.self)
             let triangle = Galerkin.Reference.Triangle.quadrature(degree: 4, Double.self)
             let squareShapes = square.points.map { Galerkin.Reference.Quadrilateral.shape(at: $0) }
             let triangleShapes = triangle.points.map { Galerkin.Reference.Triangle.shape(at: $0) }
-            typealias Sample = (along: Double, area: Vector<3, Double>, values: [Double])
+            typealias Sample = (place: Vector<3, Double>, area: Vector<3, Double>, values: [Double])
             let samples: [[[Sample]]] = walls.map { wall in
                 wall.faces.map { face in
                     let shapes = face.count == 4 ? squareShapes : triangleShapes
@@ -87,46 +87,71 @@
                         var place = Vector<3, Double>.zero
                         for (value, corner) in zip(shape.values, corners) { place += corner.coordinates.scaled(by: value) }
                         let area = Galerkin.Jacobian.Surface(shape, corners: corners).normal.scaled(by: weight)
-                        return (place.dot(direction), area, shape.values)
+                        return (place, area, shape.values)
                     }
                 }
             }
-            return elements.map { mode in
+            let along: [[Double]] = directions.map { direction in
+                samples.flatMap { wall in wall.flatMap { face in face.map { $0.place.dot(direction) } } }
+            }
+            let named: [[Int]] = walls.map { wall in
+                var seen = [Bool](repeating: false, count: points.count)
+                var vertices: [Int] = []
+                vertices.reserveCapacity(points.count)
+                for face in wall.faces {
+                    for vertex in face where !seen[vertex] {
+                        seen[vertex] = true
+                        vertices.append(vertex)
+                    }
+                }
+                return vertices
+            }
+            var motion = [Vector<3, Double>](repeating: .zero, count: points.count)
+            var sent = [[Space::Space.Volume<Space.Physical>.Value<Complex.Number<Double>>]](
+                repeating: [],
+                count: directions.count
+            )
+            for toward in sent.indices { sent[toward].reserveCapacity(elements.count) }
+            for mode in elements {
                 let k = 2 * Double.pi * mode.frequency.underlying / speed
-                var real = 0.0
-                var imaginary = 0.0
+                var real = [Double](repeating: 0, count: directions.count)
+                var imaginary = [Double](repeating: 0, count: directions.count)
+                var spot = 0
                 for (index, wall) in walls.enumerated() {
-                    var motion: [Int: Vector<3, Double>] = [:]
-                    for face in wall.faces {
-                        for vertex in face where motion[vertex] == nil {
-                            var sum = Vector<3, Double>.zero
-                            for (share, wallMode) in zip(mode.walls[index], wall.modes) where share != 0 {
-                                sum += wallMode.displacement[vertex].scaled(by: share)
-                            }
-                            motion[vertex] = sum
-                        }
+                    for vertex in named[index] { motion[vertex] = .zero }
+                    for (share, wallMode) in zip(mode.walls[index], wall.modes) where share != 0 {
+                        let displacement = wallMode.displacement
+                        for vertex in named[index] { motion[vertex] += displacement[vertex].scaled(by: share) }
                     }
                     for (face, points) in zip(wall.faces, samples[index]) {
                         for sample in points {
                             var moved = Vector<3, Double>.zero
                             for (value, vertex) in zip(sample.values, face) {
-                                moved += (motion[vertex] ?? .zero).scaled(by: value)
+                                moved += motion[vertex].scaled(by: value)
                             }
                             let pushed = moved.dot(sample.area)
-                            let phase = -k * sample.along
-                            real += pushed * Double.math.cos(phase)
-                            imaginary += pushed * Double.math.sin(phase)
+                            for toward in directions.indices {
+                                let phase = -k * along[toward][spot]
+                                real[toward] += pushed * Double.math.cos(phase)
+                                imaginary[toward] += pushed * Double.math.sin(phase)
+                            }
+                            spot += 1
                         }
                     }
                 }
                 for (opening, plug) in zip(openings, mode.openings) {
                     let pushed = opening.area.underlying * plug
-                    let phase = -k * opening.centre.coordinates.dot(direction)
-                    real += pushed * Double.math.cos(phase)
-                    imaginary += pushed * Double.math.sin(phase)
+                    for (toward, direction) in directions.enumerated() {
+                        let phase = -k * opening.centre.coordinates.dot(direction)
+                        real[toward] += pushed * Double.math.cos(phase)
+                        imaginary[toward] += pushed * Double.math.sin(phase)
+                    }
                 }
-                return Space::Space.Volume<Space.Physical>.amount(Complex.Number(real, imaginary))
+                for toward in directions.indices {
+                    sent[toward].append(Space::Space.Volume<Space.Physical>.amount(Complex.Number(real[toward], imaginary[toward])))
+                }
             }
+            return sent
         }
     }
 #endif

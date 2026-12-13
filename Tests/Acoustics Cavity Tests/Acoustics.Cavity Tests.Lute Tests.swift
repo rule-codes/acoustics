@@ -274,7 +274,7 @@
             let air = model.body.min { abs($0.frequency.underlying - 130) < abs($1.frequency.underlying - 130) }!
             let index = model.body.firstIndex(of: air)!
             for direction in directions {
-                let sent = model.body.radiated(toward: direction)[index].underlying
+                let sent = model.body.radiated(toward: [direction])[0][index].underlying
                 let size = (sent.real.value * sent.real.value + sent.imaginary.value * sent.imaginary.value).squareRoot()
                 #expect(abs(size / abs(air.volume.underlying) - 1) < 0.05, "\(sent) against \(air.volume)")
             }
