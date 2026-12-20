@@ -423,6 +423,10 @@
                 var kept = true
                 var found = 0
                 var results: [[Double]] = []
+                var earlier: [[Double]: [Double]] = [:]
+                for entry in factorings where earlier[entry.places] == nil {
+                    earlier[entry.places] = entry.matrix
+                }
                 for (number, region) in regions.enumerated() {
                     vertices(region, up.before, across.before, before: true, into: &from)
                     vertices(region, up.ahead, across.ahead, before: false, into: &toward)
@@ -441,7 +445,7 @@
                             start.across[index] = toward.across[index]
                         }
                     }
-                    var factored = factorings.first { $0.places == region.places }?.matrix ?? []
+                    var factored = earlier[region.places] ?? []
                     solve(
                         region,
                         presses,
