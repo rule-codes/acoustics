@@ -59,6 +59,23 @@
             }
         }
 
+        @Test func `A mode's stretch is the integral of its shape's squared slope`() {
+            let head = `Acoustics Tests`.Membrane.head
+            for mode in head.modes(below: 500) {
+                let rings = 4_000
+                let width = head.radius.underlying / Double(rings)
+                func shape(_ distance: Double) -> Double { head.shape(of: mode, at: Space.Physical.metres(distance)) }
+                let sum = (0..<rings).reduce(0.0) { sum, ring in
+                    let distance = (Double(ring) + 0.5) * width
+                    let outward = (shape(distance + width / 4) - shape(distance - width / 4)) / (width / 2)
+                    let around = Double(Int(clamping: mode.diameters)) * shape(distance) / distance
+                    return sum + (outward * outward + around * around) * distance * width
+                }
+                let turn = mode.diameters == 0 ? 2 * Double.pi : Double.pi
+                #expect(abs(head.stretch(of: mode) / (sum * turn) - 1) < 1e-4)
+            }
+        }
+
         @Test func `What a mode radiates gives ring times near the calculated ones of the measured drum`() {
             let head = `Acoustics Tests`.Membrane.head
             let modes = head.modes(below: 600)

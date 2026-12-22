@@ -8,7 +8,7 @@
             public var loss: Loss.Value<Double>
 
             public init(speed: Velocity.Value<Double>, inertia: Density.Linear.Value<Double>, loss: Loss.Value<Double>) {
-                precondition(speed > .zero && inertia > .zero && loss >= .zero, "A twist needs a speed and an inertia.")
+                precondition(speed > .zero && inertia > .zero && loss >= .zero)
                 self.speed = speed
                 self.inertia = inertia
                 self.loss = loss

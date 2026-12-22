@@ -19,8 +19,7 @@
                 every interval: Double = 0
             ) {
                 precondition(
-                    steady >= .zero && rising >= .zero && steep >= 0 && memory.allSatisfy { $0.strength >= 0 && $0.time > 0 },
-                    "A string's losses can't be negative: a negative loss feeds energy in and the grid blows up."
+                    steady >= .zero && rising >= .zero && steep >= 0 && memory.allSatisfy { $0.strength >= 0 && $0.time > 0 }
                 )
                 self.steady = steady
                 self.rising = rising

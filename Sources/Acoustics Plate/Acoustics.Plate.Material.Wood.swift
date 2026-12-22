@@ -54,30 +54,12 @@
     extension Acoustics.Plate.Material.Wood {
         public static var spruce: Spruce { Spruce() }
 
-        public static var westernRedcedar: Self {
-            Self(
-                specificGravity: 0.32,
-                modulus: 7_700,
-                ratios: (tangential: 0.055, radial: 0.081, lr: 0.087, lt: 0.086, rt: 0.005),
-                poisson: (lr: 0.378, lt: 0.296)
-            )
-        }
-
         public static var douglasFir: Self {
             Self(
                 specificGravity: 0.48,
                 modulus: 13_400,
                 ratios: (tangential: 0.050, radial: 0.068, lr: 0.064, lt: 0.078, rt: 0.007),
                 poisson: (lr: 0.292, lt: 0.449)
-            )
-        }
-
-        public static var yellowPoplar: Self {
-            Self(
-                specificGravity: 0.42,
-                modulus: 10_900,
-                ratios: (tangential: 0.043, radial: 0.092, lr: 0.075, lt: 0.069, rt: 0.011),
-                poisson: (lr: 0.318, lt: 0.392)
             )
         }
 

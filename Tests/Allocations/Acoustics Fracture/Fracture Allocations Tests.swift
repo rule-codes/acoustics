@@ -138,13 +138,6 @@
         }
 
         @Test
-        func `Acoustics.Fracture.Fragment.landed reads the first bounce`() {
-            Self.record("Acoustics.Fracture.Fragment.landed", expected: 0) {
-                Benchmark.consume(Self.fractureFragment.landed)
-            }
-        }
-
-        @Test
         func `Acoustics.Fracture.Fragment.side computes the side`() {
             Self.record("Acoustics.Fracture.Fragment.side", expected: 0) {
                 Benchmark.consume(Self.fractureFragment.side)

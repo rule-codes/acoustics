@@ -187,20 +187,6 @@
         }
 
         @Test
-        func `Acoustics.Plate.Material.Wood.westernRedcedar is a wood`() {
-            Self.record("Acoustics.Plate.Material.Wood.westernRedcedar", expected: 0) {
-                Benchmark.consume(Acoustics.Plate.Material.Wood.westernRedcedar)
-            }
-        }
-
-        @Test
-        func `Acoustics.Plate.Material.Wood.yellowPoplar is a wood`() {
-            Self.record("Acoustics.Plate.Material.Wood.yellowPoplar", expected: 0) {
-                Benchmark.consume(Acoustics.Plate.Material.Wood.yellowPoplar)
-            }
-        }
-
-        @Test
         func `Acoustics.Plate.Material.Young.init(x:y:) from two moduli`() {
             Self.record("Acoustics.Plate.Material.Young.init(x:y:)", expected: 0) {
                 Benchmark.consume(Acoustics.Plate.Material.Young(x: Self.plateYoung, y: Self.plateYoung))

@@ -99,13 +99,6 @@
         }
 
         @Test
-        func `Acoustics.Resonator.surface gives the struck surface's place`() {
-            Self.record("Acoustics.Resonator.surface", expected: 0) {
-                Benchmark.consume(Self.resonatorRinging.surface)
-            }
-        }
-
-        @Test
         func `Acoustics.Resonator.displace(to:moving:) sets the modes`() {
             Self.record("Acoustics.Resonator.displace(to:moving:)", expected: 2) {
                 var resonator = Self.resonatorBody

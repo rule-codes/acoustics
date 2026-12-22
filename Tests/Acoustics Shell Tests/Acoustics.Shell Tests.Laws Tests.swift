@@ -35,6 +35,7 @@
             let plate = Acoustics.Plate(mesh: flat, thickness: T.metres(0.003), material: Self.spruce, edge: .clamped)
             let shellModes = try Acoustics.Shell.Modes(shell, count: 6)
             let plateModes = try Acoustics.Plate.Modes(plate, count: 6)
+            #expect(Array(shellModes.reversed()) == shellModes.elements.reversed())
             for (s, p) in zip(shellModes, plateModes) {
                 #expect(abs(s.frequency.underlying / p.frequency.underlying - 1) < 1e-6)
                 #expect(abs(s.mass.underlying / p.mass.underlying - 1) < 1e-6)

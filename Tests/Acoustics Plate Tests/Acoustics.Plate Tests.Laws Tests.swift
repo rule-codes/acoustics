@@ -19,6 +19,7 @@
         func `Modes are ascending, their shapes peak at one, held vertices do not move, and the mass is positive`() throws {
             let modes = try Acoustics.Plate.Modes(Self.panel, count: 8)
             #expect(modes.count == 8)
+            #expect(Array(modes.reversed()) == modes.elements.reversed())
             for (lower, higher) in zip(modes, modes.dropFirst()) {
                 #expect(lower.frequency.underlying <= higher.frequency.underlying)
             }

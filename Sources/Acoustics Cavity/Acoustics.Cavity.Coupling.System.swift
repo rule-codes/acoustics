@@ -119,7 +119,7 @@
             var uniform = [[Double]](repeating: [Double](repeating: 0, count: structural), count: structural)
             for j in modes.indices where isStatic[j] {
                 let b = density * speed * speed / modes[j].volume.underlying
-                let level = modes[j].shape.first ?? 1
+                let level = modes[j].shape[0]
                 let g = (0..<structural).map { k in k < walled ? coupling[k][j] : swept[k] * level }
                 for k in (0..<structural) {
                     for l in (0..<structural) { uniform[k][l] += b * g[k] * g[l] }

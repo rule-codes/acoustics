@@ -84,7 +84,7 @@
             at distance: Space::Space.Length<Space.Physical, Double>
         ) -> Pressure.Value<Complex.Number<Double>> {
             let length = direction.length
-            precondition(length > 0 && length.isFinite, "a direction")
+            precondition(length > 0 && length.isFinite)
             let unit = direction.scaled(by: 1 / length)
             let k = wavenumber
             let kernel = Acoustics.Radiation.Kernel(k: k)

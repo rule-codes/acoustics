@@ -8,7 +8,7 @@
             var entries: [Complex.Number<Double>]
 
             init(rows: Int, columns: Int) {
-                precondition(rows >= columns, "at least as many equations as unknowns")
+                precondition(rows >= columns)
                 self.rows = rows
                 self.columns = columns
                 self.entries = [Complex.Number<Double>](repeating: .zero, count: rows * columns)
@@ -25,7 +25,7 @@
 
     extension Acoustics.Radiation.Dense {
         func solve(_ b: [Complex.Number<Double>]) -> [Complex.Number<Double>]? {
-            precondition(b.count == rows, "one right-hand side per row")
+            precondition(b.count == rows)
             guard rows > columns else { return Self.eliminate(entries, b, order: columns) }
             let n = columns
             var normal = [Complex.Number<Double>](repeating: .zero, count: n * n)

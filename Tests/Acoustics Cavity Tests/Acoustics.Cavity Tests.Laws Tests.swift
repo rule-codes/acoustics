@@ -24,6 +24,7 @@
         func `Modes ascend and each shape's largest pressure is one`() throws {
             let modes = try Acoustics.Cavity.Modes(Self.box, count: 8, air: Base.air)
             #expect(modes.count == 8)
+            #expect(Array(modes.reversed()) == modes.elements.reversed())
             for (lower, upper) in zip(modes, modes.dropFirst()) {
                 #expect(lower.frequency.underlying <= upper.frequency.underlying)
             }

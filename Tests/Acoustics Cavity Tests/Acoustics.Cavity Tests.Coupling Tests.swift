@@ -66,6 +66,7 @@
             let ma = 1.204 * 0.006 * 0.08
             let (low, high) = Self.twoOscillators(fp0: 180, mp: 0.06, area: 0.12, s: 0.006, ma: ma, volume: 0.024)
             let found = body.map(\.frequency.underlying)
+            #expect(Array(body.reversed()) == body.elements.reversed())
             #expect(abs(found[0] / low - 1) < 1e-9, "\(found[0]) against \(low)")
             #expect(abs(found[1] / high - 1) < 1e-9, "\(found[1]) against \(high)")
             #expect(body[0].walls[0][0] * body[0].openings[0] < 0)

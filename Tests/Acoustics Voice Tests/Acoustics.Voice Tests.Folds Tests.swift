@@ -42,6 +42,19 @@
         }
 
         @Test
+        func `A call without points lasts no time and is silent`() {
+            let call = Acoustics.Voice.Call(points: [])
+            #expect(call.duration == .zero)
+            let voice = Acoustics.Voice(
+                tract: .uniform(length: Base.metres(0.17), area: Base.area(3e-4)),
+                source: .folds(.human),
+                call: call
+            )
+            let samples = voice.render(rate: Frequency.hertz(48000))
+            #expect(samples.allSatisfy { $0.underlying.magnitude < 1e-6 })
+        }
+
+        @Test
         func `The pitch is proportional to the tension`() {
             let one = Self.sustain(pressure: 800).fundamental
             let two = Self.sustain(pressure: 800, tension: 2).fundamental

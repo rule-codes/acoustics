@@ -40,19 +40,4 @@
 
         public subscript(position: Index) -> Acoustics.Shell.Mode { elements[Int(bitPattern: position.underlying)] }
     }
-
-    extension Acoustics.Shell {
-        public var normals: [Vector<3, Double>] {
-            let points = mesh.vertices
-            var sums = [Vector<3, Double>](repeating: .zero, count: points.count)
-            let middle = Galerkin.Reference.Quadrilateral.shape(at: Point(x: 0.0, y: 0.0))
-            for face in mesh.faces {
-                let corners = face.vertices.map { Int(bitPattern: $0) }
-                guard corners.count == 4 else { continue }
-                let normal = Galerkin.Jacobian.Surface(middle, corners: corners.map { points[$0] }).normal
-                for corner in corners { sums[corner] += normal }
-            }
-            return sums.map { $0.length > 0 ? $0.scaled(by: 1 / $0.length) : $0 }
-        }
-    }
 #endif

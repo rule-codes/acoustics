@@ -188,12 +188,5 @@
                 )
             }
         }
-
-        @Test
-        func `Acoustics.Shell.normals of a flat panel`() {
-            Self.record("Acoustics.Shell.normals", expected: 24) {
-                Benchmark.consume(Self.shellShell.normals)
-            }
-        }
     }
 #endif

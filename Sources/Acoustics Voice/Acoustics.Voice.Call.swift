@@ -40,14 +40,17 @@
             _ phrases: [(start: Double, end: Double, pressure: Double, tension: (Double, Double), mouth: (Double, Double))],
             ramp: Double
         ) -> Self {
-            var points: [Acoustics.Voice.Moment] = [
-                Acoustics.Voice.Moment(
-                    time: Time.Duration.amount(0),
-                    pressure: Pressure.pascals(0),
-                    tension: phrases.first?.tension.0 ?? 1,
-                    mouth: Space::Space.Area<Space.Physical>.amount(phrases.first?.mouth.0 ?? 1e-4)
+            var points: [Acoustics.Voice.Moment] = []
+            if let first = phrases.first {
+                points.append(
+                    Acoustics.Voice.Moment(
+                        time: Time.Duration.amount(0),
+                        pressure: Pressure.pascals(0),
+                        tension: first.tension.0,
+                        mouth: Space::Space.Area<Space.Physical>.amount(first.mouth.0)
+                    )
                 )
-            ]
+            }
             for phrase in phrases {
                 func point(_ time: Double, _ pressure: Double, _ w: Double) -> Acoustics.Voice.Moment {
                     Acoustics.Voice.Moment(

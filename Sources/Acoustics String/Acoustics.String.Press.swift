@@ -162,8 +162,9 @@
                 touched[edge + 1] = true
             }
             for span in spans {
-                let firstNode = members.firstIndex { vertices[$0] == -1 - span.first } ?? 0
-                let lastNode = members.firstIndex { vertices[$0] == -1 - span.last } ?? 0
+                guard let firstNode = members.firstIndex(where: { vertices[$0] == -1 - span.first }),
+                    let lastNode = members.firstIndex(where: { vertices[$0] == -1 - span.last })
+                else { continue }
                 hand(firstNode - 1, firstNode)
                 hand(lastNode + 1, lastNode)
             }

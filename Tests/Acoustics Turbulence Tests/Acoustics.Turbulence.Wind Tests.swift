@@ -46,6 +46,14 @@
             #expect(samples.allSatisfy { $0 == .zero })
         }
 
+        @Test func `a wire in still air is silent`() {
+            let wind = Acoustics.Turbulence.Wind(
+                gust: .steady(.zero),
+                bodies: [.init(cylinder: wire, distance: Space.Physical.metres(3))]
+            )
+            #expect(wind.pressures(count: 480, interval: Time.Duration.amount(1 / rate)).allSatisfy { $0 == .zero })
+        }
+
         @Test func `a thicket is the same for the same seed and spreads its twigs as asked`() {
             let twigs = Acoustics.Turbulence.Body.thicket(
                 count: 40,

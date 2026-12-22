@@ -31,8 +31,6 @@
     }
 
     extension Acoustics.Fracture.Fragment {
-        public var landed: Time.Duration.Value<Double>? { bounces.first?.time }
-
         public var side: Space::Space.Length<Space.Physical, Double> { Space.Physical.metres(area.underlying.squareRoot()) }
     }
 #endif

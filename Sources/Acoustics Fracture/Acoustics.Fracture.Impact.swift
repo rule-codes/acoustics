@@ -80,18 +80,6 @@
         }
     }
 
-    extension Acoustics.Fracture.Impact: Hashable {
-        public static func == (l: Self, r: Self) -> Bool {
-            l.step == r.step && l.forces == r.forces && l.rings.count == r.rings.count
-                && zip(l.rings, r.rings).allSatisfy { $0.re == $1.re && $0.im == $1.im }
-        }
-
-        public func hash(into hasher: inout Hasher) {
-            hasher.combine(step)
-            hasher.combine(forces)
-        }
-    }
-
     extension Acoustics.Fracture.Impact {
         public var duration: Time.Duration.Value<Double> {
             Time.Duration.amount(step.underlying * Double(forces.endIndex - 1))

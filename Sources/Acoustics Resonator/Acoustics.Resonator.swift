@@ -78,8 +78,6 @@
     extension Acoustics.Resonator {
         public var displacements: [Space::Space.Length<Space.Physical, Double>] { now.map { Space.Physical.metres($0) } }
 
-        public var surface: Space::Space.Length<Space.Physical, Double> { Space.Physical.metres(reached) }
-
         @usableFromInline
         var reached: Double {
             var sum = 0.0

@@ -3,7 +3,7 @@
     internal import Numeric
 
     extension Acoustics.Fracture {
-        internal struct Square: Hashable, Sendable {
+        internal struct Square: Sendable {
             let side: Double
             let modes: [Mode]
 
@@ -26,7 +26,7 @@
                 do {
                     found = try Acoustics.Plate.Modes(plate, count: 6, air: air)
                 } catch {
-                    preconditionFailure("A free square of quads has six modes")
+                    preconditionFailure()
                 }
                 let mass = material.density.underlying * thickness * side * side
                 func weight(_ i: Int) -> Double { (i == 0 || i == n) ? 0.5 : 1 }

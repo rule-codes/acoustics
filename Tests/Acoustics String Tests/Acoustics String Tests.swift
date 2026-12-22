@@ -180,7 +180,8 @@
             #expect(worst / start < 1e-3)
         }
 
-        @Test func `With loss, friction and a damping fingertip the energy only falls`() {
+        @Test(arguments: [30.0, 0])
+        func `With loss, friction and a fingertip, damping or not, the energy only falls`(damping: Double) {
             var string = `Acoustics Tests`.string(
                 decay: .init(steady: 0.8, rising: 0.0004),
                 board: `Acoustics Tests`.board(friction: 0.3, damping: 20)
@@ -193,7 +194,7 @@
                     centre: .init(up: 0.0035, across: 0.0005),
                     contact: `Acoustics Tests`.flesh,
                     friction: 0.6,
-                    damping: 30
+                    damping: .init(damping)
                 )
             ]
             string.displace(`Acoustics Tests`.pulled(.init(up: 0.002, across: 0.006), at: 0.86))
@@ -266,6 +267,28 @@
             #expect(moved > 1e-6)
             #expect(worst / start < 1e-9)
             #expect(bridge.body.ports == 4)
+        }
+
+        @Test(arguments: [[0.6, 0.9], [0.6, 0.9, 0.5, 0.2]])
+        func `A string held still on a bridge is left as it is while the other sounds through the body`(driven: [Double]) {
+            var string = `Acoustics Tests`.string()
+            string.displace(`Acoustics Tests`.pulled(.init(up: 0.004, across: 0.007), at: 0.86))
+            var bridge = Acoustics.String.Bridge(
+                strings: [string, string],
+                body: Acoustics.Resonator(
+                    [.init(frequency: 183, decay: 0, mass: 0.4, reach: 0, driven: driven, heard: [.init(moving: 1)])],
+                    every: Time.Duration.seconds(`Acoustics Tests`.interval)
+                )
+            )
+            bridge.still = [true, false]
+            var loudest = 0.0
+            for _ in (0..<4_800) {
+                bridge.advance()
+                loudest = max(loudest, abs(bridge.heard[0]))
+            }
+            #expect(loudest > 0)
+            #expect(bridge.strings[0].energy == string.energy)
+            #expect(bridge.strings[1].energy != string.energy)
         }
 
         static func plucked(

@@ -46,6 +46,13 @@
             #expect(worst < 1e-8)
         }
 
+        @Test func `A body without resonances stays silent when it is driven`() {
+            var resonator = Acoustics.Resonator([], every: Time.Duration.seconds(1 / 48_000.0))
+            resonator.advance(driven: [1])
+            #expect(resonator.heard.isEmpty && resonator.felt.isEmpty && resonator.displacements.isEmpty)
+            #expect(resonator.energy == .zero)
+        }
+
         @Test func `A resonance dies at its decay rate`() {
             let interval = 1 / 48_000.0
             var resonator = Acoustics.Resonator(
