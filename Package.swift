@@ -106,7 +106,6 @@ let package = Package(
                 .target(name: "Acoustics"),
                 .product(name: "Index", package: "index"),
                 .product(name: "Galerkin", package: "galerkin"),
-                .product(name: "Sparse", package: "sparse"),
                 .product(name: "Eigen", package: "eigen"),
                 .product(name: "Point", package: "point"),
                 .product(name: "Space", package: "space"),
@@ -181,7 +180,6 @@ let package = Package(
             dependencies: [
                 .target(name: "Acoustics"),
                 .product(name: "Index", package: "index"),
-                .product(name: "Sparse", package: "sparse"),
                 .product(name: "Eigen", package: "eigen"),
                 .product(name: "Galerkin", package: "galerkin"),
                 .product(name: "Mesh", package: "mesh"),
