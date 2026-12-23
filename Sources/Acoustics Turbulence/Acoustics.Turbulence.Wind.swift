@@ -76,4 +76,6 @@
             return out.map { Pressure.pascals($0) }
         }
     }
+
+    extension Acoustics.Turbulence.Wind: Swift::Hashable {}
 #endif

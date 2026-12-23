@@ -239,4 +239,6 @@
             striker.contact.energy(pressed: Space.Physical.metres(compression)).underlying
         }
     }
+
+    extension Acoustics.Resonator: Swift::Hashable {}
 #endif
