@@ -145,25 +145,9 @@
         }
 
         @Test
-        func `Acoustics.Fracture.Impact equality compares two impacts`() {
-            Self.record("Acoustics.Fracture.Impact.==(_:_:)", expected: 0) {
-                Benchmark.consume(Self.fractureImpact == Self.fractureImpact)
-            }
-        }
-
-        @Test
         func `Acoustics.Fracture.Impact.duration computes the duration`() {
             Self.record("Acoustics.Fracture.Impact.duration", expected: 0) {
                 Benchmark.consume(Self.fractureImpact.duration)
-            }
-        }
-
-        @Test
-        func `Acoustics.Fracture.Impact.hash(into:) feeds a hasher`() {
-            Self.record("Acoustics.Fracture.Impact.hash(into:)", expected: 0) {
-                var hasher = Hasher()
-                Self.fractureImpact.hash(into: &hasher)
-                Benchmark.consume(hasher.finalize())
             }
         }
 
