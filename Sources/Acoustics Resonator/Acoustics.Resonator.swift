@@ -39,9 +39,9 @@
                 let interval = interval.underlying
                 self.stiffening = stiffening
                 self.count = modes.count
-                self.ears = modes.map { $0.heard.count }.min() ?? 0
+                self.ears = modes.lazy.map { $0.heard.count }.min() ?? 0
                 self.heard = [Double](repeating: 0, count: ears)
-                let ports = modes.map { $0.driven.count }.min() ?? 0
+                let ports = modes.lazy.map { $0.driven.count }.min() ?? 0
                 self.ports = ports
                 self.felt = [Space::Space.Length<Space.Physical, Double>](repeating: .zero, count: ports)
                 self.driven = modes.flatMap { $0.driven.prefix(ports) }

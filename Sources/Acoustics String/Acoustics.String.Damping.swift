@@ -163,7 +163,7 @@
             for _ in 0..<(3 * size) {
                 let slope = gradient(solution)
                 guard
-                    let entering = (0..<size).filter({ !free[$0] && slope[$0] > 1e-12 * scale * (1 + slope[$0].magnitude) })
+                    let entering = (0..<size).lazy.filter({ !free[$0] && slope[$0] > 1e-12 * scale * (1 + slope[$0].magnitude) })
                         .max(by: { slope[$0] < slope[$1] })
                 else { break }
                 free[entering] = true

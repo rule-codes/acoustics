@@ -25,7 +25,7 @@
                 let v = speed.underlying
                 let modulus = first.contact(with: second).underlying
                 let deepest = Double.math.pow(15 * m * v * v / (16 * modulus * radius.underlying.squareRoot()), 0.4)
-                let highest = modes.map { $0.frequency.underlying }.max() ?? 0
+                let highest = modes.lazy.map { $0.frequency.underlying }.max() ?? 0
                 let dt = Swift.min(2.94 * deepest / v / 400, highest > 0 ? 0.02 / highest : .infinity)
                 let interval = Time.Duration.amount(dt)
                 let c = Double.math.cos(tilt)
