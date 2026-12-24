@@ -10,15 +10,15 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `.package(url: "https://github.com/rule-codes/acoustics", branch: "main")`
 - `.product(name: "Acoustics", package: "acoustics")`
-- `.product(name: "Acoustics Cavity", package: "acoustics")`
-- `.product(name: "Acoustics Fracture", package: "acoustics")`
+- `.product(name: "Acoustics Cavity", package: "acoustics")`, which needs `traits: ["Cavity"]` on the `.package` line
+- `.product(name: "Acoustics Fracture", package: "acoustics")`, which needs `traits: ["Fracture"]` on the `.package` line
 - `.product(name: "Acoustics Membrane", package: "acoustics")`
-- `.product(name: "Acoustics Plate", package: "acoustics")`
-- `.product(name: "Acoustics Radiation", package: "acoustics")`
-- `.product(name: "Acoustics Resonator", package: "acoustics")`
-- `.product(name: "Acoustics Shell", package: "acoustics")`
-- `.product(name: "Acoustics Striker", package: "acoustics")`
-- `.product(name: "Acoustics String", package: "acoustics")`
+- `.product(name: "Acoustics Plate", package: "acoustics")`, which needs `traits: ["Plate"]` on the `.package` line
+- `.product(name: "Acoustics Radiation", package: "acoustics")`, which needs `traits: ["Radiation"]` on the `.package` line
+- `.product(name: "Acoustics Resonator", package: "acoustics")`, which needs `traits: ["Resonator"]` on the `.package` line
+- `.product(name: "Acoustics Shell", package: "acoustics")`, which needs `traits: ["Shell"]` on the `.package` line
+- `.product(name: "Acoustics Striker", package: "acoustics")`, which needs `traits: ["Striker"]` on the `.package` line
+- `.product(name: "Acoustics String", package: "acoustics")`, which needs `traits: ["String"]` on the `.package` line
 - `.product(name: "Acoustics Turbulence", package: "acoustics")`
 - `.product(name: "Acoustics Voice", package: "acoustics")`
 
