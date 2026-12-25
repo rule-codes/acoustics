@@ -158,21 +158,21 @@
 
     extension Acoustics.Voice {
         public static var rooster: Self {
-            let q = 1.0
+            let windpipe = Space::Space.Area<Space.Physical>.amount(Double.pi * 2.9e-3 * 2.9e-3)
             return Self(
-                tract: .uniform(
-                    length: Space.Physical.metres(0.171),
-                    area: Space::Space.Area<Space.Physical>.amount(Double.pi * 2.9e-3 * 2.9e-3)
-                ),
+                tract: Tract(length: Space.Physical.metres(0.196), areas: [Space::Space.Area<Space.Physical>.Value<Double>](repeating: windpipe, count: 8)),
                 source: .syrinx(.fowl),
-                call: .phrases(
+                call: .syllables(
                     [
-                        (start: 0.02, end: 0.17, pressure: 6000, tension: (0.85 * q, 0.95 * q), mouth: (26e-6, 26e-6)),
-                        (start: 0.22, end: 0.32, pressure: 6000, tension: (0.95 * q, 1.0 * q), mouth: (26e-6, 26e-6)),
-                        (start: 0.36, end: 0.58, pressure: 6000, tension: (1.0 * q, 1.1 * q), mouth: (26e-6, 26e-6)),
-                        (start: 0.63, end: 1.5, pressure: 6000, tension: (1.2 * q, 0.85 * q), mouth: (26e-6, 26e-6)),
+                        (start: 0.03, end: 0.20, breath: 0.72, tension: (0.62, 0.80, 0.78), crest: 0.8, gape: 0.55),
+                        (start: 0.26, end: 0.44, breath: 0.86, tension: (0.72, 0.92, 0.90), crest: 0.8, gape: 0.7),
+                        (start: 0.50, end: 0.80, breath: 1.0, tension: (0.82, 0.98, 0.96), crest: 0.75, gape: 0.85),
+                        (start: 0.87, end: 2.05, breath: 1.0, tension: (0.90, 1.0, 0.60), crest: 0.16, gape: 1.0),
                     ],
-                    ramp: 0.02
+                    pressure: 4000,
+                    floor: 300,
+                    mouth: (shut: windpipe.underlying, open: 80e-6),
+                    tremor: 0.02
                 )
             )
         }

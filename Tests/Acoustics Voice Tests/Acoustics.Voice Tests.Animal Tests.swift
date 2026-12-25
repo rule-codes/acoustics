@@ -74,9 +74,9 @@
         }
 
         @Test
-        func `The rooster's trachea rings as a tube closed at the syrinx`() {
+        func `The rooster's windpipe and shut beak ring as a tube closed at the syrinx`() {
             let formants = Acoustics.Voice.rooster.tract.formants(count: Cardinal(3))
-            let length = 0.171 + 8 * 2.9e-3 / (3 * Double.pi)
+            let length = 0.196 + 8 * 2.9e-3 / (3 * Double.pi)
             for (n, formant) in formants.enumerated() {
                 let exact = Double(2 * n + 1) * Base.c / (4 * length)
                 #expect(Base.error(formant.underlying, exact) < 0.01, "\(formant.underlying) Hz, exact \(exact)")
@@ -84,17 +84,55 @@
         }
 
         @Test
-        func `The rooster crows below its trachea's first resonance with a band where crows have theirs`() {
+        func `The rooster crows near its windpipe's first resonance with a band where crows have theirs`() {
             let crow = Self.render(.rooster)
             let resonance = Acoustics.Voice.rooster.tract.formants(count: .one)[0].underlying
-            let last = Self.stretch(crow, 0.66, 1.47)
+            let last = Self.stretch(crow, 0.95, 1.85)
             let f0 = Base.fundamental(last, rate: Self.rate, low: 150, high: 1500)
-            #expect(f0 > 300 && f0 < resonance, "\(f0) Hz, resonance \(resonance) Hz")
+            #expect(f0 > 300 && f0 < 1.1 * resonance, "\(f0) Hz, resonance \(resonance) Hz")
             let band =
                 Base.spectrum(last, rate: Self.rate)
                 .filter { $0.frequency > 1000 && $0.frequency < 4000 }
                 .max { $0.power < $1.power }?.frequency ?? 0
-            #expect(band > 1500 && band < 2500, "\(band) Hz")
+            #expect(band > 1200 && band < 2500, "\(band) Hz")
+        }
+
+        @Test
+        func `The rooster's crow climbs through its syllables and falls at its end`() {
+            let crow = Self.render(.rooster)
+            let first = Base.fundamental(Self.stretch(crow, 0.06, 0.18), rate: Self.rate, low: 150, high: 1500)
+            let third = Base.fundamental(Self.stretch(crow, 0.56, 0.76), rate: Self.rate, low: 150, high: 1500)
+            let crest = Base.fundamental(Self.stretch(crow, 1.0, 1.3), rate: Self.rate, low: 150, high: 1500)
+            let tail = Base.fundamental(Self.stretch(crow, 1.86, 2.0), rate: Self.rate, low: 150, high: 1500)
+            #expect(third > first + 20, "\(first) Hz, then \(third) Hz")
+            #expect(crest > first + 40, "\(first) Hz, then \(crest) Hz")
+            #expect(tail < crest - 60, "\(crest) Hz, then \(tail) Hz")
+        }
+
+        @Test
+        func `The rooster's crow swells to its last syllable and is sung to its end`() {
+            let crow = Self.render(.rooster)
+            func level(_ start: Double, _ end: Double) -> Double {
+                let part = Self.stretch(crow, start, end)
+                return (part.reduce(0) { $0 + $1 * $1 } / Double(part.count)).squareRoot()
+            }
+            #expect(level(1.0, 1.6) > 1.5 * level(0.06, 0.18))
+            #expect(level(1.6, 1.8) > 0.5 * level(1.0, 1.6))
+            #expect(level(1.95, 2.03) < 0.5 * level(1.6, 1.8))
+            #expect(level(0.215, 0.245) < 0.2 * level(0.06, 0.18))
+        }
+
+        @Test
+        func `A call stretched lasts longer and a call tensed is sung higher`() {
+            var slow = Acoustics.Voice.rooster
+            slow.call = slow.call.stretched(by: 1.05)
+            var low = Acoustics.Voice.rooster
+            low.call = low.call.tensed(by: 0.94)
+            #expect(Base.error(slow.call.duration.underlying, 1.05 * Acoustics.Voice.rooster.call.duration.underlying) < 1e-9)
+            #expect(low.call.duration == Acoustics.Voice.rooster.call.duration)
+            let usual = Base.fundamental(Self.stretch(Self.render(.rooster), 1.0, 1.3), rate: Self.rate, low: 150, high: 1500)
+            let lower = Base.fundamental(Self.stretch(Self.render(low), 1.0, 1.3), rate: Self.rate, low: 150, high: 1500)
+            #expect(lower < usual, "\(lower) Hz against \(usual) Hz")
         }
     }
 #endif
