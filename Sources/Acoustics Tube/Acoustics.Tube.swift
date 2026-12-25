@@ -68,7 +68,7 @@
             let areas = areas.map(\.underlying)
             impedance = areas.map { density * speed / $0 }
             junction = zip(areas, areas.dropFirst()).map { ($0 - $1) / ($0 + $1) }
-            gain = areas.map { Double.math.exp(-attenuation / ($0 / Double.pi).squareRoot() * delta) }
+            gain = areas.map { Double.exp(-attenuation / ($0 / Double.pi).squareRoot() * delta) }
             guard let area = areas.last, let z = impedance.last else { return }
             radiation.open(area, impedance: z, rate: rate, density: density, speed: speed)
         }
