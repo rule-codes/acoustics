@@ -1,5 +1,6 @@
 #if Fourier
     public import Acoustics
+    internal import Standard_Library_Extensions
 
     extension Acoustics.Voice {
         public struct Call: Hashable, Sendable {
@@ -25,9 +26,9 @@
                 let span = b.time.underlying - a.time.underlying
                 let w = span > 0 ? (time - a.time.underlying) / span : 1
                 return (
-                    a.pressure.underlying + w * (b.pressure.underlying - a.pressure.underlying),
-                    a.tension + w * (b.tension - a.tension),
-                    a.mouth.underlying + w * (b.mouth.underlying - a.mouth.underlying)
+                    a.pressure.underlying.interpolated(to: b.pressure.underlying, at: w),
+                    a.tension.interpolated(to: b.tension, at: w),
+                    a.mouth.underlying.interpolated(to: b.mouth.underlying, at: w)
                 )
             }
             guard let last = points.last else { return (0, 1, 0) }
@@ -56,8 +57,8 @@
                     Acoustics.Voice.Moment(
                         time: Time.Duration.amount(time),
                         pressure: Pressure.pascals(pressure),
-                        tension: phrase.tension.0 + w * (phrase.tension.1 - phrase.tension.0),
-                        mouth: Space::Space.Area<Space.Physical>.amount(phrase.mouth.0 + w * (phrase.mouth.1 - phrase.mouth.0))
+                        tension: phrase.tension.0.interpolated(to: phrase.tension.1, at: w),
+                        mouth: Space::Space.Area<Space.Physical>.amount(phrase.mouth.0.interpolated(to: phrase.mouth.1, at: w))
                     )
                 }
                 let span = phrase.end - phrase.start

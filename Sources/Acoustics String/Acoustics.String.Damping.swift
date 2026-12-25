@@ -1,5 +1,6 @@
 #if String
     internal import Numeric
+    internal import Standard_Library_Extensions
 
     extension Acoustics.String {
         @usableFromInline
@@ -183,7 +184,7 @@
                         guard free[i] && trial[i] <= 0 else { continue }
                         step = Swift.min(step, solution[i] / (solution[i] - trial[i]))
                     }
-                    for i in (0..<size) { solution[i] += step * (trial[i] - solution[i]) }
+                    for i in (0..<size) { solution[i] = solution[i].interpolated(to: trial[i], at: step) }
                     for i in (0..<size) {
                         guard free[i] && solution[i] <= 1e-300 else { continue }
                         free[i] = false

@@ -2,6 +2,7 @@
     internal import Acoustics_Resonator
     internal import Acoustics_Striker
     internal import Numeric
+    internal import Standard_Library_Extensions
 
     extension Acoustics.Fracture {
         public struct Impact: Sendable {
@@ -96,7 +97,7 @@
             guard x > 0, x < Double(forces.endIndex - 1) else { return 0 }
             let index = Int(x)
             let f = x - Double(index)
-            return forces[index].underlying * (1 - f) + forces[index + 1].underlying * f
+            return forces[index].underlying.interpolated(to: forces[index + 1].underlying, at: f)
         }
     }
 #endif

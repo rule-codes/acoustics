@@ -1,6 +1,7 @@
 #if String
     import Acoustics_String
     import Foundation
+    import Standard_Library_Extensions
     import Testing
     import Wavenumber
 
@@ -338,7 +339,7 @@
                 let now = Double(step) * interval
                 if stop != nil {
                     let down = min(now / 0.03, 1)
-                    string.fingers[0].centre.up = `Acoustics Tests`.metres(0.008 + (pressed - 0.008) * down)
+                    string.fingers[0].centre.up = `Acoustics Tests`.metres(0.008.interpolated(to: pressed, at: down))
                     string.fingers[0].speed.up = Velocity.amount(down < 1 ? (pressed - 0.008) / 0.03 : 0)
                 }
                 if now > 0.04, now < 0.08 {

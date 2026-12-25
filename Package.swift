@@ -244,6 +244,7 @@ let package = Package(
         .target(
             name: "Acoustics Shell",
             dependencies: [
+                .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
                 .target(name: "Acoustics"),
                 .product(name: "Index", package: "index"),
                 .product(name: "Galerkin", package: "galerkin"),
@@ -276,6 +277,7 @@ let package = Package(
         .target(
             name: "Acoustics String",
             dependencies: [
+                .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
                 .product(name: "Standard Library Extensions Span", package: "standard-library-extensions"),
                 .target(name: "Acoustics"),
                 .target(name: "Acoustics Resonator"),
@@ -296,6 +298,7 @@ let package = Package(
         .testTarget(
             name: "Acoustics String Tests",
             dependencies: [
+                .product(name: "Standard Library Extensions", package: "standard-library-extensions", condition: .when(traits: ["String"])),
                 .product(name: "Wavenumber", package: "wavenumber", condition: .when(traits: ["String"])),
                 .target(name: "Acoustics String"),
             ]

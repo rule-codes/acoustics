@@ -1,4 +1,5 @@
 #if String
+    import Standard_Library_Extensions
     import Standard_Library_Extensions_Span
 
     extension Acoustics.String {
@@ -214,7 +215,7 @@
             let stretch = Swift.min(count - 1, Swift.max(0, Int(along.rounded(.down))))
             guard top[stretch].isFinite, top[stretch + 1].isFinite else { return nil }
             let part = along - Double(stretch)
-            return top[stretch] * (1 - part) + top[stretch + 1] * part
+            return top[stretch].interpolated(to: top[stretch + 1], at: part)
         }
 
         @usableFromInline
@@ -301,8 +302,8 @@
                     let place = region.places[index] / spacing.underlying
                     let stretch = Swift.min(count - 1, Int(place.rounded(.down)))
                     let part = place - Double(stretch)
-                    y[index] = ups[stretch] * (1 - part) + ups[stretch + 1] * part
-                    z[index] = acrosses[stretch] * (1 - part) + acrosses[stretch + 1] * part
+                    y[index] = ups[stretch].interpolated(to: ups[stretch + 1], at: part)
+                    z[index] = acrosses[stretch].interpolated(to: acrosses[stretch + 1], at: part)
                 }
             }
         }

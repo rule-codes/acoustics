@@ -1,5 +1,6 @@
 #if Shell
     internal import Galerkin
+    internal import Standard_Library_Extensions
 
     extension Acoustics.Shell {
         internal struct Facet {
@@ -178,8 +179,8 @@
                 if rate > 0 { low = Swift.max(low, t) } else { high = Swift.min(high, t) }
             }
             guard high - low > 1e-12 else { return nil }
-            let from = (a.x + low * (b.x - a.x), a.y + low * (b.y - a.y))
-            let to = (a.x + high * (b.x - a.x), a.y + high * (b.y - a.y))
+            let from = (a.x.interpolated(to: b.x, at: low), a.y.interpolated(to: b.y, at: low))
+            let to = (a.x.interpolated(to: b.x, at: high), a.y.interpolated(to: b.y, at: high))
             return (from, to, along ? 0.5 : 1)
         }
 

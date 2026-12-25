@@ -1,5 +1,6 @@
 #if String
     import Foundation
+    import Standard_Library_Extensions
     import Testing
     @testable import Acoustics_String
 
@@ -209,7 +210,7 @@
                 matching: { frequency in
                     let low = 3 * Foundation.log(10.0) / 5
                     let high = 3 * Foundation.log(10.0) / 6
-                    return low + (high - low) * (frequency - 98) / (2_500 - 98)
+                    return low.interpolated(to: high, at: (frequency - 98) / (2_500 - 98))
                 },
                 length: length,
                 speed: tension / density,

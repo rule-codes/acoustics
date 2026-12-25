@@ -1,4 +1,6 @@
 #if String
+    internal import Standard_Library_Extensions
+
     extension Acoustics.String {
         @usableFromInline
         struct Line: Sendable {
@@ -108,7 +110,7 @@
                 let base = part * points
                 var index = 0
                 while index < points {
-                    kept[base + index] += follow * (now[index] - kept[base + index])
+                    kept[base + index] = kept[base + index].interpolated(to: now[index], at: follow)
                     index += 1
                 }
                 part += 1
