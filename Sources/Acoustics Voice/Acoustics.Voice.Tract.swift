@@ -26,17 +26,33 @@
         public func formants(
             count: Cardinal,
             air: Acoustics.Air = .room,
-            mouth: Acoustics.Voice.Mouth = .radiating
+            mouth: Acoustics.Tube.Ending = .radiating
         ) -> [Frequency.Value<Double>] {
-            var guide = Acoustics.Voice.Waveguide(tract: self, air: air, sections: sections(minimum: 64), mouth: mouth)
+            var guide = tube(sections: sections(minimum: 64), ending: mouth, in: air)
             let n = 1 << 16
             var response = [Double](repeating: 0, count: n)
             for t in response.indices {
-                guide.step(flow: t == 0 ? 1 : 0)
-                response[t] = guide.radiation.flow
+                guide.step(blown: Flow.Volume.amount(t == 0 ? 1 : 0))
+                response[t] = guide.radiated.underlying
             }
-            let peaks = Acoustics.Voice.Spectrum.peaks(of: response, rate: guide.rate, width: 40)
+            let peaks = Acoustics.Voice.Spectrum.peaks(of: response, rate: guide.rate.underlying, width: 40)
             return peaks.prefix(count).map { Frequency.hertz($0) }
+        }
+
+        func areas(sections: Int) -> [Space::Space.Area<Space.Physical>.Value<Double>] {
+            (0..<sections).map { areas[Swift.min(($0 * areas.count) / sections, areas.endIndex - 1)] }
+        }
+
+        func tube(sections: Int, ending: Acoustics.Tube.Ending, in air: Acoustics.Air) -> Acoustics.Tube {
+            let speed = air.speed.underlying
+            let length = length.underlying
+            return Acoustics.Tube(
+                areas(sections: sections),
+                stepped: Frequency.hertz(Double(sections) * speed / length),
+                losing: Frequency.hertz(speed / (4 * length)),
+                ending: ending,
+                in: air
+            )
         }
 
         func sections(minimum: Int) -> Int {

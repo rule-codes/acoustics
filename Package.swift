@@ -15,6 +15,7 @@ let package = Package(
         .library(name: "Acoustics Shell", targets: ["Acoustics Shell"]),
         .library(name: "Acoustics Striker", targets: ["Acoustics Striker"]),
         .library(name: "Acoustics String", targets: ["Acoustics String"]),
+        .library(name: "Acoustics Tube", targets: ["Acoustics Tube"]),
         .library(name: "Acoustics Turbulence", targets: ["Acoustics Turbulence"]),
         .library(name: "Acoustics Voice", targets: ["Acoustics Voice"]),
     ],
@@ -41,9 +42,10 @@ let package = Package(
             description: "Deprecated: Striker, Resonator, String and Fracture, each its own trait now",
             enabledTraits: ["Striker", "Resonator", "String", "Fracture"]
         ),
+        .trait(name: "Tube", description: "Acoustics Tube: sound that runs both ways through a tube of changing width"),
         .trait(name: "Bessel", description: "Membrane: a drum head's modes in Bessel functions"),
         .trait(name: "Threefry", description: "Turbulence: noise drawn from a Threefry generator"),
-        .trait(name: "Fourier", description: "Voice: a source-filter voice shaped in the Fourier domain"),
+        .trait(name: "Fourier", description: "Voice: a source-filter voice shaped in the Fourier domain", enabledTraits: ["Tube"]),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
@@ -307,6 +309,27 @@ let package = Package(
             ]
         ),
         .target(
+            name: "Acoustics Tube",
+            dependencies: [
+                .product(name: "Product Macro", package: "product"),
+                .target(name: "Acoustics"),
+                .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Complex", package: "complex"),
+                .product(name: "Flow", package: "flow"),
+                .product(name: "Frequency", package: "frequency"),
+                .product(name: "Numeric", package: "numeric"),
+                .product(name: "Pressure", package: "pressure"),
+                .product(name: "Space", package: "space"),
+            ]
+        ),
+        .testTarget(
+            name: "Acoustics Tube Tests",
+            dependencies: [
+                .target(name: "Acoustics Tube"),
+                .product(name: "Numeric", package: "numeric"),
+            ]
+        ),
+        .target(
             name: "Acoustics Turbulence",
             dependencies: [
                 .product(name: "Standard Library Extensions", package: "standard-library-extensions", condition: .when(traits: ["Threefry"])),
@@ -331,6 +354,7 @@ let package = Package(
                 .product(name: "Product Macro", package: "product", condition: .when(traits: ["Fourier"])),
                 .product(name: "Standard Library Extensions", package: "standard-library-extensions", condition: .when(traits: ["Fourier"])),
                 .target(name: "Acoustics"),
+                .target(name: "Acoustics Tube"),
                 .product(name: "Fourier", package: "fourier", condition: .when(traits: ["Fourier"])),
                 .product(name: "Numeric", package: "numeric", condition: .when(traits: ["Fourier"])),
                 .product(name: "Space", package: "space", condition: .when(traits: ["Fourier"])),

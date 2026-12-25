@@ -9,18 +9,11 @@
     }
 
     extension Acoustics.Voice.Oscillator {
-        static func flow(area: Double, pressure: Double, guide: Acoustics.Voice.Waveguide) -> Double {
-            let z = guide.impedance[0]
-            let drive = pressure - 2 * z * guide.backward[0]
-            let kinetic = guide.density / (2 * area * area)
-            return 2 * drive / (z + (z * z + 4 * kinetic * Swift.abs(drive)).squareRoot())
-        }
-
         mutating func step(
             _ source: Acoustics.Voice.Source,
             pressure: Double,
             tension: Double,
-            guide: Acoustics.Voice.Waveguide,
+            guide: Acoustics.Tube,
             interval: Double
         ) -> Double {
             switch source {
@@ -36,7 +29,7 @@
             _ folds: Acoustics.Voice.Folds,
             pressure: Double,
             tension q: Double,
-            guide: Acoustics.Voice.Waveguide,
+            guide: Acoustics.Tube,
             interval dt: Double
         ) -> Double {
             let l = folds.length.underlying
@@ -52,10 +45,10 @@
             var f1 = 0.0
             var f2 = 0.0
             if narrowest > 0 {
-                u = Self.flow(area: narrowest, pressure: pressure, guide: guide)
-                let above = guide.pressure(flow: u)
+                u = guide.flow(through: Space::Space.Area<Space.Physical>.amount(narrowest), from: Pressure.pascals(pressure)).underlying
+                let above = guide.pressure(blown: Flow.Volume.amount(u)).underlying
                 let inside = u >= 0 ? pressure : above
-                f1 = l * folds.lower.thickness.underlying * (inside - guide.density * u * u / (2 * a1 * a1))
+                f1 = l * folds.lower.thickness.underlying * (inside - guide.air.density.underlying * u * u / (2 * a1 * a1))
                 f2 = l * folds.upper.thickness.underlying * above
             } else if a1 > 0 {
                 f1 = l * folds.lower.thickness.underlying * pressure
@@ -85,7 +78,7 @@
             _ syrinx: Acoustics.Voice.Syrinx,
             pressure: Double,
             tension q: Double,
-            guide: Acoustics.Voice.Waveguide,
+            guide: Acoustics.Tube,
             interval dt: Double
         ) -> Double {
             let l = syrinx.length.underlying
@@ -98,8 +91,8 @@
             var u = 0.0
             var mean = 0.0
             if narrowest > 0 {
-                u = Self.flow(area: narrowest, pressure: pressure, guide: guide)
-                let above = guide.pressure(flow: u)
+                u = guide.flow(through: Space::Space.Area<Space.Physical>.amount(narrowest), from: Pressure.pascals(pressure)).underlying
+                let above = guide.pressure(blown: Flow.Volume.amount(u)).underlying
                 mean = above.interpolated(to: pressure, at: 1 - a2 / a1)
             } else if a1 > 0 {
                 mean = pressure

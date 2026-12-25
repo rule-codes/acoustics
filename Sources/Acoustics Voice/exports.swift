@@ -1,5 +1,6 @@
 #if Fourier
     @_exported public import Acoustics
+    @_exported public import Acoustics_Tube
     @_exported public import Flow
     @_exported public import Frequency
     @_exported public import Loss

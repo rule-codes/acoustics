@@ -26,11 +26,11 @@
             let length = tract.length.underlying
             let minimum = Swift.max(32, Int((2 * output * length / air.speed.underlying).rounded(.up)))
             let sections = tract.sections(minimum: minimum)
-            var guide = Waveguide(tract: self.tract, air: air, sections: sections, mouth: .radiating)
-            let inner = guide.rate
+            var guide = tract.tube(sections: sections, ending: .radiating, in: air)
+            let inner = guide.rate.underlying
             let interval = 1 / inner
             let total = Int(((call.duration.underlying + 0.05) * inner).rounded(.up))
-            var areas = Waveguide.areas(of: tract, sections: sections)
+            var areas = tract.areas(sections: sections)
             let mouthStart = sections - sections / Swift.max(tract.areas.count, 1)
             let scale = air.density.underlying / (4 * Double.pi * distance.underlying) * inner
             var oscillator = Oscillator()
@@ -41,7 +41,7 @@
                 let state = call.state(at: Double(t) * interval)
                 if t % 16 == 0, state.mouth != mouth, state.mouth > 0 {
                     mouth = state.mouth
-                    areas.replaceSubrange(mouthStart..., with: repeatElement(mouth, count: sections - mouthStart))
+                    areas.replaceSubrange(mouthStart..., with: repeatElement(Space::Space.Area<Space.Physical>.amount(mouth), count: sections - mouthStart))
                     guide.shape(areas)
                 }
                 let flow = oscillator.step(
@@ -51,9 +51,9 @@
                     guide: guide,
                     interval: interval
                 )
-                guide.step(flow: flow)
-                radiated[t] = scale * (guide.radiation.flow - previous)
-                previous = guide.radiation.flow
+                guide.step(blown: Flow.Volume.amount(flow))
+                radiated[t] = scale * (guide.radiated.underlying - previous)
+                previous = guide.radiated.underlying
             }
             return Self.resample(radiated, from: inner, to: output).map { Pressure.pascals($0) }
         }
