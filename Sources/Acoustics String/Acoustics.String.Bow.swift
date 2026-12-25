@@ -1,27 +1,15 @@
 #if String
+    import Product_Macro
     internal import Numeric
 
     extension Acoustics.String {
+        @Memberwise
         public struct Bow: Hashable, Sendable {
             public var place: Space::Space.Length<Space.Physical, Double>
             public var speed: Velocity.Value<Double>
             public var force: Force.Value<Double>
-            public var rosin: Rosin
-            public var width: Space::Space.Length<Space.Physical, Double>
-
-            public init(
-                place: Space::Space.Length<Space.Physical, Double>,
-                speed: Velocity.Value<Double>,
-                force: Force.Value<Double>,
-                rosin: Rosin = .init(),
-                width: Space::Space.Length<Space.Physical, Double> = .zero
-            ) {
-                self.place = place
-                self.speed = speed
-                self.force = force
-                self.rosin = rosin
-                self.width = width
-            }
+            public var rosin: Rosin = .init()
+            public var width: Space::Space.Length<Space.Physical, Double> = .zero
         }
     }
 

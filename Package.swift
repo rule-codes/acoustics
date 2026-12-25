@@ -46,6 +46,7 @@ let package = Package(
         .trait(name: "Fourier", description: "Voice: a source-filter voice shaped in the Fourier domain"),
     ],
     dependencies: [
+        .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
         .package(url: "https://github.com/rule-codes/density", branch: "main"),
         .package(url: "https://github.com/rule-codes/velocity", branch: "main"),
         .package(url: "https://github.com/rule-codes/viscosity", branch: "main"),
@@ -223,6 +224,7 @@ let package = Package(
         .target(
             name: "Acoustics Resonator",
             dependencies: [
+                .product(name: "Product Macro", package: "product"),
                 .target(name: "Acoustics"),
                 .target(name: "Acoustics Striker"),
                 .product(name: "Decay", package: "decay"),
@@ -277,6 +279,7 @@ let package = Package(
         .target(
             name: "Acoustics String",
             dependencies: [
+                .product(name: "Product Macro", package: "product"),
                 .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
                 .product(name: "Standard Library Extensions Span", package: "standard-library-extensions"),
                 .target(name: "Acoustics"),
@@ -325,6 +328,7 @@ let package = Package(
         .target(
             name: "Acoustics Voice",
             dependencies: [
+                .product(name: "Product Macro", package: "product", condition: .when(traits: ["Fourier"])),
                 .product(name: "Standard Library Extensions", package: "standard-library-extensions", condition: .when(traits: ["Fourier"])),
                 .target(name: "Acoustics"),
                 .product(name: "Fourier", package: "fourier", condition: .when(traits: ["Fourier"])),

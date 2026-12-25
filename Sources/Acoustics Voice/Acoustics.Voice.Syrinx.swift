@@ -1,7 +1,9 @@
 #if Fourier
+    import Product_Macro
     public import Acoustics
 
     extension Acoustics.Voice {
+        @Memberwise
         public struct Syrinx: Hashable, Sendable {
             public var mass: Mass.Value<Double>
             public var stiffness: Stiffness.Value<Double>
@@ -12,28 +14,6 @@
             public var entry: Space::Space.Area<Space.Physical>.Value<Double>
             public var exit: Space::Space.Area<Space.Physical>.Value<Double>
             public var delay: Time.Duration.Value<Double>
-
-            public init(
-                mass: Mass.Value<Double>,
-                stiffness: Stiffness.Value<Double>,
-                loss: Loss.Value<Double>,
-                saturation: Double,
-                length: Space::Space.Measure<1, Space.Physical>.Value<Double>,
-                thickness: Space::Space.Measure<1, Space.Physical>.Value<Double>,
-                entry: Space::Space.Area<Space.Physical>.Value<Double>,
-                exit: Space::Space.Area<Space.Physical>.Value<Double>,
-                delay: Time.Duration.Value<Double>
-            ) {
-                self.mass = mass
-                self.stiffness = stiffness
-                self.loss = loss
-                self.saturation = saturation
-                self.length = length
-                self.thickness = thickness
-                self.entry = entry
-                self.exit = exit
-                self.delay = delay
-            }
         }
     }
 
