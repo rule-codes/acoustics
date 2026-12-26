@@ -12,7 +12,7 @@
 
         static let interval = 1 / 96_000.0
 
-        fileprivate static func string(
+        static func string(
             decay: Acoustics.String.Decay = .none,
             board: Acoustics.String.Board? = nil
         ) -> Acoustics.String {

@@ -26,6 +26,8 @@
             @usableFromInline var before: [Double]
             @usableFromInline var ahead: [Double]
             @usableFromInline var lean: [Double]
+            @usableFromInline var pushing: [Int] = []
+            @usableFromInline var reading: [Int] = []
             @usableFromInline var striker: Striker?
             @usableFromInline var place = 0.0
             @usableFromInline var placed = 0.0
@@ -134,8 +136,12 @@
             return Energy.joules(total)
         }
 
-        public mutating func advance(driven forces: [Force.Value<Double>] = []) {
+        public mutating func advance(driven forces: [Force.Value<Double>] = [], unread: [Bool] = []) {
             let interval = self.interval.underlying
+            pushing.removeAll(keepingCapacity: true)
+            reading.removeAll(keepingCapacity: true)
+            for port in 0..<Swift.min(ports, forces.count) where forces[port].underlying != 0 { pushing.append(port) }
+            for port in 0..<ports where port >= unread.count || !unread[port] { reading.append(port) }
             var spread = 0.0
             if stiffening != .zero {
                 for index in now.indices { spread += stretch[index] * now[index] * now[index] }
@@ -153,11 +159,11 @@
                     / weight
                 if !forces.isEmpty {
                     var pushed = 0.0
-                    var port = 0
-                    let used = Swift.min(ports, forces.count)
-                    while port < used {
+                    var slot = 0
+                    while slot < pushing.count {
+                        let port = pushing[slot]
                         pushed += driven[index * ports + port] * forces[port].underlying
-                        port += 1
+                        slot += 1
                     }
                     next += step * pushed / (mass[index] * weight)
                 }
@@ -194,10 +200,11 @@
                     heard[ear] += moving[base + ear] * quickening - turning[base + ear] * speed
                     ear += 1
                 }
-                var port = 0
-                while port < ports {
+                var slot = 0
+                while slot < reading.count {
+                    let port = reading[slot]
                     felt[port] += Space.Physical.metres(driven[index * ports + port] * next)
-                    port += 1
+                    slot += 1
                 }
                 before[index] = now[index]
                 now[index] = next

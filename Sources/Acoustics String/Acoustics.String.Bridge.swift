@@ -4,6 +4,8 @@
             public var strings: [Acoustics.String]
             public var still: [Bool] = []
             public private(set) var body: Acoustics.Resonator
+            var marked: [Bool] = []
+            var unread: [Bool] = []
 
             public init(strings: [Acoustics.String], body: Acoustics.Resonator) {
                 self.strings = strings
@@ -26,7 +28,11 @@
                     forces.append(pull.up)
                     forces.append(pull.across)
                 }
-                body.advance(driven: forces)
+                if marked != still {
+                    marked = still
+                    unread = still.flatMap { [$0, $0] }
+                }
+                body.advance(driven: forces, unread: unread)
                 for index in strings.indices where still.isEmpty || !still[index] {
                     strings[index].advance(end: .init(up: body.felt[2 * index], across: body.felt[2 * index + 1]))
                 }
