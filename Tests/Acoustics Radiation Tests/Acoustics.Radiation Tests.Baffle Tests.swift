@@ -33,7 +33,7 @@
             #expect(`Acoustics.Radiation Tests`.error(mean, surface) < 0.02, "surface \(mean), exact \(surface)")
             for direction in [Vector<3, Double>(x: 0, y: 0, z: 1), Vector(x: 1, y: 0, z: 0), Vector(x: 1, y: 1, z: 1)] {
                 let far = 100 * radius
-                let found = field.pressure(toward: direction, at: Space.Physical.metres(far)).underlying
+                let found = try field.pressure(toward: direction, at: Space.Physical.metres(far)).underlying
                 let exact = `Acoustics.Radiation Tests`.pulsating(ka: ka, radius: a, distance: far)
                 #expect(`Acoustics.Radiation Tests`.error(found, exact) < 0.03, "far: \(found), exact \(exact)")
             }

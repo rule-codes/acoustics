@@ -20,10 +20,10 @@
 
         func integrals(from x: Vector<3, Double>, over source: Source) -> Integrals {
             var sums = Integrals()
-            func rule(_ p: [Point<2, Double>], share: Double) {
+            func rule(_ p: Acoustics.Radiation.Corners<Point<2, Double>>, share: Double) {
                 for (reference, weight) in zip(Self.rule.points, Self.rule.weights) {
-                    let xi = p[0].x + reference.x * (p[1].x - p[0].x) + reference.y * (p[2].x - p[0].x)
-                    let eta = p[0].y + reference.x * (p[1].y - p[0].y) + reference.y * (p[2].y - p[0].y)
+                    let xi = p.a.x + reference.x * (p.b.x - p.a.x) + reference.y * (p.c.x - p.a.x)
+                    let eta = p.a.y + reference.x * (p.b.y - p.a.y) + reference.y * (p.c.y - p.a.y)
                     add(
                         from: x,
                         at: source.point(xi, eta),
@@ -34,35 +34,26 @@
                     )
                 }
             }
-            func piece(_ p: [Point<2, Double>], share: Double, depth: Int) {
-                let centroid = source.point((p[0].x + p[1].x + p[2].x) / 3, (p[0].y + p[1].y + p[2].y) / 3)
-                let size = source.size / Double(1 << depth)
-                guard depth < 8 && (x - centroid).length < 2 * size else { return rule(p, share: share) }
-                func middle(_ i: Int, _ j: Int) -> Point<2, Double> {
-                    Point(x: (p[i].x + p[j].x) / 2, y: (p[i].y + p[j].y) / 2)
+            func piece(_ p: Acoustics.Radiation.Corners<Point<2, Double>>, share: Double, size: Double, splits: Int) {
+                let centroid = source.point((p.a.x + p.b.x + p.c.x) / 3, (p.a.y + p.b.y + p.c.y) / 3)
+                guard splits != 0 && (x - centroid).length < 2 * size else { return rule(p, share: share) }
+                func middle(_ p: Point<2, Double>, _ q: Point<2, Double>) -> Point<2, Double> {
+                    Point(x: (p.x + q.x) / 2, y: (p.y + q.y) / 2)
                 }
-                let m01 = middle(0, 1)
-                let m12 = middle(1, 2)
-                let m20 = middle(2, 0)
-                piece([p[0], m01, m20], share: share / 4, depth: depth + 1)
-                piece([m01, p[1], m12], share: share / 4, depth: depth + 1)
-                piece([m20, m12, p[2]], share: share / 4, depth: depth + 1)
-                piece([m12, m20, m01], share: share / 4, depth: depth + 1)
+                let ab = middle(p.a, p.b)
+                let bc = middle(p.b, p.c)
+                let ca = middle(p.c, p.a)
+                piece(.init(a: p.a, b: ab, c: ca), share: share / 4, size: size / 2, splits: splits &- 1)
+                piece(.init(a: ab, b: p.b, c: bc), share: share / 4, size: size / 2, splits: splits &- 1)
+                piece(.init(a: ca, b: bc, c: p.c), share: share / 4, size: size / 2, splits: splits &- 1)
+                piece(.init(a: bc, b: ca, c: ab), share: share / 4, size: size / 2, splits: splits &- 1)
             }
-            if (x - source.centroid).length < 2 * source.size {
-                piece(Galerkin.Reference.Triangle.corners(Double.self), share: 1, depth: 0)
-            } else {
-                for (reference, weight) in zip(Self.rule.points, Self.rule.weights) {
-                    add(
-                        from: x,
-                        at: source.point(reference.x, reference.y),
-                        velocity: source.velocity(reference.x, reference.y),
-                        weight: weight * source.determinant,
-                        normal: source.normal,
-                        to: &sums
-                    )
-                }
-            }
+            let whole = Acoustics.Radiation.Corners(
+                a: Point(x: 0.0, y: 0.0),
+                b: Point(x: 1.0, y: 0.0),
+                c: Point(x: 0.0, y: 1.0)
+            )
+            piece(whole, share: 1, size: source.size, splits: 8)
             return sums
         }
 
@@ -84,7 +75,7 @@
 
         func integrals(centredOn source: Source) -> Integrals {
             let x = source.centroid
-            let mean = (source.velocity[0] + source.velocity[1] + source.velocity[2]) / 3
+            let mean = (source.velocity.a + source.velocity.b + source.velocity.c) / 3
             let fourPi = 4 * Double.pi
             var single = Complex.Number<Double>(mean * Self.inverse(over: source.corners, from: x) / fourPi)
             for (reference, weight) in zip(Self.centred.points, Self.centred.weights) {
@@ -98,22 +89,22 @@
             return Integrals(single: single, double: .zero)
         }
 
-        static func inverse(over corners: [Vector<3, Double>], from x: Vector<3, Double>) -> Double {
-            var sum = 0.0
-            for edge in (0..<corners.count) {
-                let a = corners[edge]
-                let b = corners[(edge + 1) % corners.count]
+        static func inverse(
+            over corners: Acoustics.Radiation.Corners<Vector<3, Double>>,
+            from x: Vector<3, Double>
+        ) -> Double {
+            func edge(_ a: Vector<3, Double>, _ b: Vector<3, Double>) -> Double {
                 let tangent = (b - a).scaled(by: 1 / (b - a).length)
                 let s1 = (a - x).dot(tangent)
                 let s2 = (b - x).dot(tangent)
                 let h = ((a - x) - tangent.scaled(by: s1)).length
-                sum += h * (asinh(s2 / h) - asinh(s1 / h))
+                return h * (asinh(s2 / h) - asinh(s1 / h))
             }
-            return sum
+            return edge(corners.a, corners.b) + edge(corners.b, corners.c) + edge(corners.c, corners.a)
         }
 
         static func asinh(_ value: Double) -> Double {
-            let magnitude = Swift.abs(value)
+            let magnitude = value.magnitude
             let result = Double.log(magnitude + (magnitude * magnitude + 1).squareRoot())
             return value < 0 ? -result : result
         }

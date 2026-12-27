@@ -117,12 +117,12 @@
     }
 
     extension `Acoustics Tests`.Membrane {
-        @Test func `The membrane's law balances its dimensions`() {
+        @Test func `The membrane's law balances its dimensions`() throws {
             typealias D = Quantity.Dimension
             let wavenumber = D.of(Wavenumber.self)
             let angular = D.of(Frequency.Angular.self)
-            #expect(D.of(Tension.Surface.self) / D.of(Density.Surface.self) * wavenumber * wavenumber == angular * angular)
-            #expect(D.of(Tension.Surface.self) * D.of(Space::Space.Measure<1, Space.Physical>.self) == D(length: 1, mass: 1, time: -2))
+            #expect(try D.of(Tension.Surface.self) / D.of(Density.Surface.self) * wavenumber * wavenumber == angular * angular)
+            #expect(try D.of(Tension.Surface.self) * D.of(Space::Space.Measure<1, Space.Physical>.self) == D(length: 1, mass: 1, time: -2))
         }
     }
 #endif

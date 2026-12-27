@@ -460,17 +460,17 @@
     }
 
     extension `Acoustics Tests`.String {
-        @Test func `The string's laws balance their dimensions`() {
+        @Test func `The string's laws balance their dimensions`() throws {
             typealias D = Quantity.Dimension
             let length = D.of(Space::Space.Measure<1, Space.Physical>.self)
             let speed = D.of(Velocity.self)
-            #expect(D.of(Force.self) / D.of(Density.Linear.self) == speed * speed)
+            #expect(try D.of(Force.self) / D.of(Density.Linear.self) == speed * speed)
             let wavenumber = D.of(Wavenumber.self)
             let angular = D.of(Frequency.Angular.self)
-            #expect(speed * speed * wavenumber * wavenumber == angular * angular)
-            #expect(D.of(Rigidity.Flexural.self) / D.of(Density.Linear.self) * wavenumber * wavenumber * wavenumber * wavenumber == angular * angular)
-            #expect(D.of(Viscosity.Kinematic.self) * wavenumber * wavenumber == D.of(Decay::Decay.self))
-            #expect(D.of(Density.Linear.self) * length == D.of(Mass.self))
+            #expect(try speed * speed * wavenumber * wavenumber == angular * angular)
+            #expect(try D.of(Rigidity.Flexural.self) / D.of(Density.Linear.self) * wavenumber * wavenumber * wavenumber * wavenumber == angular * angular)
+            #expect(try D.of(Viscosity.Kinematic.self) * wavenumber * wavenumber == D.of(Decay::Decay.self))
+            #expect(try D.of(Density.Linear.self) * length == D.of(Mass.self))
         }
     }
 

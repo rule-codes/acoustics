@@ -45,7 +45,7 @@
 
         @Test
         func `Acoustics.Radiation.Body.init(_:mounting:) from a tetrahedron`() {
-            Self.record("Acoustics.Radiation.Body.init(_:mounting:)", expected: 12) {
+            Self.record("Acoustics.Radiation.Body.init(_:mounting:)", expected: 3) {
                 do {
                     Benchmark.consume(try Acoustics.Radiation.Body(Self.radiationMesh, mounting: .free))
                 } catch {}
@@ -54,7 +54,7 @@
 
         @Test
         func `Acoustics.Radiation.Field.init(_:frequency:velocity:air:) solves a tetrahedron`() {
-            Self.record("Acoustics.Radiation.Field.init(_:frequency:velocity:air:)", expected: 53) {
+            Self.record("Acoustics.Radiation.Field.init(_:frequency:velocity:air:)", expected: 20) {
                 do {
                     Benchmark.consume(
                         try Acoustics.Radiation.Field(
@@ -70,15 +70,19 @@
 
         @Test
         func `Acoustics.Radiation.Field.pressure(at:) at a point outside`() {
-            Self.record("Acoustics.Radiation.Field.pressure(at:)", expected: 7) {
+            Self.record("Acoustics.Radiation.Field.pressure(at:)", expected: 0) {
                 Benchmark.consume(Self.radiationField.pressure(at: Self.radiationPoint))
             }
         }
 
         @Test
         func `Acoustics.Radiation.Field.pressure(toward:at:) far above`() {
-            Self.record("Acoustics.Radiation.Field.pressure(toward:at:)", expected: 7) {
-                Benchmark.consume(Self.radiationField.pressure(toward: Self.radiationDirection, at: Self.radiationDistance))
+            Self.record("Acoustics.Radiation.Field.pressure(toward:at:)", expected: 0) {
+                do {
+                    Benchmark.consume(
+                        try Self.radiationField.pressure(toward: Self.radiationDirection, at: Self.radiationDistance)
+                    )
+                } catch {}
             }
         }
     }

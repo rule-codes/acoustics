@@ -34,7 +34,7 @@
                         z: Double.cos(theta)
                     )
                     let p = `Acoustics.Radiation Tests`.size(
-                        field.pressure(toward: direction, at: Space.Physical.metres(r)).underlying
+                        try field.pressure(toward: direction, at: Space.Physical.metres(r)).underlying
                     )
                     let solid = Double.sin(theta) * (Double.pi / Double(polar)) * (2 * Double.pi / Double(around))
                     power += p * p / (2 * `Acoustics.Radiation Tests`.impedance) * r * r * solid
@@ -54,7 +54,7 @@
             let unit = direction.scaled(by: 1 / direction.length)
             let r = 200 * Self.radius
             let exact = field.pressure(at: Point(coordinates: unit.scaled(by: r))).underlying
-            let far = field.pressure(toward: direction, at: Space.Physical.metres(r)).underlying
+            let far = try field.pressure(toward: direction, at: Space.Physical.metres(r)).underlying
             #expect(`Acoustics.Radiation Tests`.error(far, exact) < 0.01, "far \(far), exact \(exact)")
         }
 
