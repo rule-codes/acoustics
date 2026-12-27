@@ -162,7 +162,7 @@
   },
   {
     "place": "Sources/Acoustics Tube/Acoustics.Tube.Stage.swift stages unseen",
-    "digest": "fa7ab9b51cbf0804-3a7279fb75bed55c",
+    "digest": "fa7ab9b51cbf0804-95cf78ca5a3f66dd",
     "claim": "safe",
     "reason": "dividingFullWidth stops for a divisor of 0 and for a quotient that does not fit. count is at least 1, by Swift.max. stage comes from 0..<count, so steep.count * stage / count is below steep.count, an Int.",
     "writer": 10228

@@ -173,12 +173,11 @@
         }
 
         private static func fit(_ wave: inout [Double], to count: Int) {
-            guard wave.count < count else {
-                wave = Array(wave.prefix(count))
-                return
-            }
-            wave.reserveCapacity(count)
-            while wave.count < count { wave.append(0) }
+            var fitted: [Double] = []
+            fitted.reserveCapacity(count)
+            fitted.append(contentsOf: wave.prefix(count))
+            while fitted.count < count { fitted.append(0) }
+            wave = fitted
         }
 
         private static func scatter(
