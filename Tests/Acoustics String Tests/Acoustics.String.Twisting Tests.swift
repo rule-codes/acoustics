@@ -45,5 +45,11 @@
             }
             #expect(twisting.energy(interval) == wanted)
         }
+
+        @Test func `A twist on a line of no points holds no energy`() {
+            var twisting = Self.twisting(speed: 2_000)
+            twisting.line = .init(0)
+            #expect(twisting.energy(1 / 96_000.0) == 0)
+        }
     }
 #endif

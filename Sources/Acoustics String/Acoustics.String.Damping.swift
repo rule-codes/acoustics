@@ -165,9 +165,14 @@
                 zip(matrix, vector).map { row, value in value - zip(row, x).reduce(0) { $0 + $1.0 * $1.1 } }
             }
             func solved(_ set: [Bool]) -> [Double]? {
-                let system = zip(set, zip(matrix, vector)).compactMap { chosen, line -> [Double]? in
-                    guard chosen else { return nil }
-                    return zip(set, line.0).compactMap { $0 ? $1 : nil } + [line.1]
+                var system: [[Double]] = []
+                system.reserveCapacity(size)
+                for (chosen, (row, value)) in zip(set, zip(matrix, vector)) where chosen {
+                    var line: [Double] = []
+                    line.reserveCapacity(size &+ 1)
+                    for (wanted, entry) in zip(set, row) where wanted { line.append(entry) }
+                    line.append(value)
+                    system.append(line)
                 }
                 guard let part = solve(system) else { return nil }
                 var values = part.makeIterator()

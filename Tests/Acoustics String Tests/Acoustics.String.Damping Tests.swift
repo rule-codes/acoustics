@@ -61,5 +61,9 @@
             #expect(Acoustics.String.Damping.nonnegative([[1, 0], [0, 1]], [3, -2]) == [3, 0])
             #expect(Acoustics.String.Damping.nonnegative([[2, 1], [1, 2]], [1, -1]) == [0.5, 0])
         }
+
+        @Test func `A fit whose system has no answer keeps what it had`() {
+            #expect(Acoustics.String.Damping.nonnegative([[0]], [1]) == [0])
+        }
     }
 #endif

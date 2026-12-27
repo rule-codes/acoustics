@@ -69,5 +69,9 @@
         @Test func `A line asked for less than no memory keeps none`() {
             #expect(Acoustics.String.Line(4, memory: -1).kept.isEmpty)
         }
+
+        @Test func `A line asked for more memory than a number counts keeps none`() {
+            #expect(Acoustics.String.Line(4, memory: .max).kept.isEmpty)
+        }
     }
 #endif
