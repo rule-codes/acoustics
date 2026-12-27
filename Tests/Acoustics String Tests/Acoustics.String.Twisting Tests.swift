@@ -7,25 +7,22 @@
     }
 
     extension `Acoustics Tests`.Twisting {
-        static func twisting(speed: Double) -> Acoustics.String.Twisting {
-            .init(
-                .init(speed: Velocity.amount(speed), inertia: Density.Linear.amount(2e-8), loss: Loss.amount(0.01)),
-                length: 0.6,
-                interval: 1 / 96_000
-            )
+        static func twisting(speed: Double) throws -> Acoustics.String.Twisting {
+            let twist = Acoustics.String.Twist(speed: Velocity.amount(speed), inertia: Density.Linear.amount(2e-8), loss: Loss.amount(0.01))
+            return .init(try #require(twist), length: 0.6, interval: 1 / 96_000)
         }
 
-        @Test func `A twist that barely travels takes the coarsest grid`() {
-            #expect(Self.twisting(speed: 1e-300).count == 2)
+        @Test func `A twist that barely travels takes the coarsest grid`() throws {
+            #expect(try Self.twisting(speed: 1e-300).count == 2)
         }
 
-        @Test func `A place that is no number touches no point`() {
-            let found = Self.twisting(speed: 2_000).beside(.nan)
+        @Test func `A place that is no number touches no point`() throws {
+            let found = try Self.twisting(speed: 2_000).beside(.nan)
             #expect(found.index == 0 && found.near == 0 && found.far == 0)
         }
 
-        @Test func `A twist's energy is its points' motion and stretch, as a sum over their indices`() {
-            var twisting = Self.twisting(speed: 2_000)
+        @Test func `A twist's energy is its points' motion and stretch, as a sum over their indices`() throws {
+            var twisting = try Self.twisting(speed: 2_000)
             let interval = 1 / 96_000.0
             for index in twisting.line.now.indices.dropFirst().dropLast() {
                 twisting.line.now[index] = 1e-3 * Double(index % 7 - 3)
@@ -46,8 +43,8 @@
             #expect(twisting.energy(interval) == wanted)
         }
 
-        @Test func `A twist on a line of no points holds no energy`() {
-            var twisting = Self.twisting(speed: 2_000)
+        @Test func `A twist on a line of no points holds no energy`() throws {
+            var twisting = try Self.twisting(speed: 2_000)
             twisting.line = .init(0)
             #expect(twisting.energy(1 / 96_000.0) == 0)
         }
