@@ -37,7 +37,6 @@
                 let ports = felt.count
                 self.ports = ports
                 self.felt = felt
-                self.driven = modes.flatMap { $0.driven.prefix(ports) }
                 self.resonances = modes.map { mode in
                     let angle = 2 * Double.pi * mode.frequency.underlying
                     let half = Double.math.sin(angle * interval / 2)
@@ -49,15 +48,24 @@
                         stretch: mode.stretch
                     )
                 }
-                self.gains = modes.flatMap { mode in
+                var driven: [Double] = []
+                driven.reserveCapacity(modes.count * ports)
+                var gains: [Mode.Heard] = []
+                gains.reserveCapacity(modes.count * ears)
+                for mode in modes {
+                    driven.append(contentsOf: mode.driven.prefix(ports))
                     let angle = 2 * Double.pi * mode.frequency.underlying
-                    return mode.heard.prefix(ears).lazy.map { ear in
-                        Mode.Heard(
-                            moving: ear.moving / (interval * interval),
-                            turning: ear.turning * angle / (2 * interval)
+                    for ear in mode.heard.prefix(ears) {
+                        gains.append(
+                            Mode.Heard(
+                                moving: ear.moving / (interval * interval),
+                                turning: ear.turning * angle / (2 * interval)
+                            )
                         )
                     }
                 }
+                self.driven = driven
+                self.gains = gains
             }
         }
     }

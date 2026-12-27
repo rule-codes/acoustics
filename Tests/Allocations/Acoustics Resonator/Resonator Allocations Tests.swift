@@ -25,6 +25,17 @@
                 heard: [Acoustics.Resonator.Mode.Heard(moving: $0.2, turning: 0.1)]
             )
         }
+        static let resonatorManyModes: [Acoustics.Resonator.Mode] = (0..<40).map {
+            Acoustics.Resonator.Mode(
+                frequency: Frequency.hertz(131 + 97 * Double($0)),
+                decay: Decay.amount(3),
+                mass: Mass.kilograms(0.009),
+                reach: 1.0,
+                stretch: 0,
+                driven: [1.0, 0.5],
+                heard: [Acoustics.Resonator.Mode.Heard(moving: 1.0, turning: 0.1)]
+            )
+        }
         static let resonatorBody = Acoustics.Resonator(
             Self.resonatorModes,
             stiffening: .zero,
@@ -83,10 +94,10 @@
         }
 
         @Test
-        func `Acoustics.Resonator.init(_:stiffening:every:) makes a resonator`() {
-            Self.record("Acoustics.Resonator.init(_:stiffening:every:)", expected: 17) {
+        func `Acoustics.Resonator.init(_:stiffening:every:) makes a resonator of many modes`() {
+            Self.record("Acoustics.Resonator.init(_:stiffening:every:)", expected: 5) {
                 Benchmark.consume(
-                    Acoustics.Resonator(Self.resonatorModes, stiffening: .zero, every: Self.resonatorInterval)
+                    Acoustics.Resonator(Self.resonatorManyModes, stiffening: .zero, every: Self.resonatorInterval)
                 )
             }
         }
