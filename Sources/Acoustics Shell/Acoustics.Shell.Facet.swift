@@ -7,6 +7,7 @@
             let corners: [Int]
             let axes: (first: Vector<3, Double>, second: Vector<3, Double>, normal: Vector<3, Double>)
             let centre: Vector<3, Double>
+            let flat: [4 of Point<2, Double>]
             let plate: Acoustics.Plate.Element
         }
     }
@@ -17,8 +18,8 @@
 
         static let drilling = 1e-3
 
-        init?(corners: [Int], points: [Point<3, Double>], grain: Vector<3, Double>) {
-            let positions = corners.map { points[$0] }
+        init?(corners: [Int], positions: [Point<3, Double>], grain: Vector<3, Double>) {
+            guard positions.count == 4 else { return nil }
             let middle = Galerkin.Reference.Quadrilateral.shape(at: Point(x: 0.0, y: 0.0))
             let jacobian = Galerkin.Jacobian.Surface(middle, corners: positions)
             let length = jacobian.normal.length
@@ -32,14 +33,20 @@
             let second = normal.cross(first)
             var centre = Vector<3, Double>.zero
             for position in positions { centre += position.coordinates.scaled(by: 0.25) }
-            let flat = positions.map { position in
+            func flattened(_ position: Point<3, Double>) -> Point<2, Double> {
                 let offset = position.coordinates - centre
                 return Point(x: offset.dot(first), y: offset.dot(second))
             }
-            guard let plate = Acoustics.Plate.Element(flat), plate.determinant > 0 else { return nil }
+            let flat: [4 of Point<2, Double>] = [
+                flattened(positions[0]), flattened(positions[1]), flattened(positions[2]), flattened(positions[3]),
+            ]
+            guard let plate = Acoustics.Plate.Element([flat[0], flat[1], flat[2], flat[3]]), plate.determinant > 0 else {
+                return nil
+            }
             self.corners = corners
             self.axes = (first, second, normal)
             self.centre = centre
+            self.flat = flat
             self.plate = plate
         }
 
@@ -48,11 +55,24 @@
             return (offset.dot(axes.first), offset.dot(axes.second), offset.dot(axes.normal))
         }
 
-        func gradients(at point: Point<2, Double>) -> (values: [Double], x: [Double], y: [Double], area: Double) {
+        func gradients(
+            at point: Point<2, Double>
+        ) -> (values: [4 of Double], x: [4 of Double], y: [4 of Double], area: Double) {
             let shape = Galerkin.Reference.Quadrilateral.shape(at: point)
             let jacobian = Galerkin.Jacobian(shape, corners: plate.corners)
-            let (x, y) = jacobian.gradients(shape)
-            return (shape.values, x, y, jacobian.determinant)
+            let slopes = jacobian.gradients(shape)
+            var values = [4 of Double](repeating: 0)
+            var x = values
+            var y = values
+            var corners = zip(shape.values, zip(slopes.x, slopes.y)).makeIterator()
+            for i in (0..<4) {
+                if let (value, slope) = corners.next() {
+                    values[i] = value
+                    x[i] = slope.0
+                    y[i] = slope.1
+                }
+            }
+            return (values, x, y, jacobian.determinant)
         }
 
         func reference(x: Double, y: Double) -> Point<2, Double> {
@@ -73,29 +93,34 @@
                 let deta = (-jacobian.xi.y * dx + jacobian.xi.x * dy) / det
                 xi += dxi
                 eta += deta
-                if Swift.abs(dxi) + Swift.abs(deta) < 1e-13 { break }
+                if dxi.magnitude + deta.magnitude < 1e-13 { break }
             }
             return Point(x: xi, y: eta)
         }
     }
 
     extension Acoustics.Shell.Facet {
-        func matrices(
+        func add(
             thickness h: Double,
-            material: Acoustics.Plate.Material
-        ) -> (stiffness: [Double], mass: [Double]) {
-            var k = [Double](repeating: 0, count: 576)
-            var m = [Double](repeating: 0, count: 576)
+            material: Acoustics.Plate.Material,
+            stiffness k: inout [576 of Double],
+            mass m: inout [576 of Double]
+        ) {
             let (bending, inertia) = plate.matrices(thickness: Space.Physical.metres(h), material: material)
-            let place = [(2, 1.0), (4, 1.0), (3, -1.0)]
-            for a in (0..<12) {
-                let (ra, sa) = place[a % 3]
-                let row = 6 * (a / 3) + ra
-                for b in (0..<12) {
-                    let (rb, sb) = place[b % 3]
-                    let column = 6 * (b / 3) + rb
-                    k[24 * row + column] += sa * sb * bending[12 * a + b]
-                    m[24 * row + column] += sa * sb * inertia[12 * a + b]
+            var entries = zip(bending, inertia).makeIterator()
+            for i in (0..<4) {
+                for p in (0..<3) {
+                    let row = 6 * i + 2 + 2 * p % 3
+                    for j in (0..<4) {
+                        for q in (0..<3) {
+                            let column = 6 * j + 2 + 2 * q % 3
+                            let sign: Double = (p == 2) == (q == 2) ? 1 : -1
+                            if let entry = entries.next() {
+                                k[24 * row + column] += sign * entry.0
+                                m[24 * row + column] += sign * entry.1
+                            }
+                        }
+                    }
                 }
             }
             let ex = material.young.x.underlying
@@ -111,7 +136,7 @@
             for (point, weight) in zip(Self.quadrature.points, Self.quadrature.weights) {
                 let g = gradients(at: point)
                 let dA = weight * g.area
-                var ex = [Double](repeating: 0, count: 24)
+                var ex = [24 of Double](repeating: 0)
                 var ey = ex
                 var gxy = ex
                 var drill = ex
@@ -143,33 +168,33 @@
                     }
                 }
             }
-            return (k, m)
         }
     }
 
     extension Acoustics.Shell.Facet {
         typealias Piece = (from: (Double, Double), to: (Double, Double), share: Double)
 
-        typealias Strains = (values: [Double], axial: [Double], curvature: [Double], twist: [Double], shear: [Double])
+        typealias Strains = (
+            values: [4 of Double], axial: [24 of Double], curvature: [24 of Double], twist: [24 of Double], shear: [24 of Double]
+        )
 
         func clip(_ start: Point<3, Double>, _ end: Point<3, Double>) -> Piece? {
             let a = local(start)
             let b = local(end)
             var low = 0.0
             var high = 1.0
-            let corners = plate.corners
-            let size = (corners[2].coordinates - corners[0].coordinates).length
+            let size = (flat[2].coordinates - flat[0].coordinates).length
             let tolerance = 1e-9 * size
             var along = false
             for index in 0..<4 {
-                let p = corners[index]
-                let q = corners[(index + 1) % 4]
+                let p = flat[index]
+                let q = flat[(index + 1) % 4]
                 let nx = -(q.y - p.y)
                 let ny = q.x - p.x
                 let length = (nx * nx + ny * ny).squareRoot()
                 let start = (nx * (a.x - p.x) + ny * (a.y - p.y)) / length
                 let rate = (nx * (b.x - a.x) + ny * (b.y - a.y)) / length
-                if Swift.abs(rate) < tolerance {
+                if rate.magnitude < tolerance {
                     if start < -tolerance { return nil }
                     if start < tolerance { along = true }
                     continue
@@ -183,12 +208,17 @@
             return (from, to, along ? 0.5 : 1)
         }
 
-        func bar(_ bar: Acoustics.Shell.Bar, thickness h: Double) -> (stiffness: [Double], mass: [Double])? {
-            guard let piece = clip(bar.start, bar.end) else { return nil }
+        func add(
+            _ bar: Acoustics.Shell.Bar,
+            thickness h: Double,
+            stiffness k: inout [576 of Double],
+            mass m: inout [576 of Double]
+        ) {
+            guard let piece = clip(bar.start, bar.end) else { return }
             let dx = piece.to.0 - piece.from.0
             let dy = piece.to.1 - piece.from.1
             let length = (dx * dx + dy * dy).squareRoot()
-            guard length > 0 else { return nil }
+            guard length > 0 else { return }
             let (sx, sy) = (dx / length, dy / length)
             let b = bar.width.underlying
             let t = bar.height.underlying
@@ -203,9 +233,7 @@
             let shear = bar.material.shear.xz.underlying
             let twist = bar.material.shear.xy.underlying
             let rho = bar.material.density.underlying
-            var k = [Double](repeating: 0, count: 576)
-            var m = [Double](repeating: 0, count: 576)
-            func add(_ matrix: inout [Double], _ row: [Double], _ scale: Double) {
+            func add(_ matrix: inout [576 of Double], _ row: [24 of Double], _ scale: Double) {
                 for a in (0..<24) {
                     guard row[a] != 0 else { continue }
                     for c in (0..<24) {
@@ -217,7 +245,7 @@
             func rows(at s: Double) -> Strains {
                 let point = reference(x: piece.from.0 + s * dx, y: piece.from.1 + s * dy)
                 let g = gradients(at: point)
-                var axial = [Double](repeating: 0, count: 24)
+                var axial = [24 of Double](repeating: 0)
                 var curvature = axial
                 var turning = axial
                 var shearing = axial
@@ -245,7 +273,7 @@
                 add(&k, stretch, ds * young * area)
                 add(&k, at.curvature, ds * young * own)
                 add(&k, at.twist, ds * twist * torsion)
-                var mx = [Double](repeating: 0, count: 24)
+                var mx = [24 of Double](repeating: 0)
                 var my = mx
                 var mz = mx
                 for i in (0..<4) {
@@ -262,40 +290,30 @@
             }
             let middle = rows(at: 0.5)
             add(&k, middle.shear, piece.share * length * 5.0 / 6 * shear * area)
-            return (k, m)
         }
     }
 
     extension Acoustics.Shell.Facet {
-        func turned(_ matrix: [Double]) -> [Double] {
-            let rows = [axes.first, axes.second, axes.normal]
-            var r = [Double](repeating: 0, count: 9)
-            for i in (0..<3) {
-                r[3 * i] = rows[i].x
-                r[3 * i + 1] = rows[i].y
-                r[3 * i + 2] = rows[i].z
-            }
-            var at = [Double](repeating: 0, count: 576)
+        func turn(_ matrix: inout [576 of Double]) {
+            let (u, v, w) = axes
             for row in (0..<24) {
                 for block in (0..<8) {
-                    for j in (0..<3) {
-                        var sum = 0.0
-                        for i in (0..<3) { sum += matrix[24 * row + 3 * block + i] * r[3 * i + j] }
-                        at[24 * row + 3 * block + j] = sum
-                    }
+                    let place = 24 * row + 3 * block
+                    let (a, b, c) = (matrix[place], matrix[place + 1], matrix[place + 2])
+                    matrix[place] = a * u.x + b * v.x + c * w.x
+                    matrix[place + 1] = a * u.y + b * v.y + c * w.y
+                    matrix[place + 2] = a * u.z + b * v.z + c * w.z
                 }
             }
-            var result = [Double](repeating: 0, count: 576)
             for block in (0..<8) {
-                for j in (0..<3) {
-                    for column in (0..<24) {
-                        var sum = 0.0
-                        for i in (0..<3) { sum += r[3 * i + j] * at[24 * (3 * block + i) + column] }
-                        result[24 * (3 * block + j) + column] = sum
-                    }
+                for column in (0..<24) {
+                    let place = 72 * block + column
+                    let (a, b, c) = (matrix[place], matrix[place + 24], matrix[place + 48])
+                    matrix[place] = u.x * a + v.x * b + w.x * c
+                    matrix[place + 24] = u.y * a + v.y * b + w.y * c
+                    matrix[place + 48] = u.z * a + v.z * b + w.z * c
                 }
             }
-            return result
         }
     }
 #endif

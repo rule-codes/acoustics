@@ -7,7 +7,7 @@
         internal struct System {
             let stiffness: Sparse.Symmetric<Double>
             let mass: Sparse.Symmetric<Double>
-            let motion: [[Int?]]
+            let motion: [[3 of Int]]
         }
     }
 
@@ -20,9 +20,12 @@
             let points = shell.mesh.vertices
             var facets: [Acoustics.Shell.Facet] = []
             for (index, face) in shell.mesh.faces.enumerated() {
-                let corners = face.vertices.map { Int(bitPattern: $0) }
-                guard corners.count == 4,
-                    let facet = Acoustics.Shell.Facet(corners: corners, points: points, grain: shell.grain)
+                guard
+                    let facet = Acoustics.Shell.Facet(
+                        corners: face.vertices.map { Int(bitPattern: $0) },
+                        positions: face.vertices.map { points[$0] },
+                        grain: shell.grain
+                    )
                 else { throw .face(index) }
                 facets.append(facet)
             }
@@ -35,48 +38,53 @@
                     throw .bar(index)
                 }
             }
-            var used = [Bool](repeating: false, count: points.count)
-            for facet in facets {
-                for corner in facet.corners { used[corner] = true }
-            }
+            var used: Set<Int> = []
+            for facet in facets { used.formUnion(facet.corners) }
             var held: [Int: Set<Int>] = [:]
             for (vertex, hold) in shell.held { held[vertex] = hold.components }
-            for vertex in points.indices where !used[vertex] { held[vertex] = Set(0..<6) }
+            for vertex in points.indices where !used.contains(vertex) { held[vertex] = Set(0..<6) }
             let unknowns = Galerkin.Unknowns(vertices: Cardinal(UInt(points.count)), components: 6, held: held)
             var stiffness = Galerkin.Assembly<Double>(unknowns)
             var mass = stiffness
             for (index, facet) in facets.enumerated() {
                 let h = (shell.thicknesses[index] ?? shell.thickness).underlying
-                var (k, m) = facet.matrices(thickness: h, material: shell.materials[index] ?? shell.material)
-                for bar in shell.bars {
-                    guard let (kb, mb) = facet.bar(bar, thickness: h) else { continue }
-                    for entry in (0..<576) {
-                        k[entry] += kb[entry]
-                        m[entry] += mb[entry]
-                    }
-                }
-                stiffness.add(facet.turned(k), at: facet.corners)
-                mass.add(facet.turned(m), at: facet.corners)
+                var k = [576 of Double](repeating: 0)
+                var m = k
+                facet.add(thickness: h, material: shell.materials[index] ?? shell.material, stiffness: &k, mass: &m)
+                for bar in shell.bars { facet.add(bar, thickness: h, stiffness: &k, mass: &m) }
+                facet.turn(&k)
+                facet.turn(&m)
+                stiffness.add((0..<576).map { k[$0] }, at: facet.corners)
+                mass.add((0..<576).map { m[$0] }, at: facet.corners)
             }
             self.stiffness = stiffness.matrix
             self.mass = mass.matrix
-            self.motion = points.indices.map { vertex in
-                (0..<3).map { unknowns[Ordinal(UInt(vertex)), Ordinal(UInt($0))].map(Int.init(bitPattern:)) }
+            let order = unknowns.count
+            self.motion = (0..<points.count).map { vertex in
+                var numbers = [3 of Int](repeating: order)
+                for component in (0..<3) {
+                    if let number = unknowns[Ordinal(UInt(vertex)), Ordinal(UInt(component))] {
+                        numbers[component] = Int(bitPattern: number)
+                    }
+                }
+                return numbers
             }
         }
 
         func mode(_ pair: Eigen.Pair<Double>) -> Acoustics.Shell.Mode {
-            var shape = motion.map { components in
-                let values = components.map { $0.map { pair.vector[$0] } ?? 0 }
-                return Vector(x: values[0], y: values[1], z: values[2])
+            let vector = pair.vector
+            func value(_ number: Int) -> Double {
+                guard number >= 0, number < vector.count else { return 0 }
+                return vector[number]
             }
+            var shape = motion.map { Vector(x: value($0[0]), y: value($0[1]), z: value($0[2])) }
             var peak = 0.0
             var sign = 1.0
             var largest = 0.0
             for motion in shape {
                 peak = Swift.max(peak, motion.length)
-                for component in [motion.x, motion.y, motion.z] where Swift.abs(component) > largest {
-                    largest = Swift.abs(component)
+                for component in [motion.x, motion.y, motion.z] where component.magnitude > largest {
+                    largest = component.magnitude
                     sign = component < 0 ? -1 : 1
                 }
             }

@@ -63,6 +63,12 @@
             let f = T.frequencies(modes)
             for value in f.prefix(6) { #expect(value < 1e-3 * f[6], "\(f)") }
             #expect(f[6] > 1)
+            for mode in modes.prefix(6) {
+                for (vertex, motion) in zip(bent.vertices, mode.shape).dropFirst() {
+                    let arm = vertex.coordinates - bent.vertices[0].coordinates
+                    #expect(abs(arm.dot(motion - mode.shape[0])) < 1e-6 * arm.length, "an edge keeps its length")
+                }
+            }
         }
 
         @Test
@@ -159,6 +165,110 @@
             ]
             #expect(throws: Acoustics.Shell.Error.bar(0)) { try Acoustics.Shell.Modes(bar, count: 1) }
             #expect(throws: Acoustics.Shell.Error.count) { try Acoustics.Shell.Modes(shell, count: 1_000) }
+        }
+
+        static func square(_ corners: [Int] = [0, 1, 2, 3], unused: Int = 0) throws -> Acoustics.Shell {
+            let vertices: [Point<3, Double>] =
+                [Point(x: 0, y: 0, z: 0), Point(x: 0.1, y: 0, z: 0), Point(x: 0.1, y: 0.1, z: 0), Point(x: 0, y: 0.1, z: 0)]
+                + Array(repeating: Point(x: 1, y: 1, z: 1), count: unused)
+            let face = try Polygon(vertices: corners.map { Index<Point<3, Double>>(Ordinal(UInt($0))) })
+            return Acoustics.Shell(
+                mesh: try Mesh(vertices: vertices, faces: [face]),
+                thickness: T.metres(0.003),
+                material: T.steel,
+                grain: Vector(x: 1, y: 0, z: 0)
+            )
+        }
+
+        @Test
+        func `A face that is no quadrilateral with an area is refused`() throws {
+            for corners in [[0, 1, 2], [0, 1, 2, 3, 0], [0, 1, 0, 1], [0, 2, 1, 3]] {
+                let shell = try Self.square(corners)
+                #expect(throws: Acoustics.Shell.Error.face(0)) { try Acoustics.Shell.Modes(shell, count: 1) }
+            }
+        }
+
+        @Test
+        func `A thickness or a bar that is none is refused by its number`() throws {
+            var thick = try Self.square()
+            thick.thicknesses = [1: T.metres(0.003)]
+            #expect(throws: Acoustics.Shell.Error.face(1)) { try Acoustics.Shell.Modes(thick, count: 1) }
+            let good = Acoustics.Shell.Bar(
+                from: Point(x: 0, y: 0.05, z: 0),
+                to: Point(x: 0.1, y: 0.05, z: 0),
+                width: T.metres(0.005),
+                height: T.metres(0.008),
+                material: T.steel,
+                side: Vector(x: 0, y: 0, z: 1)
+            )
+            var flat = good
+            flat.width = T.metres(0)
+            var low = good
+            low.height = T.metres(0)
+            var sideless = good
+            sideless.side = .zero
+            for bad in [flat, low, sideless] {
+                var shell = try Self.square()
+                shell.bars = [good, bad]
+                #expect(throws: Acoustics.Shell.Error.bar(1)) { try Acoustics.Shell.Modes(shell, count: 1) }
+            }
+        }
+
+        @Test
+        func `A vertex of no face stands still and changes nothing`() throws {
+            func modes(unused: Int) throws -> Acoustics.Shell.Modes {
+                var shell = try Self.square(unused: unused)
+                shell.held = [0: .clamped]
+                return try Acoustics.Shell.Modes(shell, count: 3)
+            }
+            let alone = try modes(unused: 0)
+            let beside = try modes(unused: 2)
+            #expect(T.frequencies(alone) == T.frequencies(beside))
+            for (a, b) in zip(alone, beside) { #expect(a.shape + [.zero, .zero] == b.shape) }
+        }
+
+        @Test
+        func `A thickness and a material given for each face replace the shell's own`() throws {
+            let (mesh, rim) = Self.panel(columns: 4, rows: 3)
+            let held = Dictionary(uniqueKeysWithValues: rim.map { ($0, Acoustics.Shell.Hold.pinned) })
+            let grain = Vector<3, Double>(x: 1, y: 0, z: 0)
+            let whole = Acoustics.Shell(
+                mesh: mesh,
+                thickness: T.metres(0.003),
+                material: T.steel,
+                grain: grain,
+                held: held
+            )
+            let each = Acoustics.Shell(
+                mesh: mesh,
+                thickness: T.metres(0.001),
+                material: Self.spruce,
+                grain: grain,
+                thicknesses: Dictionary(uniqueKeysWithValues: mesh.faces.indices.map { ($0, T.metres(0.003)) }),
+                materials: Dictionary(uniqueKeysWithValues: mesh.faces.indices.map { ($0, T.steel) }),
+                held: held
+            )
+            #expect(try Acoustics.Shell.Modes(whole, count: 4).elements == Acoustics.Shell.Modes(each, count: 4).elements)
+        }
+
+        @Test
+        func `The modes are read by position from the first to the last`() throws {
+            let modes = try Acoustics.Shell.Modes(try Self.square(), count: 3)
+            #expect(modes.count == 3)
+            #expect(modes.indices.map { modes[$0] } == modes.elements)
+            #expect(modes.index(before: modes.endIndex) == modes.index(modes.startIndex, offsetBy: 2))
+            let last = Acoustics.Shell.Modes.Index(Ordinal(.max))
+            #expect(modes.index(after: last) == last)
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `A read past the last mode stops the program`() async {
+            await #expect(processExitsWith: .failure) {
+                do {
+                    let modes = try Acoustics.Shell.Modes(try Self.square(), count: 3)
+                    _ = modes[modes.endIndex]
+                } catch {}
+            }
         }
     }
 #endif
