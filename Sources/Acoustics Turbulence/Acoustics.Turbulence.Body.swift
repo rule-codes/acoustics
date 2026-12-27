@@ -37,13 +37,18 @@
             let count = Swift.max(Int(clamping: count), 0)
             let draws = Threefry.Draws(key: Threefry.Key(seed: seed), item: 0, stream: 0x7477_6967)
             let ratio = Double.math.log(thickest.underlying / thinnest.underlying)
-            return (0..<count).map { index in
-                let k = UInt64(index) * 3
-                let diameter = thinnest.underlying * Double.math.exp(ratio * draws.unit(at: k, as: Double.self))
+            var next: UInt64 = 0
+            var twigs: [Self] = []
+            twigs.reserveCapacity(count)
+            for _ in 0..<count {
+                let diameter = thinnest.underlying * Double.math.exp(ratio * draws.unit(at: next, as: Double.self))
+                next += 1
                 let near = nearest.underlying
-                let distance = near.interpolated(to: farthest.underlying, at: draws.unit(at: k + 1, as: Double.self))
-                let alignment = 2 * draws.unit(at: k + 2, as: Double.self) - 1
-                return Self(
+                let distance = near.interpolated(to: farthest.underlying, at: draws.unit(at: next, as: Double.self))
+                next += 1
+                let alignment = 2 * draws.unit(at: next, as: Double.self) - 1
+                next += 1
+                let twig = Self(
                     cylinder: Acoustics.Turbulence.Cylinder(
                         diameter: Space.Physical.metres(diameter),
                         span: span,
@@ -53,7 +58,9 @@
                     distance: Space.Physical.metres(distance),
                     alignment: alignment
                 )
+                twigs.append(twig)
             }
+            return twigs
         }
     }
 #endif

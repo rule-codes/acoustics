@@ -54,6 +54,27 @@
             #expect(wind.pressures(count: 480, interval: Time.Duration.amount(1 / rate)).allSatisfy { $0 == .zero })
         }
 
+        @Test func `each twig of a thicket draws its own three numbers, in order`() {
+            let twigs = Acoustics.Turbulence.Body.thicket(
+                count: 3,
+                thinnest: Space.Physical.metres(0.002),
+                thickest: Space.Physical.metres(0.02),
+                span: Space.Physical.metres(0.3),
+                lift: 0.5,
+                correlation: 5,
+                nearest: Space.Physical.metres(2),
+                farthest: Space.Physical.metres(10),
+                seed: 1
+            )
+            let drawn = twigs.flatMap { [$0.cylinder.diameter.underlying, $0.distance.underlying, $0.alignment] }
+            let expected: [Double] = [
+                0.010241208551816651, 2.640351604181764, -0.7016589955520682,
+                0.00219713732796238, 9.418418659831865, 0.5893108803052496,
+                0.0024208022287020335, 6.1246785388205796, -0.4088652654938083,
+            ]
+            #expect(drawn == expected)
+        }
+
         @Test func `a thicket is the same for the same seed and spreads its twigs as asked`() {
             let twigs = Acoustics.Turbulence.Body.thicket(
                 count: 40,
