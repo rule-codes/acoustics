@@ -13,12 +13,13 @@
 
             @usableFromInline
             init(_ points: Int, memory parts: Int = 0) {
-                now = [Double](repeating: 0, count: points)
+                now = [Double](repeating: 0, count: Swift.max(points, 0))
                 before = now
                 ahead = now
                 bend = now
                 bent = now
-                kept = [Double](repeating: 0, count: parts * points)
+                let (size, overflow) = now.count.multipliedReportingOverflow(by: Swift.max(parts, 0))
+                kept = [Double](repeating: 0, count: overflow ? 0 : Swift.max(size, 0))
             }
         }
     }
@@ -33,7 +34,6 @@
             steep: Double,
             pulls: [Double] = []
         ) {
-            let last = now.endIndex - 1
             let points = now.count
             var bending: [Double] = []
             swap(&bending, &self.bend)
@@ -41,7 +41,7 @@
                 let now = self.now.span
                 var bend = bending.mutableSpan
                 var index = 1
-                while index < last {
+                while index + 1 < now.count, index < bend.count {
                     bend[index] = now[index + 1] - 2 * now[index] + now[index - 1]
                     index += 1
                 }
@@ -54,14 +54,14 @@
             let before = self.before.span
             let bend = self.bend.span
             let bent = self.bent.span
-            let kept = self.kept.span
+            var kept = self.kept[...]
             let pulls = pulls.span
             var ahead = going.mutableSpan
             let parts = pulls.count
             let shared = 1 + steady
             let kept0 = 1 - steady
             var index = 1
-            while index < last {
+            while index + 1 < bend.count, index < now.count, index < before.count, index < bent.count, index < ahead.count {
                 let curve = bend[index]
                 let sharp = bend[index - 1] - 2 * curve + bend[index + 1]
                 ahead[index] =
@@ -72,10 +72,12 @@
             var part = 0
             while part < parts {
                 let pull = pulls[part]
-                let base = part * points
+                let slice = kept.prefix(points)
+                kept = kept.dropFirst(slice.count)
+                let row = slice.span
                 index = 1
-                while index < last {
-                    let remembered = kept[base + index + 1] - 2 * kept[base + index] + kept[base + index - 1]
+                while index + 1 < row.count, index < bend.count, index < ahead.count {
+                    let remembered = row[index + 1] - 2 * row[index] + row[index - 1]
                     ahead[index] += pull * (bend[index] - remembered) / shared
                     index += 1
                 }
@@ -83,7 +85,7 @@
             }
             guard steep != 0 else { return }
             index = 1
-            while index < last {
+            while index + 1 < bend.count, index + 1 < bent.count, index < ahead.count {
                 let sharp = bend[index - 1] - 2 * bend[index] + bend[index + 1]
                 let sharpened = bent[index - 1] - 2 * bent[index] + bent[index + 1]
                 ahead[index] -= steep * (sharp - sharpened) / shared
@@ -93,7 +95,7 @@
 
         @usableFromInline
         mutating func turn(end: Double, follows: [Double] = []) {
-            ahead[ahead.endIndex - 1] = end
+            if !ahead.isEmpty { ahead[ahead.endIndex - 1] = end }
             swap(&before, &now)
             swap(&now, &ahead)
             swap(&bent, &bend)
@@ -104,16 +106,14 @@
             defer { swap(&keeping, &kept) }
             let now = self.now.span
             var kept = keeping.mutableSpan
-            var part = 0
-            while part < follows.count {
-                let follow = follows[part]
-                let base = part * points
+            var slot = 0
+            for follow in follows {
                 var index = 0
-                while index < points {
-                    kept[base + index] = kept[base + index].interpolated(to: now[index], at: follow)
+                while index < points, index < now.count, slot < kept.count {
+                    kept[slot] = kept[slot].interpolated(to: now[index], at: follow)
                     index += 1
+                    slot += 1
                 }
-                part += 1
             }
         }
     }

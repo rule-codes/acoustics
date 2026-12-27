@@ -5,6 +5,7 @@
             case vertex(Int)
             case velocity
             case frequency
+            case direction
             case singular
         }
     }
