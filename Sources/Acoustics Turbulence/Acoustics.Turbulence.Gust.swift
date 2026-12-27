@@ -41,7 +41,7 @@
             components: Cardinal = 256,
             seed: UInt64 = 0
         ) -> [Velocity.Value<Double>] {
-            let count = Int(clamping: count)
+            let count = Swift.max(Int(clamping: count), 0)
             let components = Int(clamping: components)
             let bands = self.bands(
                 duration: interval.underlying * Double(Swift.max(count, 1)),

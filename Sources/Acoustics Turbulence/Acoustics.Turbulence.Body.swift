@@ -34,7 +34,7 @@
             farthest: Space::Space.Length<Space.Physical, Double>,
             seed: UInt64 = 0
         ) -> [Self] {
-            let count = Int(clamping: count)
+            let count = Swift.max(Int(clamping: count), 0)
             let draws = Threefry.Draws(key: Threefry.Key(seed: seed), item: 0, stream: 0x7477_6967)
             let ratio = Double.math.log(thickest.underlying / thinnest.underlying)
             return (0..<count).map { index in

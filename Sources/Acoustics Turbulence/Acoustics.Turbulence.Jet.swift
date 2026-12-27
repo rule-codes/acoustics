@@ -53,8 +53,8 @@
             seed: UInt64 = 0
         ) -> [Pressure.Value<Double>] {
             let noise = turbulence(speeds: speeds, interval: interval, seed: seed)
-            return speeds.indices.map { index in
-                Pressure.pascals(pressure(speed: speeds[index], air: air, distance: distance).underlying * noise[index])
+            return zip(speeds, noise).map { speed, noise in
+                Pressure.pascals(pressure(speed: speed, air: air, distance: distance).underlying * noise)
             }
         }
 

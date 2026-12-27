@@ -31,19 +31,17 @@
                 seed: seed
             )
             var draws = Threefry.Generator(key: Threefry.Key(seed: seed), stream: 0x626F_6479)
-            var phasors: [(re: Double, im: Double)] = bodies.indices.map { _ in
+            var voices: [(body: Acoustics.Turbulence.Body, re: Double, im: Double, amplitude: Double?)] = bodies.map { body in
                 let phase = 2 * Double.pi * draws.unit(as: Double.self)
-                return (Double.math.cos(phase), Double.math.sin(phase))
+                return (body, Double.math.cos(phase), Double.math.sin(phase), nil)
             }
-            var amplitudes: [Double?] = Array(repeating: nil, count: bodies.count)
-            var out = [Double](repeating: 0, count: count)
-            var start = 0
-            while start < count {
-                let n = Swift.min(block, count - start)
+            var out = [Double](repeating: 0, count: Swift.max(count, 0))
+            for start in stride(from: 0, to: out.count, by: block) {
+                let n = Swift.min(block, out.count - start)
                 let t = (Double(start) + Double(n) / 2) * dt
                 let speed = Velocity.amount(Swift.max(0, gust.mean.underlying + bands.value(at: t)))
-                for index in bodies.indices {
-                    let body = bodies[index]
+                for index in voices.indices {
+                    let body = voices[index].body
                     let hertz = body.cylinder.shedding(speed: speed, air: air)?.underlying ?? 0
                     let target: Double
                     if hertz > 0, hertz * dt < 0.5 {
@@ -57,21 +55,23 @@
                     } else {
                         target = 0
                     }
-                    let from = amplitudes[index] ?? target
+                    let from = voices[index].amplitude ?? target
                     let step = (target - from) / Double(n)
                     let turn = 2 * Double.pi * hertz * dt
                     let c = Double.math.cos(turn)
                     let s = Double.math.sin(turn)
-                    var (re, im) = phasors[index]
-                    for j in (0..<n) {
-                        out[start + j] += (from + step * Double(j + 1)) * im
+                    var (re, im) = (voices[index].re, voices[index].im)
+                    var position = start
+                    for j in 1...block where j <= n && position >= 0 && position < out.count {
+                        out[position] += (from + step * Double(j)) * im
                         (re, im) = (re * c - im * s, re * s + im * c)
+                        position &+= 1
                     }
                     let norm = (re * re + im * im).squareRoot()
-                    phasors[index] = (re / norm, im / norm)
-                    amplitudes[index] = target
+                    voices[index].re = re / norm
+                    voices[index].im = im / norm
+                    voices[index].amplitude = target
                 }
-                start += n
             }
             return out.map { Pressure.pascals($0) }
         }

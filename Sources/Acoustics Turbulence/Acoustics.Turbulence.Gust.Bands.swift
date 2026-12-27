@@ -11,8 +11,8 @@
 
     extension Acoustics.Turbulence.Gust.Bands {
         func value(at t: Double) -> Double {
-            amplitudes.indices.reduce(0.0) { sum, k in
-                sum + amplitudes[k] * Double.math.cos(angular[k] * t + phases[k])
+            zip(amplitudes, zip(angular, phases)).reduce(0.0) { sum, band in
+                sum + band.0 * Double.math.cos(band.1.0 * t + band.1.1)
             }
         }
     }

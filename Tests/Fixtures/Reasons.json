@@ -96,5 +96,26 @@
     "claim": "precondition",
     "reason": "The subscript of RandomAccessCollection can neither throw nor return nothing, so its index is a precondition: a position from startIndex up to, not including, endIndex, which endIndex makes from elements.count. An exit test holds the first position past it.",
     "writer": 10007
+  },
+  {
+    "place": "Sources/Acoustics Turbulence/Acoustics.Turbulence.Cylinder.swift pressure unseen",
+    "digest": "68efeed4032a4d26-6f6d56c8634a6c52",
+    "claim": "safe",
+    "reason": "The magnitude of a Double has no precondition: it takes every value, no number and infinity included.",
+    "writer": 10233
+  },
+  {
+    "place": "Sources/Acoustics Turbulence/Acoustics.Turbulence.Wind.swift pressures precondition",
+    "digest": "329fc47f9d4b4a90-ef6c308ddfcd52ff",
+    "claim": "safe",
+    "reason": "stride(from:to:by:) stops only for a step of 0, and the step is the constant block, 32, written in this function.",
+    "writer": 10233
+  },
+  {
+    "place": "Sources/Acoustics Turbulence/Acoustics.Turbulence.Wind.swift pressures arithmetic",
+    "digest": "4748a0fd7638755d-ef6c308ddfcd52ff",
+    "claim": "safe",
+    "reason": "start comes from stride(from: 0, to: out.count, by: block), so it is at least 0 and below out.count, and the difference fits.",
+    "writer": 10233
   }
 ]

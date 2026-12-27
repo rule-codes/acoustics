@@ -34,17 +34,15 @@
             var previous = 0.0
             var out = [Pressure.Value<Double>]()
             out.reserveCapacity(count)
-            var index = 0
-            while index < count {
-                let share = Swift.min(Swift.max(jet.peak(speed: speeds[index]).underlying * dt, 1e-6), 0.45)
+            for ((speed, noise), heat) in zip(zip(speeds, noise), heat) {
+                let share = Swift.min(Swift.max(jet.peak(speed: speed).underlying * dt, 1e-6), 0.45)
                 let g = Double.math.tan(Double.pi * share)
-                let v = (noise[index] - state) * g / (1 + g)
+                let v = (noise - state) * g / (1 + g)
                 let low = v + state
                 state = low + v
-                let released = heat[index].underlying * (1 + flicker * 2 * low)
+                let released = heat.underlying * (1 + flicker * 2 * low)
                 out.append(Pressure.pascals(scale * (released - previous) / dt))
                 previous = released
-                index += 1
             }
             return out
         }
