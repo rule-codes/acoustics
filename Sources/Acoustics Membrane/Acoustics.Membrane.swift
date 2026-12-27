@@ -111,10 +111,13 @@
             let radius = radius.underlying
             let across = 2 * Double.pi * frequency.underlying / air.speed.underlying * Double.math.sin(angle.underlying)
             let along = wavenumber(of: mode).underlying
-            var apart = along * along - across * across
-            if apart.magnitude < 1e-9 * along * along { apart = 1e-9 * along * along }
+            let apart = along * along - across * across
+            let edge = edge(of: mode)
+            if apart.magnitude < 1e-9 * along * along {
+                return Space::Space.Area<Space.Physical>.amount(Double.pi * radius * radius * edge * edge)
+            }
             return Space::Space.Area<Space.Physical>.amount(
-                2 * Double.pi * radius * along * edge(of: mode) * Bessel.First<Double>(order: mode.diameters).value(at: across * radius)
+                2 * Double.pi * radius * along * edge * Bessel.First<Double>(order: mode.diameters).value(at: across * radius)
                     / apart
             )
         }

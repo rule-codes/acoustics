@@ -49,5 +49,26 @@
             let mode = Acoustics.Membrane.Mode(diameters: Cardinal(UInt.max), circles: 1, zero: 3)
             #expect(Self.head().stretch(of: mode) == 0)
         }
+
+        @Test(arguments: [1.0001, 2, -1.0001])
+        func `Past its rim a head does not move, and at its rim it is still`(part: Double) {
+            let head = Self.head()
+            for mode in head.modes(below: 600) {
+                #expect(head.shape(of: mode, at: Space.Physical.metres(part * head.radius.underlying)) == 0)
+                #expect(head.shape(of: mode, at: Space.Physical.metres(part.sign == .minus ? -0.3 : 0.3)).magnitude < 1e-12)
+            }
+        }
+
+        @Test(arguments: [0, 1e-11, -1e-11, 1e-10, -1e-10, 1e-7, -1e-7])
+        func `Seen along its plane by a wave as long as its own, a mode shows π R² J₍ₘ₊₁₎(z)²`(off: Double) {
+            let head = Self.head()
+            for mode in head.modes(below: 600) {
+                let along = head.wavenumber(of: mode).underlying
+                let matched = along * Acoustics.Air.room.speed.underlying / (2 * Double.pi)
+                let shown = head.area(of: mode, at: Frequency.hertz(matched * (1 + off)), tilted: Angle.Radian.amount(Double.pi / 2))
+                let edge = Bessel.First<Double>(order: mode.diameters + 1).value(at: mode.zero)
+                #expect((shown.underlying / (Double.pi * 0.3 * 0.3 * edge * edge) - 1).magnitude < 1e-5)
+            }
+        }
     }
 #endif

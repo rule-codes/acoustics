@@ -15,7 +15,7 @@
 
         @Test
         func `Acoustics.Tube.init(_:stepped:losing:ending:steepening:in:) of 64 areas, steepened`() {
-            Self.record("Acoustics.Tube.init(_:stepped:losing:ending:steepening:in:)", expected: 15) {
+            Self.record("Acoustics.Tube.init(_:stepped:losing:ending:steepening:in:)", expected: 5) {
                 Benchmark.consume(
                     Acoustics.Tube(Self.tubeAreas, stepped: Self.tubeRate, losing: Self.tubeLosing, steepening: Self.tubeSteepening)
                 )
@@ -41,7 +41,7 @@
         func `Acoustics.Tube.shape(_:) of a tube to the areas it has`() {
             var tube = Self.tubeTube
             tube.shape(Self.tubeAreas)
-            Self.record("Acoustics.Tube.shape(_:)", expected: 4) {
+            Self.record("Acoustics.Tube.shape(_:)", expected: 0) {
                 tube.shape(Self.tubeAreas)
                 Benchmark.consume(tube.radiated)
             }
@@ -56,7 +56,7 @@
 
         @Test
         func `Acoustics.Tube.resonance(near:) of 64 sections`() {
-            Self.record("Acoustics.Tube.resonance(near:)", expected: 150) {
+            Self.record("Acoustics.Tube.resonance(near:)", expected: 136) {
                 Benchmark.consume(Self.tubeTube.resonance(near: Self.tubeLosing))
             }
         }
