@@ -100,7 +100,7 @@
 
         @Test
         func `Acoustics.Cavity.Coupling.init solves a piston and a hole`() {
-            Self.record("Acoustics.Cavity.Coupling.init(_:walls:openings:count:)", expected: 179) {
+            Self.record("Acoustics.Cavity.Coupling.init(_:walls:openings:count:)", expected: 166) {
                 do {
                     Benchmark.consume(
                         try Acoustics.Cavity.Coupling(Self.cavityAir, walls: Self.cavityWalls, openings: Self.cavityOpenings, count: 2)
@@ -111,7 +111,7 @@
 
         @Test
         func `Acoustics.Cavity.Coupling.radiated sums the volume velocities`() {
-            Self.record("Acoustics.Cavity.Coupling.radiated(toward:)", expected: 75) {
+            Self.record("Acoustics.Cavity.Coupling.radiated(toward:)", expected: 66) {
                 Benchmark.consume(Self.cavityCoupling.radiated(toward: [Self.cavityUp]))
             }
         }
@@ -180,7 +180,7 @@
 
         @Test
         func `Acoustics.Cavity.Modes.init solves a box of air`() {
-            Self.record("Acoustics.Cavity.Modes.init(_:count:air:)", expected: 301) {
+            Self.record("Acoustics.Cavity.Modes.init(_:count:air:)", expected: 290) {
                 do {
                     Benchmark.consume(try Acoustics.Cavity.Modes(Self.cavityBox, count: 1, air: .room))
                 } catch {}

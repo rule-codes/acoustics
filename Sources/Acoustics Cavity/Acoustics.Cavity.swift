@@ -14,6 +14,10 @@
         }
     }
 
+    extension Acoustics.Cavity {
+        func corners(_ face: [Int]) -> [Point<3, Double>] { face.map { vertices[$0] } }
+    }
+
     extension Acoustics.Cavity: Hashable {}
     extension Acoustics.Cavity: Sendable {}
 #endif

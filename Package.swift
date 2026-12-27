@@ -125,6 +125,8 @@ let package = Package(
                 .target(name: "Acoustics Plate"),
                 .target(name: "Acoustics Shell"),
                 .product(name: "Mesh", package: "mesh", condition: .when(traits: ["Cavity"])),
+                .product(name: "Numeric", package: "numeric"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
         .target(

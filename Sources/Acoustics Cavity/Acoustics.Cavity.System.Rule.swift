@@ -7,7 +7,7 @@
         struct Rule {
             let shapes: [Galerkin.Shape<Double>]
             let weights: [Double]
-            let turned: [Int]
+            let zero: [Double]
         }
     }
 #endif

@@ -7,7 +7,8 @@
         internal struct System {
             let stiffness: Sparse.Symmetric<Double>
             let mass: Sparse.Symmetric<Double>
-            let pressure: [Int?]
+            let open: Set<Int>
+            let zero: [Double]
         }
     }
 
@@ -24,21 +25,22 @@
             let hexahedron = Rule(
                 shapes: cube.points.map { Galerkin.Reference.Hexahedron.shape(at: $0) },
                 weights: cube.weights,
-                turned: [4, 5, 6, 7, 0, 1, 2, 3]
+                zero: [Double](repeating: 0, count: 64)
             )
             let tetrahedron = Rule(
                 shapes: simplex.points.map { Galerkin.Reference.Tetrahedron.shape(at: $0) },
                 weights: simplex.weights,
-                turned: [0, 2, 1, 3]
+                zero: [Double](repeating: 0, count: 16)
             )
 
             let unknowns = Galerkin.Unknowns(
                 vertices: Cardinal(UInt(points.count)),
                 components: 1,
-                held: Dictionary(uniqueKeysWithValues: cavity.open.map { ($0, [0]) })
+                held: cavity.open.reduce(into: [:]) { held, vertex in held[vertex] = [0] }
             )
             var stiffness = Galerkin.Assembly<Double>(unknowns)
             var mass = stiffness
+            var terms: [(x: Double, y: Double, z: Double, value: Double)] = []
             for (index, cell) in cavity.cells.enumerated() {
                 let rule: Rule
                 switch cell.count {
@@ -47,33 +49,36 @@
                 default: throw .cell(index)
                 }
                 guard cell.allSatisfy({ points.indices.contains($0) }) else { throw .cell(index) }
+                func jacobians(_ corners: [Int]) -> [Galerkin.Jacobian<Double>.Solid] {
+                    let corners = cavity.corners(corners)
+                    return rule.shapes.map { Galerkin.Jacobian.Solid($0, corners: corners) }
+                }
                 var corners = cell
-                var jacobians = rule.shapes.map { Galerkin.Jacobian.Solid($0, corners: corners.map { points[$0] }) }
-                if jacobians.allSatisfy({ $0.determinant < 0 }) {
-                    corners = rule.turned.map { cell[$0] }
-                    jacobians = rule.shapes.map { Galerkin.Jacobian.Solid($0, corners: corners.map { points[$0] }) }
+                var solids = jacobians(corners)
+                if solids.allSatisfy({ $0.determinant < 0 }) {
+                    corners = cell.count == 4 ? [cell[0], cell[2], cell[1], cell[3]] : Array(cell.suffix(4) + cell.prefix(4))
+                    solids = jacobians(corners)
                 }
-                guard jacobians.allSatisfy({ $0.determinant > 0 }) else { throw .cell(index) }
-                let n = corners.count
-                var k = [Double](repeating: 0, count: n * n)
-                var m = k
-                for (point, (shape, jacobian)) in zip(rule.weights, zip(rule.shapes, jacobians)) {
-                    let volume = point * jacobian.determinant
-                    let gradient = jacobian.gradients(shape)
-                    for a in (0..<n) {
-                        for b in (a..<n) {
-                            let dot =
-                                gradient.x[a] * gradient.x[b] + gradient.y[a] * gradient.y[b]
-                                + gradient.z[a] * gradient.z[b]
-                            k[n * a + b] += volume * dot
-                            m[n * a + b] += volume * shape.values[a] * shape.values[b]
-                        }
+                guard solids.allSatisfy({ $0.determinant > 0 }) else { throw .cell(index) }
+                var k = rule.zero
+                var m = rule.zero
+                for (weight, (shape, solid)) in zip(rule.weights, zip(rule.shapes, solids)) {
+                    let volume = weight * solid.determinant
+                    let gradient = solid.gradients(shape)
+                    terms.removeAll(keepingCapacity: true)
+                    for (_, (((x, y), z), value)) in zip(corners, zip(zip(zip(gradient.x, gradient.y), gradient.z), shape.values)) {
+                        terms.append((x, y, z, value))
                     }
-                }
-                for a in (0..<n) {
-                    for b in (0..<a) {
-                        k[n * a + b] = k[n * b + a]
-                        m[n * a + b] = m[n * b + a]
+                    var place = 0
+                    for row in terms.indices {
+                        let a = terms[row]
+                        place += row
+                        for column in row..<terms.count {
+                            let b = terms[column]
+                            k[place] += volume * (a.x * b.x + a.y * b.y + a.z * b.z)
+                            m[place] += volume * a.value * b.value
+                            place += 1
+                        }
                     }
                 }
                 stiffness.add(k, at: corners)
@@ -81,13 +86,18 @@
             }
             self.stiffness = stiffness.matrix
             self.mass = mass.matrix
-            self.pressure = points.indices.map { unknowns[Ordinal(UInt($0)), 0].map(Int.init(bitPattern:)) }
+            self.open = cavity.open
+            self.zero = [Double](repeating: 0, count: points.count)
         }
 
         func mode(_ pair: Eigen.Pair<Double>, speed: Double) -> Acoustics.Cavity.Mode {
-            var shape = pressure.map { $0.map { pair.vector[$0] } ?? 0 }
+            var shape = zero
+            var values = pair.vector.makeIterator()
+            for vertex in shape.indices where !open.contains(vertex) {
+                if let value = values.next() { shape[vertex] = value }
+            }
             var peak = 0.0
-            for value in shape where Swift.abs(value) > Swift.abs(peak) { peak = value }
+            for value in shape where value.magnitude > peak.magnitude { peak = value }
             if peak != 0 {
                 for index in shape.indices { shape[index] /= peak }
             }
