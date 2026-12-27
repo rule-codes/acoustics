@@ -46,5 +46,58 @@
             }
             #expect(bridge.heard[0] != 0)
         }
+
+        @Test(arguments: [0, 1])
+        func `A body with fewer than two ports does not move the end in the direction it lacks`(ports: Int) {
+            var string = `Acoustics Tests`.string()
+            string.displace(`Acoustics Tests`.pulled(.init(up: 0.004, across: 0.007), at: 0.86))
+            let body = Acoustics.Resonator(
+                [
+                    .init(
+                        frequency: Frequency.hertz(98),
+                        decay: 3,
+                        mass: 0.4,
+                        reach: 0,
+                        driven: [Double](repeating: 0.5, count: ports),
+                        heard: [.init(moving: 1)]
+                    )
+                ],
+                every: Time.Duration.seconds(`Acoustics Tests`.interval)
+            )
+            var bridge = Acoustics.String.Bridge(strings: [string], body: body)
+            var plain = body
+            for _ in 0..<64 {
+                bridge.advance()
+                let pull = string.pull
+                plain.advance(driven: [pull.up, pull.across])
+                string.advance(end: .init(up: plain.felt.first ?? .zero, across: .zero))
+            }
+            #expect(bridge.heard == plain.heard)
+            #expect(bridge.strings[0].shape.map(\.up) == string.shape.map(\.up))
+            #expect(bridge.strings[0].shape.map(\.across) == string.shape.map(\.across))
+        }
+
+        @Test func `A string without a flag in a shorter list of still strings sounds`() {
+            var string = `Acoustics Tests`.string()
+            string.displace(`Acoustics Tests`.pulled(.init(up: 0.004, across: 0.007), at: 0.86))
+            let body = Acoustics.Resonator(
+                [
+                    .init(
+                        frequency: Frequency.hertz(98),
+                        decay: 3,
+                        mass: 0.4,
+                        reach: 0,
+                        driven: [0.5, 0.3, 0.2, 0.1],
+                        heard: [.init(moving: 1)]
+                    )
+                ],
+                every: Time.Duration.seconds(`Acoustics Tests`.interval)
+            )
+            var bridge = Acoustics.String.Bridge(strings: [string, string], body: body)
+            bridge.still = [true]
+            for _ in 0..<64 { bridge.advance() }
+            #expect(bridge.strings[0].shape.map(\.up) == string.shape.map(\.up))
+            #expect(bridge.strings[1].shape.map(\.up) != string.shape.map(\.up))
+        }
     }
 #endif

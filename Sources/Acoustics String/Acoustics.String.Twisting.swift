@@ -24,7 +24,7 @@
                 self.rising = rising
                 let steadily = Swift.max(0, loss * speed * first / 2 - rising * first * first)
                 let least = (speed * speed * interval * interval + 4 * rising * interval).squareRoot()
-                count = Swift.max(2, Int(length / least))
+                count = Swift.max(2, Int(Int32(exactly: (length / least).rounded(.down)) ?? 2))
                 spacing = length / Double(count)
                 wave = speed * speed * interval * interval / (spacing * spacing)
                 rise = 2 * rising * interval / (spacing * spacing)
@@ -46,7 +46,8 @@
         @usableFromInline
         func beside(_ place: Double) -> (index: Int, near: Double, far: Double) {
             let along = Swift.min(Swift.max(place / spacing, 0), Double(count))
-            let index = Swift.min(Int(along.rounded(.down)), count - 1)
+            guard let whole = Int(exactly: along.rounded(.down)) else { return (0, 0, 0) }
+            let index = Swift.min(whole, count - 1)
             let far = along - Double(index)
             return (index, index > 0 ? 1 - far : 0, index + 1 < count ? far : 0)
         }
@@ -56,13 +57,18 @@
             let taut = pull / spacing
             let lagging = inertia * rising / (2 * interval * spacing)
             var total = 0.0
-            for index in line.now.indices.dropFirst() {
-                let speed = index == line.now.endIndex - 1 ? 0 : (line.now[index] - line.before[index]) / interval
-                let stretch = line.now[index] - line.now[index - 1]
-                let stretched = line.before[index] - line.before[index - 1]
+            var points = zip(line.now, line.before).makeIterator()
+            guard var left = points.next() else { return total }
+            var following = points.next()
+            while let point = following {
+                following = points.next()
+                let speed = following == nil ? 0 : (point.0 - point.1) / interval
+                let stretch = point.0 - left.0
+                let stretched = point.1 - left.1
                 total += inertia * spacing * speed * speed / 2
                 total += taut * stretch * stretched / 2
                 total -= lagging * (stretch - stretched) * (stretch - stretched)
+                left = point
             }
             return total
         }

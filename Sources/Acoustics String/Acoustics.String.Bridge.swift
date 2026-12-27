@@ -33,8 +33,10 @@
                     unread = still.flatMap { [$0, $0] }
                 }
                 body.advance(driven: forces, unread: unread)
-                for index in strings.indices where still.isEmpty || !still[index] {
-                    strings[index].advance(end: .init(up: body.felt[2 * index], across: body.felt[2 * index + 1]))
+                var felt = body.felt.makeIterator()
+                for index in strings.indices {
+                    let end = Acoustics.String.Offset(up: felt.next() ?? .zero, across: felt.next() ?? .zero)
+                    if !rests(index) { strings[index].advance(end: end) }
                 }
                 return
             }
@@ -46,8 +48,11 @@
                 across += pull.across.underlying
             }
             body.advance(driven: [Force.newtons(up), Force.newtons(across)])
-            let end = Acoustics.String.Offset(up: body.felt[0], across: body.felt[1])
-            for index in strings.indices where still.isEmpty || !still[index] { strings[index].advance(end: end) }
+            var felt = body.felt.makeIterator()
+            let end = Acoustics.String.Offset(up: felt.next() ?? .zero, across: felt.next() ?? .zero)
+            for index in strings.indices where !rests(index) { strings[index].advance(end: end) }
         }
+
+        func rests(_ index: Int) -> Bool { index < still.count && still[index] }
     }
 #endif
