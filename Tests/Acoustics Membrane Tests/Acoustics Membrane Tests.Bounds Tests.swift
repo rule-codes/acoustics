@@ -66,7 +66,7 @@
                 let along = head.wavenumber(of: mode).underlying
                 let matched = along * Acoustics.Air.room.speed.underlying / (2 * Double.pi)
                 let shown = head.area(of: mode, at: Frequency.hertz(matched * (1 + off)), tilted: Angle.Radian.amount(Double.pi / 2))
-                let edge = Bessel.First<Double>(order: mode.diameters + 1).value(at: mode.zero)
+                let edge = Bessel.First<Double>(order: mode.diameters.add.saturating(1)).value(at: mode.zero)
                 #expect((shown.underlying / (Double.pi * 0.3 * 0.3 * edge * edge) - 1).magnitude < 1e-5)
             }
         }

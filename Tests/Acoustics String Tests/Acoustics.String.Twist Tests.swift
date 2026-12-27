@@ -77,6 +77,18 @@
             return (Double(regular) / 40, Double(tail.count) / 40)
         }
 
+        @Test func `A twist without speed, without inertia or with a loss below zero is none`() {
+            func twist(speed: Double = 2_000, inertia: Double = 2e-8, loss: Double = 0) -> Acoustics.String.Twist? {
+                .init(speed: Velocity.amount(speed), inertia: Density.Linear.amount(inertia), loss: Loss.amount(loss))
+            }
+            #expect(twist() != nil)
+            #expect(twist(speed: 0) == nil)
+            #expect(twist(speed: .nan) == nil)
+            #expect(twist(inertia: 0) == nil)
+            #expect(twist(loss: -0.01) == nil)
+            #expect(Acoustics.String.Twist.solid(density: .zero, speed: Velocity.amount(2_000), loss: .zero) == nil)
+        }
+
         @Test func `With no bow the twist changes no bit`() {
             var plain = Self.string(twisting: false)
             var twisted = Self.string(twisting: true)
@@ -96,8 +108,8 @@
             #expect(plain.pull == twisted.pull)
         }
 
-        @Test func `The twist's grid steps its speed`() {
-            let twist = Self.twist
+        @Test func `The twist's grid steps its speed`() throws {
+            let twist = try #require(Self.twist)
             #expect((twist.impedance - Self.density / 2 * twist.speed.underlying).magnitude < 1e-12)
             let ratio = twist.impedance / Self.impedance
             let across = (Self.tension / Self.density).squareRoot()

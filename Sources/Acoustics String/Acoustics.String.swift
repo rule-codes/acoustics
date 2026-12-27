@@ -74,7 +74,7 @@
                         damping: damping,
                         interval: interval.underlying
                     )
-                    let next = length.underlying / Double(grid.count)
+                    let next = length.underlying / grid.count
                     if next == spacing { break }
                     spacing = next
                 }
@@ -135,7 +135,7 @@
                     interval: interval.underlying
                 )
                 self.stepped = Rigidity.Flexural.amount(grid.stepped)
-                self.count = grid.count
+                self.count = Swift.max(2, Int(Int32(exactly: grid.count) ?? 2))
                 let spacing = length / Double(count)
                 self.spacing = Space.Physical.metres(spacing)
                 let step = interval.underlying * interval.underlying
@@ -159,19 +159,19 @@
             stiffness: Double,
             damping: Damping,
             interval: Double
-        ) -> (count: Int, stepped: Double) {
+        ) -> (count: Double, stepped: Double) {
             let step = interval * interval
             let wave = (tension / density + damping.strength) * step + 4 * damping.rising.underlying * interval
             let steep = 64 * damping.steep * interval
-            func points(_ stiff: Double) -> Int {
+            func points(_ stiff: Double) -> Double {
                 let least = ((wave + (wave * wave + 16 * stiff / density * step + steep).squareRoot()) / 2)
                     .squareRoot()
-                return Swift.max(2, Int(length / least))
+                return Swift.max(2, (length / least).rounded(.down))
             }
             var sized = stiffness
             var raised = stiffness
             for _ in 0..<8 {
-                let spacing = length / Double(points(sized))
+                let spacing = length / points(sized)
                 let speed = tension / density
                 raised = stiffness + density * speed * (spacing * spacing - speed * step) / 12
                 if raised <= sized { break }
@@ -203,8 +203,8 @@
         }
 
         public var shape: [Offset<Space::Space.Measure<1, Space.Physical>>] {
-            up.now.indices.map {
-                Offset(up: Space.Physical.metres(up.now[$0]), across: Space.Physical.metres(across.now[$0]))
+            zip(up.now, across.now).map {
+                Offset(up: Space.Physical.metres($0), across: Space.Physical.metres($1))
             }
         }
 
@@ -220,38 +220,47 @@
 
         @usableFromInline
         static func pull(_ line: Line, _ taut: Double, _ stiff: Double) -> Double {
-            let last = line.now.endIndex - 1
-            let curve = last >= 2 ? line.now[last] - 2 * line.now[last - 1] + line.now[last - 2] : 0
-            return -taut * (line.now[last] - line.now[last - 1]) - stiff * curve
+            var (second, next, end) = (0.0, 0.0, 0.0)
+            for point in line.now.suffix(3) { (second, next, end) = (next, end, point) }
+            return -taut * (end - next) - stiff * (end - 2 * next + second)
         }
 
         public mutating func displace(
             _ shape: (Space::Space.Length<Space.Physical, Double>) -> Offset<Space::Space.Measure<1, Space.Physical>>
         ) {
+            var rising: [Double] = []
+            var sliding: [Double] = []
+            rising.reserveCapacity(up.now.count)
+            sliding.reserveCapacity(across.now.count)
             for index in up.now.indices {
                 let offset = index == 0 ? Offset.zero : shape(Space.Physical.metres(Double(index) * spacing.underlying))
-                up.now[index] = offset.up.underlying
-                up.before[index] = offset.up.underlying
-                across.now[index] = offset.across.underlying
-                across.before[index] = offset.across.underlying
+                rising.append(offset.up.underlying)
+                sliding.append(offset.across.underlying)
             }
-            up.bent = Self.bend(up.before)
-            across.bent = Self.bend(across.before)
+            rest(&up, at: rising)
+            rest(&across, at: sliding)
             pattern = []
-            for part in damping.memory.indices {
-                for index in up.now.indices {
-                    up.kept[part * up.now.count + index] = up.now[index]
-                    across.kept[part * across.now.count + index] = across.now[index]
-                }
-            }
+        }
+
+        func rest(_ line: inout Line, at points: [Double]) {
+            line.now = points
+            line.before = points
+            line.bent = Self.bend(points)
+            line.kept.removeAll(keepingCapacity: true)
+            for _ in damping.memory { line.kept.append(contentsOf: points) }
         }
 
         @usableFromInline
         static func bend(_ line: [Double]) -> [Double] {
-            line.indices.map { index in
-                index == 0 || index == line.endIndex - 1
-                    ? 0 : line[index + 1] - 2 * line[index] + line[index - 1]
+            var bent: [Double] = []
+            bent.reserveCapacity(line.count)
+            var (second, next) = (0.0, 0.0)
+            for (index, point) in line.enumerated() {
+                if index > 1 { bent.append(point - 2 * next + second) }
+                if index == 0 || index == line.endIndex - 1 { bent.append(0) }
+                (second, next) = (next, point)
             }
+            return bent
         }
 
         public var energy: Energy.Value<Double> {
@@ -263,32 +272,32 @@
             let presses = fingers.isEmpty ? [] : presses()
             let regions = regions(presses)
             var total = 0.0
+            var firm = [Double](repeating: stiff, count: top.count)
+            for region in regions {
+                for index in region.removed { firm[index, beyond: 0] = 0 }
+            }
             for line in [up, across] {
-                let curve = Self.bend(line.now)
-                let curved = Self.bend(line.before)
-                var region = 0
-                for index in line.now.indices.dropFirst() {
-                    let speed =
-                        index == line.now.endIndex - 1 ? 0 : (line.now[index] - line.before[index]) / interval
+                var last = (now: 0.0, before: 0.0)
+                let curves = zip(firm, zip(Self.bend(line.now), Self.bend(line.before)))
+                for (index, ((now, before), (firm, (curve, curved)))) in zip(zip(line.now, line.before), curves).enumerated() {
+                    defer { last = (now, before) }
+                    guard index > 0 else { continue }
+                    let speed = index == line.now.endIndex - 1 ? 0 : (now - before) / interval
                     total += density * spacing * speed * speed / 2
-                    total +=
-                        taut * (line.now[index] - line.now[index - 1])
-                        * (line.before[index] - line.before[index - 1]) / 2
-                    while region < regions.count, regions[region].removed.upperBound <= index { region += 1 }
-                    if region == regions.count || !regions[region].removed.contains(index) {
-                        total += stiff * curve[index] * curved[index] / 2
+                    total += taut * (now - last.now) * (before - last.before) / 2
+                    total += firm * curve * curved / 2
+                }
+                var remembered = line.kept[...]
+                for part in damping.memory {
+                    let lags = zip(line.now, remembered).lazy.map { $0 - $1 }
+                    for (lag, next) in zip(lags, lags.dropFirst()) {
+                        total += density * part.strength * (next - lag) * (next - lag) / (2 * spacing)
                     }
-                    for (number, part) in damping.memory.enumerated() {
-                        let kept = number * line.now.count + index
-                        let strain = line.now[index] - line.now[index - 1] - line.kept[kept] + line.kept[kept - 1]
-                        total += density * part.strength * strain * strain / (2 * spacing)
-                    }
+                    remembered = remembered.dropFirst(line.now.count)
                 }
             }
             let kept = patterned
-            var inside = [Bool](repeating: false, count: count + 1)
             for region in regions {
-                for vertex in region.vertices where vertex >= 0 { inside[vertex] = true }
                 for before in [false, true] {
                     var level =
                         vertices(region, before ? up.before : up.now, before ? across.before : across.now, before: before)
@@ -299,9 +308,9 @@
                     total += stored(region, presses, level.0, level.1) / 2
                 }
             }
-            for index in up.now.indices.dropFirst().dropLast() where !inside[index] {
-                total += lying(index, up.now[index]) / 2
-                total += lying(index, up.before[index]) / 2
+            for (index, floor) in floors(outside: regions).enumerated().dropFirst().dropLast() {
+                total += lying(floor, up.now[index, beyond: 0]) / 2
+                total += lying(floor, up.before[index, beyond: 0]) / 2
             }
             if let twisting { total += twisting.energy(interval) }
             return Energy.joules(total)
@@ -309,16 +318,28 @@
     }
 
     extension Acoustics.String {
+        func floors(outside regions: [Region]) -> [Double] {
+            var floors = top
+            for region in regions {
+                for vertex in region.vertices { floors[vertex, beyond: 0] = -Double.infinity }
+            }
+            return floors
+        }
+
+        static func slot(of vertex: Int) -> Int { 4 &* ~vertex }
+
         @usableFromInline
-        func lying(_ index: Int, _ up: Double) -> Double {
-            guard let board, top[index] > up else { return 0 }
-            return spacing.underlying * board.contact.energy(pressed: Space.Physical.metres(top[index] - up)).underlying
+        func lying(_ index: Int, _ up: Double) -> Double { lying(top[index, beyond: -Double.infinity], up) }
+
+        func lying(_ floor: Double, _ up: Double) -> Double {
+            guard let board else { return 0 }
+            return spacing.underlying * board.contact.energy(pressed: Space.Physical.metres(floor - up)).underlying
         }
 
         @usableFromInline
-        func lifting(_ index: Int, _ up: Double) -> Double {
-            guard let board, top[index] > up else { return 0 }
-            return spacing.underlying * board.contact.force(pressed: Space.Physical.metres(top[index] - up)).underlying
+        func lifting(_ floor: Double, _ up: Double) -> Double {
+            guard let board else { return 0 }
+            return spacing.underlying * board.contact.force(pressed: Space.Physical.metres(floor - up)).underlying
         }
 
         @usableFromInline
@@ -335,10 +356,10 @@
                     )
                     var unused: [Double] = []
                     level = solve(region, presses, from: level, toward: level, start: level, .rest, factored: &unused)
-                    for index in region.vertices.indices where region.vertices[index] < 0 {
-                        let base = 4 * (-1 - region.vertices[index]) + (before ? 2 : 0)
-                        held[base] = level.0[index]
-                        held[base + 1] = level.1[index]
+                    for (vertex, (rising, sliding)) in zip(region.vertices, zip(level.0, level.1)) where vertex < 0 {
+                        let slot = Self.slot(of: vertex) &+ (before ? 2 : 0)
+                        held[slot, beyond: 0] = rising
+                        held[slot &+ 1, beyond: 0] = sliding
                     }
                 }
             }
@@ -362,90 +383,77 @@
             let mass = density * spacing * (1 + steady)
             let slack = step / mass
             let (presses, regions) = laid()
-            var inside = [Bool](repeating: false, count: regions.isEmpty ? 0 : count + 1)
-            if regions.isEmpty, !pattern.isEmpty {
+            if regions.isEmpty {
                 pattern = []
                 held = []
                 factorings = []
-            }
-            if !regions.isEmpty {
-                up.ahead[count] = end.up.underlying
-                across.ahead[count] = end.across.underlying
+            } else {
+                up.ahead[count, beyond: 0] = end.up.underlying
+                across.ahead[count, beyond: 0] = end.across.underlying
                 if !patterned { keep(presses, regions) }
                 let shared = 1 + steady
                 for region in regions {
-                    for vertex in region.vertices where vertex >= 0 { inside[vertex] = true }
                     for index in region.removed {
-                        let upCurve = up.bend[index] * stiff / shared
-                        let acrossCurve = across.bend[index] * stiff / shared
-                        up.ahead[index - 1] += upCurve
-                        up.ahead[index] -= 2 * upCurve
-                        up.ahead[index + 1] += upCurve
-                        across.ahead[index - 1] += acrossCurve
-                        across.ahead[index] -= 2 * acrossCurve
-                        across.ahead[index + 1] += acrossCurve
+                        let upCurve = up.bend[index, beyond: 0] * stiff / shared
+                        let acrossCurve = across.bend[index, beyond: 0] * stiff / shared
+                        up.ahead[index &- 1, beyond: 0] += upCurve
+                        up.ahead[index, beyond: 0] -= 2 * upCurve
+                        up.ahead[index &+ 1, beyond: 0] += upCurve
+                        across.ahead[index &- 1, beyond: 0] += acrossCurve
+                        across.ahead[index, beyond: 0] -= 2 * acrossCurve
+                        across.ahead[index &+ 1, beyond: 0] += acrossCurve
                     }
                 }
-                up.ahead[0] = 0
-                across.ahead[0] = 0
-                up.ahead[count] = end.up.underlying
-                across.ahead[count] = end.across.underlying
+                up.ahead[0, beyond: 0] = 0
+                across.ahead[0, beyond: 0] = 0
+                up.ahead[count, beyond: 0] = end.up.underlying
+                across.ahead[count, beyond: 0] = end.across.underlying
             }
             if board != nil {
-                var index = 1
-                while index < count {
-                    if inside.isEmpty || !inside[index], top[index] > up.ahead[index] || top[index] > up.before[index] {
-                        settle(index, mass, slack)
-                    }
-                    index += 1
+                let floors = floors(outside: regions)
+                for index in floors.indices.dropFirst().dropLast() {
+                    let floor = floors[index, beyond: -Double.infinity]
+                    guard floor > up.ahead[index, beyond: 0] || floor > up.before[index, beyond: 0] else { continue }
+                    settle(index, floor, mass, slack)
                 }
             }
             if !regions.isEmpty {
-                var work = Work()
-                var assembled: [[Double]] = []
-                swap(&work, &self.work)
-                swap(&assembled, &layout.assembled)
-                defer {
-                    swap(&work, &self.work)
-                    swap(&assembled, &layout.assembled)
-                }
-                var from: (up: [Double], across: [Double]) = ([], [])
-                var toward: (up: [Double], across: [Double]) = ([], [])
-                var start: (up: [Double], across: [Double]) = ([], [])
-                swap(&from, &work.from)
-                swap(&toward, &work.toward)
-                swap(&start, &work.level)
-                defer {
-                    swap(&from, &work.from)
-                    swap(&toward, &work.toward)
-                    swap(&start, &work.level)
-                }
-                var kept = true
-                var found = 0
-                var results: [[Double]] = []
-                var earlier: [[Double]: [Double]] = [:]
-                for entry in factorings where earlier[entry.places] == nil {
-                    earlier[entry.places] = entry.matrix
-                }
+                var work = self.work
+                self.work = Work()
+                defer { self.work = work }
+                var assembled = layout.assembled
+                layout.assembled = []
+                defer { layout.assembled = assembled }
+                var (from, toward, start) = (work.from, work.toward, work.level)
+                work.from = ([], [])
+                work.toward = ([], [])
+                work.level = ([], [])
+                defer { (work.from, work.toward, work.level) = (from, toward, start) }
+                var factorings: [(places: [Double], matrix: [Double])] = []
+                factorings.reserveCapacity(regions.count)
                 for (number, region) in regions.enumerated() {
                     vertices(region, up.before, across.before, before: true, into: &from)
                     vertices(region, up.ahead, across.ahead, before: false, into: &toward)
                     Self.size(&start.up, toward.up.count)
                     Self.size(&start.across, toward.across.count)
-                    for index in region.vertices.indices {
-                        let vertex = region.vertices[index]
+                    let ups = zip(from.up, toward.up)
+                    let acrosses = zip(from.across, toward.across)
+                    for (index, (vertex, (rising, sliding))) in zip(region.vertices, zip(ups, acrosses)).enumerated() {
                         if vertex < 0 {
-                            start.up[index] = 2 * toward.up[index] - from.up[index]
-                            start.across[index] = 2 * toward.across[index] - from.across[index]
+                            start.up[index, beyond: 0] = 2 * rising.1 - rising.0
+                            start.across[index, beyond: 0] = 2 * sliding.1 - sliding.0
                         } else if vertex > 0, vertex < count {
-                            start.up[index] = 2 * up.now[vertex] - from.up[index]
-                            start.across[index] = 2 * across.now[vertex] - from.across[index]
+                            start.up[index, beyond: 0] = 2 * up.now[vertex, beyond: 0] - rising.0
+                            start.across[index, beyond: 0] = 2 * across.now[vertex, beyond: 0] - sliding.0
                         } else {
-                            start.up[index] = toward.up[index]
-                            start.across[index] = toward.across[index]
+                            start.up[index, beyond: 0] = rising.1
+                            start.across[index, beyond: 0] = sliding.1
                         }
                     }
-                    var factored = earlier[region.places] ?? []
+                    let last = self.factorings[number, beyond: ([], [])]
+                    var factored = last.places == region.places ? last.matrix : []
+                    var matrix = assembled[number, beyond: []]
+                    assembled[number, beyond: []] = []
                     solve(
                         region,
                         presses,
@@ -454,43 +462,29 @@
                         start: &start,
                         .step(slack: slack),
                         factored: &factored,
-                        assembled: &assembled[number],
+                        assembled: &matrix,
                         work: &work
                     )
-                    if !factored.isEmpty {
-                        if kept, found < factorings.count, factorings[found].places == region.places,
-                            factorings[found].matrix == factored
-                        {
-                            found += 1
-                        } else {
-                            kept = false
-                        }
-                    }
-                    results.append(factored)
-                    for index in region.vertices.indices {
-                        let vertex = region.vertices[index]
+                    assembled[number, beyond: []] = matrix
+                    factorings.append((region.places, factored))
+                    for (vertex, (rising, sliding)) in zip(region.vertices, zip(start.up, start.across)) {
                         if vertex > 0, vertex < count {
-                            up.ahead[vertex] = start.up[index]
-                            across.ahead[vertex] = start.across[index]
+                            up.ahead[vertex, beyond: 0] = rising
+                            across.ahead[vertex, beyond: 0] = sliding
                         } else if vertex < 0 {
-                            let base = 4 * (-1 - vertex)
-                            held[base + 2] = held[base]
-                            held[base + 3] = held[base + 1]
-                            held[base] = start.up[index]
-                            held[base + 1] = start.across[index]
+                            let slot = Self.slot(of: vertex)
+                            held[slot &+ 2, beyond: 0] = held[slot, beyond: 0]
+                            held[slot &+ 3, beyond: 0] = held[slot &+ 1, beyond: 0]
+                            held[slot, beyond: 0] = rising
+                            held[slot &+ 1, beyond: 0] = sliding
                         }
                     }
                 }
-                if !kept || found != factorings.count {
-                    factorings = []
-                    for (region, factored) in zip(regions, results) where !factored.isEmpty {
-                        factorings.append((region.places, factored))
-                    }
-                }
+                self.factorings = factorings
             }
             if let bow {
                 rub(bow, slack)
-            } else if slipping != 0 || rubbing != .zero {
+            } else {
                 slipping = 0
                 rubbing = .zero
                 gripping = .zero
@@ -501,20 +495,20 @@
         }
 
         @usableFromInline
-        mutating func settle(_ index: Int, _ mass: Double, _ slack: Double) {
+        mutating func settle(_ index: Int, _ floor: Double, _ mass: Double, _ slack: Double) {
             let interval = self.interval.underlying
-            let wasUp = up.before[index]
-            let wasAcross = across.before[index]
+            let wasUp = up.before[index, beyond: 0]
+            let wasAcross = across.before[index, beyond: 0]
             var nextUp = Contact.settle(
                 from: Space.Physical.metres(wasUp),
-                toward: Space.Physical.metres(up.ahead[index]),
+                toward: Space.Physical.metres(up.ahead[index, beyond: 0]),
                 mass: Mass.kilograms(mass),
                 every: self.interval,
-                energy: { Energy.joules(lying(index, $0.underlying)) },
-                slope: { Force.newtons(-lifting(index, $0.underlying)) }
+                energy: { Energy.joules(lying(floor, $0.underlying)) },
+                slope: { Force.newtons(-lifting(floor, $0.underlying)) }
             ).underlying
-            var nextAcross = across.ahead[index]
-            if let board, board.friction > .zero || board.damping > .zero, case let push = lifting(index, nextUp), push > 0 {
+            var nextAcross = across.ahead[index, beyond: 0]
+            if let board, board.friction > .zero || board.damping > .zero, case let push = lifting(floor, nextUp), push > 0 {
                 let drag = slack * push / (2 * interval)
                 nextUp = wasUp + (nextUp - wasUp) / (1 + drag * board.damping.underlying)
                 nextAcross =
@@ -525,8 +519,8 @@
                         2 * interval * board.creep.underlying
                     )
             }
-            up.ahead[index] = nextUp
-            across.ahead[index] = nextAcross
+            up.ahead[index, beyond: 0] = nextUp
+            across.ahead[index, beyond: 0] = nextAcross
         }
 
         @usableFromInline

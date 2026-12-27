@@ -25,7 +25,9 @@
     }
 
     extension Acoustics.String.Rosin {
-        public var still: Friction.Value<Double> { sliding + slow + fast }
+        public var still: Friction.Value<Double> {
+            Friction.amount(sliding.underlying + slow.underlying + fast.underlying)
+        }
 
         @inlinable
         public func friction(sliding speed: Double) -> Double {

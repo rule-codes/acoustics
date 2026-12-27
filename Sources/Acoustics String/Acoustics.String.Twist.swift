@@ -3,12 +3,12 @@
 
     extension Acoustics.String {
         public struct Twist: Hashable, Sendable {
-            public var speed: Velocity.Value<Double>
-            public var inertia: Density.Linear.Value<Double>
-            public var loss: Loss.Value<Double>
+            public let speed: Velocity.Value<Double>
+            public let inertia: Density.Linear.Value<Double>
+            public let loss: Loss.Value<Double>
 
-            public init(speed: Velocity.Value<Double>, inertia: Density.Linear.Value<Double>, loss: Loss.Value<Double>) {
-                precondition(speed > .zero && inertia > .zero && loss >= .zero)
+            public init?(speed: Velocity.Value<Double>, inertia: Density.Linear.Value<Double>, loss: Loss.Value<Double>) {
+                guard speed > .zero, inertia > .zero, loss >= .zero else { return nil }
                 self.speed = speed
                 self.inertia = inertia
                 self.loss = loss
@@ -21,7 +21,7 @@
             density: Density.Linear.Value<Double>,
             speed: Velocity.Value<Double>,
             loss: Loss.Value<Double>
-        ) -> Self {
+        ) -> Self? {
             Self(speed: speed, inertia: Density.Linear.amount(density.underlying / 2), loss: loss)
         }
 

@@ -40,13 +40,13 @@
                 slipping = 0
                 return -free / give
             }
-            var roots = InlineArray<4, Double>(repeating: 0)
-            var found = 0
+            let last = slipping.magnitude
+            var chosen: Double?
             let samples = 48
             var low = 0.0
             var lowExcess = excess(0)
             var sample = 1
-            while sample <= samples, found < 4 {
+            while sample <= samples {
                 let high = ahead * Double.math.pow(2, -24 * Double(samples - sample) / Double(samples))
                 let highExcess = sample == samples ? pressed * rosin.friction(sliding: ahead) : excess(high)
                 if (lowExcess < 0) != (highExcess < 0) {
@@ -64,24 +64,21 @@
                         }
                         if b - a <= 1e-15 * ahead { break }
                     }
-                    roots[found] = (a + b) / 2
-                    found += 1
+                    let root = (a + b) / 2
+                    if let nearest = chosen {
+                        if (root - last).magnitude < (nearest - last).magnitude { chosen = root }
+                    } else {
+                        chosen = root
+                        if !going { break }
+                    }
                 }
                 low = high
                 lowExcess = highExcess
                 sample += 1
             }
-            guard found > 0 else {
+            guard let chosen else {
                 slipping = 0
                 return -free / give
-            }
-            var chosen = roots[0]
-            if going {
-                let last = slipping.magnitude
-                for index in (1..<found) {
-                    guard (roots[index] - last).magnitude < (chosen - last).magnitude else { continue }
-                    chosen = roots[index]
-                }
             }
             slipping = direction * chosen
             return -direction * force * rosin.friction(sliding: chosen)
@@ -102,18 +99,20 @@
             let interval = self.interval.underlying
             let along = bow.place.underlying / spacing.underlying
             let reach = bow.width.underlying / (2 * spacing.underlying)
-            let first = reach > 1 ? Int((along - reach).rounded(.up)) : Int(along.rounded(.down))
-            let last = reach > 1 ? Int((along + reach).rounded(.down)) : first + 1
+            let half = Swift.max(reach, 1)
+            guard let first = Int32(exactly: (along - half).rounded(.up)), let last = Int32(exactly: (along + half).rounded(.down))
+            else { return }
+            let points = stride(from: Int(first), through: Int(last), by: 1)
             var whole = 0.0
             if reach > 1 {
-                for index in (first...last) { whole += Self.cover((Double(index) - along) / reach) }
+                for index in points { whole += Self.cover((Double(index) - along) / reach) }
             }
             var moving = 0.0
             var spread = 0.0
-            for index in (first...last) {
+            for index in points {
                 guard index > 0 && index < count else { continue }
                 let weight = Self.share(index, along: along, reach: reach, whole: whole)
-                moving += weight * (across.ahead[index] - across.before[index])
+                moving += weight * (across.ahead[index, beyond: 0] - across.before[index, beyond: 0])
                 spread += weight * weight
             }
             guard spread > 0 else { return }
@@ -124,7 +123,7 @@
                 let (index, near, far) = twisting.beside(bow.place.underlying)
                 let line = twisting.line
                 let turned =
-                    near * (line.ahead[index] - line.before[index]) + far * (line.ahead[index + 1] - line.before[index + 1])
+                    near * (line.ahead[index, beyond: 0] - line.before[index, beyond: 0]) + far * (line.ahead[index &+ 1, beyond: 0] - line.before[index &+ 1, beyond: 0])
                 let twistSlack = interval * interval / twisting.mass
                 free += turned / (2 * interval)
                 give += twistSlack * (near * near + far * far) / (2 * interval)
@@ -137,13 +136,13 @@
                 rosin: bow.rosin,
                 slipping: &slipping
             )
-            for index in (first...last) {
-                guard index > 0 && index < count else { continue }
-                across.ahead[index] += slack * Self.share(index, along: along, reach: reach, whole: whole) * force
+            for index in points {
+                guard index > 0 else { continue }
+                across.ahead[index, beyond: 0] += slack * Self.share(index, along: along, reach: reach, whole: whole) * force
             }
             if let turning {
-                twisting?.line.ahead[turning.index] += turning.slack * turning.near * force
-                twisting?.line.ahead[turning.index + 1] += turning.slack * turning.far * force
+                twisting?.line.ahead[turning.index, beyond: 0] += turning.slack * turning.near * force
+                twisting?.line.ahead[turning.index &+ 1, beyond: 0] += turning.slack * turning.far * force
             }
             rubbing = Velocity.amount(free + give * force)
             gripping = Force.newtons(force)

@@ -372,7 +372,7 @@
         @Test
         func `Acoustics.String.Twist.impedance gives the twist's impedance`() {
             Self.record("Acoustics.String.Twist.impedance", expected: 0) {
-                Benchmark.consume(Self.stringTwist.impedance)
+                Benchmark.consume(Self.stringTwist?.impedance)
             }
         }
 
@@ -447,7 +447,7 @@
 
         @Test
         func `Acoustics.String.displace(_:) sets the string's shape`() {
-            Self.record("Acoustics.String.displace(_:)", expected: 6) {
+            Self.record("Acoustics.String.displace(_:)", expected: 4) {
                 var string = Self.stringPlain
                 string.displace(Self.stringPluck)
                 Benchmark.consume(string)
