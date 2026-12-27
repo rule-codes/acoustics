@@ -89,5 +89,12 @@
     "claim": "safe",
     "reason": "corners(_:) is internal, and each of its callers hands on vertices found in the indices of this cavity's vertices: Cavity.System.init and Coupling.System.init throw before the call otherwise, and Coupling.radiated reads the walls that Coupling.System.init accepted.",
     "writer": 9914
+  },
+  {
+    "place": "Sources/Acoustics Shell/Acoustics.Shell.Modes.swift subscript index",
+    "digest": "7361e05b460bb1f0-0a8f68e12136f121",
+    "claim": "precondition",
+    "reason": "The subscript of RandomAccessCollection can neither throw nor return nothing, so its index is a precondition: a position from startIndex up to, not including, endIndex, which endIndex makes from elements.count. An exit test holds the first position past it.",
+    "writer": 10007
   }
 ]

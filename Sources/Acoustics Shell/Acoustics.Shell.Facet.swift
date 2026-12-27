@@ -149,14 +149,16 @@
                     drill[6 * i] = 0.5 * g.y[i]
                     drill[6 * i + 1] = -0.5 * g.x[i]
                 }
-                for a in (0..<24) {
-                    guard ex[a] != 0 || ey[a] != 0 || gxy[a] != 0 || drill[a] != 0 else { continue }
-                    let nx = q11 * ex[a] + q12 * ey[a]
-                    let ny = q12 * ex[a] + q22 * ey[a]
-                    let nxy = q66 * gxy[a]
-                    let p = penalty * drill[a]
-                    for b in (0..<24) {
-                        k[24 * a + b] += dA * (nx * ex[b] + ny * ey[b] + nxy * gxy[b] + p * drill[b])
+                for i in (0..<4) {
+                    for component in (0..<3) {
+                        let a = 6 * i + component + 3 * (component / 2)
+                        let nx = q11 * ex[a] + q12 * ey[a]
+                        let ny = q12 * ex[a] + q22 * ey[a]
+                        let nxy = q66 * gxy[a]
+                        let p = penalty * drill[a]
+                        for b in (0..<24) {
+                            k[24 * a + b] += dA * (nx * ex[b] + ny * ey[b] + nxy * gxy[b] + p * drill[b])
+                        }
                     }
                 }
                 for i in (0..<4) {
@@ -172,7 +174,7 @@
     }
 
     extension Acoustics.Shell.Facet {
-        typealias Piece = (from: (Double, Double), to: (Double, Double), share: Double)
+        typealias Piece = (from: (Double, Double), direction: (Double, Double), length: Double, share: Double)
 
         typealias Strains = (
             values: [4 of Double], axial: [24 of Double], curvature: [24 of Double], twist: [24 of Double], shear: [24 of Double]
@@ -202,10 +204,12 @@
                 let t = -start / rate
                 if rate > 0 { low = Swift.max(low, t) } else { high = Swift.min(high, t) }
             }
-            guard high - low > 1e-12 else { return nil }
+            let (dx, dy) = (b.x - a.x, b.y - a.y)
+            let whole = (dx * dx + dy * dy).squareRoot()
+            let length = (high - low) * whole
+            guard length > 0 else { return nil }
             let from = (a.x.interpolated(to: b.x, at: low), a.y.interpolated(to: b.y, at: low))
-            let to = (a.x.interpolated(to: b.x, at: high), a.y.interpolated(to: b.y, at: high))
-            return (from, to, along ? 0.5 : 1)
+            return (from, (dx / whole, dy / whole), length, along ? 0.5 : 1)
         }
 
         func add(
@@ -215,11 +219,8 @@
             mass m: inout [576 of Double]
         ) {
             guard let piece = clip(bar.start, bar.end) else { return }
-            let dx = piece.to.0 - piece.from.0
-            let dy = piece.to.1 - piece.from.1
-            let length = (dx * dx + dy * dy).squareRoot()
-            guard length > 0 else { return }
-            let (sx, sy) = (dx / length, dy / length)
+            let length = piece.length
+            let (sx, sy) = piece.direction
             let b = bar.width.underlying
             let t = bar.height.underlying
             let sign: Double = bar.side.dot(axes.normal) < 0 ? -1 : 1
@@ -243,7 +244,7 @@
                 }
             }
             func rows(at s: Double) -> Strains {
-                let point = reference(x: piece.from.0 + s * dx, y: piece.from.1 + s * dy)
+                let point = reference(x: piece.from.0 + s * length * sx, y: piece.from.1 + s * length * sy)
                 let g = gradients(at: point)
                 var axial = [24 of Double](repeating: 0)
                 var curvature = axial
