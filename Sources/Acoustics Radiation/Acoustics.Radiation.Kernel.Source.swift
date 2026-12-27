@@ -6,24 +6,28 @@
     extension Acoustics.Radiation.Kernel {
 
         struct Source {
-            let corners: [Vector<3, Double>]
+            let corners: Acoustics.Radiation.Corners<Vector<3, Double>>
             let normal: Vector<3, Double>
-            let velocity: [Double]
+            let velocity: Acoustics.Radiation.Corners<Double>
             let ab: Vector<3, Double>
             let ac: Vector<3, Double>
             let determinant: Double
             let centroid: Vector<3, Double>
             let size: Double
 
-            init(corners: [Vector<3, Double>], normal: Vector<3, Double>, velocity: [Double]) {
+            init(
+                corners: Acoustics.Radiation.Corners<Vector<3, Double>>,
+                normal: Vector<3, Double>,
+                velocity: Acoustics.Radiation.Corners<Double>
+            ) {
                 self.corners = corners
                 self.normal = normal
                 self.velocity = velocity
-                self.ab = corners[1] - corners[0]
-                self.ac = corners[2] - corners[0]
+                self.ab = corners.b - corners.a
+                self.ac = corners.c - corners.a
                 self.determinant = ab.cross(ac).length
-                self.centroid = (corners[0] + corners[1] + corners[2]).scaled(by: 1.0 / 3)
-                self.size = Swift.max(ab.length, ac.length, (corners[2] - corners[1]).length)
+                self.centroid = (corners.a + corners.b + corners.c).scaled(by: 1.0 / 3)
+                self.size = Swift.max(ab.length, ac.length, (corners.c - corners.b).length)
             }
         }
     }
@@ -38,11 +42,13 @@
         }
 
         func point(_ xi: Double, _ eta: Double) -> Vector<3, Double> {
-            corners[0] + ab.scaled(by: xi) + ac.scaled(by: eta)
+            corners.a + ab.scaled(by: xi) + ac.scaled(by: eta)
         }
 
         func velocity(_ xi: Double, _ eta: Double) -> Double {
-            (1 - xi - eta) * velocity[0] + xi * velocity[1] + eta * velocity[2]
+            (1 - xi - eta) * velocity.a + xi * velocity.b + eta * velocity.c
         }
     }
+
+    extension Acoustics.Radiation.Kernel.Source: Sendable {}
 #endif

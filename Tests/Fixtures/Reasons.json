@@ -117,5 +117,12 @@
     "claim": "safe",
     "reason": "start comes from stride(from: 0, to: out.count, by: block), so it is at least 0 and below out.count, and the difference fits.",
     "writer": 10233
+  },
+  {
+    "place": "Sources/Acoustics Radiation/Acoustics.Radiation.Corners.swift values index",
+    "digest": "c0e70e0dadfad009-501069253e2a2806",
+    "claim": "safe",
+    "reason": "The index is a corner's vertex in one of two arrays. Acoustics.Radiation.Body.init hands over mesh.vertices, after its guard found each vertex of the face in mesh.vertices.indices. Acoustics.Radiation.Panel.init hands over the velocity that Acoustics.Radiation.Field.init lets through only with body.count elements, and Body.init, the only initializer, sets count to the mesh.vertices.count that its guard judged the same faces by. Corners.reversed only swaps corners.",
+    "writer": 10229
   }
 ]

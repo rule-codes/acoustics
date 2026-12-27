@@ -15,6 +15,7 @@
             public let pressure: [Pressure.Value<Complex.Number<Double>>]
             public let power: Power.Value<Double>
             public let efficiency: Double
+            let radiators: [Radiator]
 
             public init(
                 _ body: Body,
@@ -22,10 +23,11 @@
                 velocity: [Velocity.Value<Double>],
                 air: Acoustics.Air = .room
             ) throws(Acoustics.Radiation.Error) {
-                guard velocity.count == body.mesh.vertices.count else { throw .velocity }
+                guard velocity.count == body.count else { throw .velocity }
                 let f = frequency.underlying
                 guard f > 0, f.isFinite else { throw .frequency }
-                let solution = try Solution(body, wavenumber: 2 * Double.pi * f / air.speed.underlying, velocity: velocity)
+                let panels = body.faces.map { Panel($0, mounting: body.mounting, velocity: velocity) }
+                let solution = try Solution(body, panels, wavenumber: 2 * Double.pi * f / air.speed.underlying)
                 let rho = air.density.underlying
                 let omega = 2 * Double.pi * f
                 self.body = body
@@ -37,12 +39,20 @@
                 self.pressure = pressure.map { Pressure.pascals($0) }
                 var flux = 0.0
                 var square = 0.0
-                for (index, face) in body.faces.enumerated() {
-                    let v = face.vertices.map { velocity[$0].underlying }
-                    let sum = v[0] + v[1] + v[2]
-                    flux += pressure[index].real.value * face.area * sum / 3
-                    square += face.area / 12 * (v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + sum * sum)
+                var radiators: [Radiator] = []
+                radiators.reserveCapacity(body.mounting == .baffled ? 2 &* panels.count : panels.count)
+                for (panel, pressure) in zip(panels, pressure) {
+                    let v = panel.source.velocity
+                    let area = panel.source.determinant / 2
+                    let sum = v.a + v.b + v.c
+                    flux += pressure.real.value * area * sum / 3
+                    square += area / 12 * (v.a * v.a + v.b * v.b + v.c * v.c + sum * sum)
+                    radiators.append(Radiator(source: panel.source, pressure: pressure))
+                    if body.mounting == .baffled {
+                        radiators.append(Radiator(source: panel.source.image, pressure: pressure))
+                    }
                 }
+                self.radiators = radiators
                 let watts = flux / 2
                 self.power = Power.watts(watts)
                 self.efficiency = square > 0 ? 2 * watts / (rho * air.speed.underlying * square) : 0
@@ -53,26 +63,14 @@
     extension Acoustics.Radiation.Field {
         var wavenumber: Double { 2 * Double.pi * frequency.underlying / air.speed.underlying }
 
-        var sources: [(face: Acoustics.Radiation.Kernel.Source, pressure: Complex.Number<Double>)] {
-            var sources: [(face: Acoustics.Radiation.Kernel.Source, pressure: Complex.Number<Double>)] = []
-            for (index, face) in body.faces.enumerated() {
-                let source = Acoustics.Radiation.Kernel.Source(
-                    corners: face.corners,
-                    normal: face.normal,
-                    velocity: face.vertices.map { velocity[$0].underlying }
-                )
-                sources.append((source, pressure[index].underlying))
-                if body.mounting == .baffled { sources.append((source.image, pressure[index].underlying)) }
-            }
-            return sources
-        }
-
         public func pressure(at point: Point<3, Double>) -> Pressure.Value<Complex.Number<Double>> {
             let kernel = Acoustics.Radiation.Kernel(k: wavenumber)
             let x = point.coordinates
             let iOmegaRho = Complex.Number<Double>(0, 2 * Double.pi * frequency.underlying * air.density.underlying)
             var sum = Complex.Number<Double>.zero
-            for (source, p) in sources {
+            for radiator in radiators {
+                let source = radiator.source
+                let p = radiator.pressure
                 let integrals = kernel.integrals(from: x, over: source)
                 sum += p * integrals.double - iOmegaRho * integrals.single
             }
@@ -82,15 +80,17 @@
         public func pressure(
             toward direction: Vector<3, Double>,
             at distance: Space::Space.Length<Space.Physical, Double>
-        ) -> Pressure.Value<Complex.Number<Double>> {
+        ) throws(Acoustics.Radiation.Error) -> Pressure.Value<Complex.Number<Double>> {
             let length = direction.length
-            precondition(length > 0 && length.isFinite)
+            guard length > 0, length.isFinite else { throw .direction }
             let unit = direction.scaled(by: 1 / length)
             let k = wavenumber
             let kernel = Acoustics.Radiation.Kernel(k: k)
             let omegaRho = 2 * Double.pi * frequency.underlying * air.density.underlying
             var sum = Complex.Number<Double>.zero
-            for (source, p) in sources {
+            for radiator in radiators {
+                let source = radiator.source
+                let p = radiator.pressure
                 let tilt = Complex.Number<Double>(0, -k * unit.dot(source.normal)) * p
                 for (reference, weight) in zip(
                     Acoustics.Radiation.Kernel.rule.points,

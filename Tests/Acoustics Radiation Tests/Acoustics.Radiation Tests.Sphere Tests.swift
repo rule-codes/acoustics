@@ -42,7 +42,7 @@
                 let exact = `Acoustics.Radiation Tests`.pulsating(ka: ka, radius: a, distance: near)
                 #expect(`Acoustics.Radiation Tests`.error(found, exact) < 0.03, "at 2a: \(found), exact \(exact)")
                 let far = 100 * Self.radius
-                let distant = field.pressure(toward: direction, at: Space.Physical.metres(far)).underlying
+                let distant = try field.pressure(toward: direction, at: Space.Physical.metres(far)).underlying
                 let farExact = `Acoustics.Radiation Tests`.pulsating(ka: ka, radius: a, distance: far)
                 #expect(`Acoustics.Radiation Tests`.error(distant, farExact) < 0.03, "far: \(distant), exact \(farExact)")
             }
@@ -62,12 +62,23 @@
             )
             let distance = Space.Physical.metres(100 * Self.radius)
             let axis = `Acoustics.Radiation Tests`.size(
-                field.pressure(toward: Vector(x: 0, y: 0, z: 1), at: distance).underlying
+                try field.pressure(toward: Vector(x: 0, y: 0, z: 1), at: distance).underlying
             )
             for angle in [Double.pi / 6, Double.pi / 3, Double.pi / 2, 2 * Double.pi / 3] {
                 let direction = Vector<3, Double>(x: Double.sin(angle), y: 0, z: Double.cos(angle))
-                let found = `Acoustics.Radiation Tests`.size(field.pressure(toward: direction, at: distance).underlying)
+                let found = `Acoustics.Radiation Tests`.size(try field.pressure(toward: direction, at: distance).underlying)
                 #expect(abs(found / axis - abs(Double.cos(angle))) < 0.02, "at \(angle): \(found / axis)")
+            }
+        }
+
+        @Test
+        func `Close to the surface the pressure is that of the face below`() throws {
+            let field = try `Acoustics.Radiation Tests`.field(body, ka: 1, radius: Self.radius) { _ in 1 }
+            for (face, pressure) in zip(body.mesh.faces, field.pressure).prefix(40) {
+                let corners = face.vertices.map { body.mesh.vertices[Int(bitPattern: $0)].coordinates }
+                let centroid = (corners[0] + corners[1] + corners[2]).scaled(by: 1.0 / 3)
+                let found = field.pressure(at: Point(coordinates: centroid.scaled(by: 1.01))).underlying
+                #expect(`Acoustics.Radiation Tests`.error(found, pressure.underlying) < 0.03)
             }
         }
 
