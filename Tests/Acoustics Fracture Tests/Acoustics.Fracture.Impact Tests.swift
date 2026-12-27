@@ -56,5 +56,16 @@
             let edge = impact([slow], tilt: Double.pi / 2).rings[0]
             #expect(abs(edge.re) < 1e-9 && abs(edge.im) < 1e-9)
         }
+
+        @Test func `the contact is sampled finely enough for the highest mode it strikes`() {
+            let high = Acoustics.Fracture.Mode(
+                frequency: Frequency.hertz(1e6),
+                efficiency: 0,
+                corner: 1,
+                release: Velocity.amount(0)
+            )
+            #expect(impact([high]).step.underlying * 1e6 <= 0.02 * (1 + 1e-12))
+            #expect(impact([]).step.underlying * 1e6 > 0.02)
+        }
     }
 #endif

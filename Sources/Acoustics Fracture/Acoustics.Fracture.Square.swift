@@ -36,19 +36,16 @@
                     var yy = 0.0
                     var xy = 0.0
                     var corner = 0.0
-                    var values = mode.shape.makeIterator()
-                    for row in (0...n) {
-                        for column in (0...n) {
-                            guard let value = values.next() else { break }
-                            let w = weight(row) * weight(column) / Double(n * n)
-                            let phi = value * scale
-                            if row == 0, column == 0 { corner = phi }
-                            let x = Double(column) / Double(n) - 0.5
-                            let y = Double(row) / Double(n) - 0.5
-                            xx += w * phi * 0.5 * x * x
-                            yy += w * phi * 0.5 * y * y
-                            xy += w * phi * x * y
-                        }
+                    for (index, value) in mode.shape.enumerated() {
+                        let (row, column) = (index / (n + 1), index % (n + 1))
+                        let w = weight(row) * weight(column) / Double(n * n)
+                        let phi = value * scale
+                        if index == 0 { corner = phi }
+                        let x = Double(column) / Double(n) - 0.5
+                        let y = Double(row) / Double(n) - 0.5
+                        xx += w * phi * 0.5 * x * x
+                        yy += w * phi * 0.5 * y * y
+                        xy += w * phi * x * y
                     }
                     let sign: Double = (corner.magnitude > 1e-6 ? corner : xx + xy) < 0 ? -1 : 1
                     return Mode(

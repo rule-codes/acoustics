@@ -151,5 +151,17 @@
             #expect(early.allSatisfy { $0.isFinite })
             #expect(early[0] != 0)
         }
+
+        @Test func `a landing rings the mode it strikes`() {
+            let bounce = Acoustics.Fracture.Bounce(
+                time: Time.Duration.amount(0.01),
+                speed: Velocity.amount(4),
+                tilt: 0,
+                mass: Mass.kilograms(0.006),
+                restitution: 0.3
+            )
+            let samples = render(single(1000, release: 0, bounces: [bounce]), count: 2_000)
+            #expect(samples.suffix(1_000).contains { $0 != 0 })
+        }
     }
 #endif

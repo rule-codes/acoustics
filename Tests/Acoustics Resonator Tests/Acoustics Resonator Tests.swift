@@ -162,6 +162,63 @@
             #expect(worstMoving < 1e-3)
             #expect(worstTurning < 1e-3)
         }
+
+        @Test func `A striker stays on while it presses`() {
+            var resonator = Acoustics.Resonator(`Acoustics Tests`.few(decay: 3), every: 1 / 48_000.0)
+            resonator.strike(with: felt(mass: 0.012, stiffness: 1.5e9, exponent: 2.5), at: 2)
+            var gone = 0
+            for _ in (0..<9_600) {
+                resonator.advance()
+                if resonator.touching, !resonator.struck { gone += 1 }
+            }
+            #expect(gone == 0)
+        }
+
+        @Test func `A striker starts at the body's surface, wherever the body is`() {
+            var resonator = Acoustics.Resonator(
+                [.init(frequency: 300, decay: 0, mass: 1, reach: 1)],
+                every: 1 / 48_000.0
+            )
+            resonator.displace(to: [Space.Physical.metres(-1e-3)])
+            let ringing = resonator.energy.underlying
+            resonator.strike(with: felt(mass: 0.012, stiffness: 1.5e9, exponent: 2.5), at: 2)
+            #expect(abs(resonator.energy.underlying - ringing - 0.024) < 1e-12)
+        }
+
+        @Test func `A resonance starts with the velocity it is given`() {
+            let interval = 1 / 48_000.0
+            var resonator = Acoustics.Resonator(
+                [.init(frequency: 100, decay: 0, mass: 2, reach: 1), .init(frequency: 100, decay: 0, mass: 2, reach: 1)],
+                every: Time.Duration.seconds(interval)
+            )
+            resonator.displace(to: [0, 0], moving: [3])
+            #expect(abs(resonator.energy.underlying - 9) < 1e-9)
+            resonator.advance()
+            #expect(resonator.displacements[0].underlying > 0)
+            #expect(resonator.displacements[1].underlying == 0)
+        }
+
+        @Test func `A force at a port moves the body by its reach there, and a port that is not read stays at rest`() {
+            let interval = 1 / 48_000.0
+            let mode = Acoustics.Resonator.Mode(
+                frequency: 0,
+                decay: 0,
+                mass: 0.5,
+                reach: 1,
+                driven: [2, -3, 5]
+            )
+            var resonator = Acoustics.Resonator([mode], every: Time.Duration.seconds(interval))
+            resonator.advance(driven: [7, 11], unread: [false, true])
+            let push: Double = 2 * 7 - 3 * 11
+            let moved: Double = interval * interval * push / 0.5
+            #expect(abs(resonator.displacements[0].underlying / moved - 1) < 1e-12)
+            #expect(abs(resonator.felt[0].underlying / (2 * moved) - 1) < 1e-12)
+            #expect(resonator.felt[1] == .zero)
+            #expect(abs(resonator.felt[2].underlying / (5 * moved) - 1) < 1e-12)
+            resonator.advance(driven: [], unread: [true, true, true])
+            #expect(resonator.felt.allSatisfy { $0 == .zero })
+            #expect(abs(resonator.displacements[0].underlying / (2 * moved) - 1) < 1e-12)
+        }
     }
 
     extension `Acoustics Tests`.Striker {

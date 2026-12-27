@@ -74,10 +74,7 @@
                 let ktt = 1 / mass + ry * ry / inertia
                 let knn = 1 / mass + rx * rx / inertia
                 let ktn = -rx * ry / inertia
-                guard cn < 0 else {
-                    now += 1e-6
-                    continue
-                }
+                guard cn < 0 else { break }
                 let e = floor.restitution(
                     mass: Mass.kilograms(1 / knn),
                     speed: Velocity.amount(-cn),

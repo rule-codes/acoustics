@@ -51,9 +51,10 @@
                 let u = draws.unit(at: index, as: Double.self)
                 index += 1
                 let area = Swift.min(-mean * Double.math.log(1 - u), total - filled)
-                guard area > 0 else { continue }
-                areas.append(area)
-                filled += area
+                if area > 0 {
+                    areas.append(area)
+                    filled += area
+                }
             }
             let h = thickness.underlying
             let table: [Acoustics.Fracture.Square]

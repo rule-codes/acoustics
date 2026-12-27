@@ -112,7 +112,7 @@
                     let t0 = bounce.time.underlying
                     let end = t0 + impact.duration.underlying
                     let landing = (t0 / dt).rounded(.down)
-                    guard landing < Double(count), var j = Int(exactly: Swift.max(landing, 0)), j >= 0 else { continue }
+                    guard var j = Int(exactly: Swift.max(landing, 0)), j >= 0 else { continue }
                     while j < out.count, Double(j) * dt <= end {
                         let before = impact.force(at: Double(j) * dt - t0)
                         let after = impact.force(at: Double(j + 1) * dt - t0)
@@ -133,7 +133,7 @@
             step dt: Double
         ) {
             let first = (time / dt).rounded(.up)
-            guard first < Double(out.count), let start = Int(exactly: Swift.max(first, 0)), start >= 0 else { return }
+            guard let start = Int(exactly: Swift.max(first, 0)), start >= 0 else { return }
             let offset = Double(start) * dt - time
             var left = out.count
             if let whole = Int(exactly: ((120 / 8.686 / sigma) / dt).rounded(.down)), whole >= 0, whole < left {

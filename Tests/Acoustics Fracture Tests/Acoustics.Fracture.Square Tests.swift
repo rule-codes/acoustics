@@ -59,5 +59,37 @@
                 #expect(l.efficiency < 0.05)
             }
         }
+
+        @Test func `the table of squares steps from the smallest side to the largest by half an octave`() throws {
+            let table = try Acoustics.Fracture.Pane.squares(
+                sides: [0.05, 0.2],
+                thickness: 0.004,
+                material: .glass,
+                air: .room
+            )
+            let sides = table.map(\.side)
+            #expect(sides.count == 5)
+            #expect(sides.first == 0.05 && sides.last == 0.2)
+            #expect(zip(sides, sides.dropFirst()).allSatisfy { abs($1 / $0 - 2.0.squareRoot()) < 1e-12 })
+        }
+
+        @Test func `outside the table a square's modes are those of its nearest, scaled by the area`() throws {
+            let table = try Acoustics.Fracture.Pane.squares(
+                sides: [0.05, 0.1],
+                thickness: 0.004,
+                material: .glass,
+                air: .room
+            )
+            let smallest = try #require(table.first)
+            let largest = try #require(table.last)
+            for (square, side) in [(smallest, 0.025), (smallest, smallest.side), (largest, largest.side), (largest, 0.4)] {
+                let found = Acoustics.Fracture.Pane.interpolate(table, side: side)
+                let scale = square.side * square.side / (side * side)
+                #expect(found.map(\.efficiency) == square.modes.map(\.efficiency))
+                #expect(found.map(\.corner) == square.modes.map(\.corner))
+                #expect(zip(found, square.modes).allSatisfy { abs($0.frequency / ($1.frequency * scale) - 1) < 1e-12 })
+            }
+            #expect(Acoustics.Fracture.Pane.interpolate([], side: 0.1).isEmpty)
+        }
     }
 #endif

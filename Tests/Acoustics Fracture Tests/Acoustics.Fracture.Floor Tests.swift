@@ -32,5 +32,16 @@
             #expect(abs(restitution(m, 0.25, r) / restitution(m, 4, r) - 2) < 1e-12)
             #expect(restitution(m, 1e-6, r) == 1)
         }
+
+        @Test func `an impact without speed loses nothing`() {
+            let glass = Contact.Elastic(young: Modulus.Young.pascals(72e9), poisson: Strain.Ratio.amount(0.22))
+            let ratio = Acoustics.Fracture.Floor.douglasFir.restitution(
+                mass: Mass.kilograms(0.01),
+                speed: Velocity.amount(0),
+                radius: Space.Physical.metres(0.002),
+                against: glass
+            )
+            #expect(ratio == 1)
+        }
     }
 #endif

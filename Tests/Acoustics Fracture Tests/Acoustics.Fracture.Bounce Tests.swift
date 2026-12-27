@@ -45,5 +45,34 @@
                 #expect(bounces.last!.time.underlying < 2)
             }
         }
+
+        @Test func `a fragment that is still falling after four seconds has not landed`() {
+            #expect(tumble(tilt: 0, height: 100).isEmpty)
+        }
+
+        @Test func `a fragment that lies flat on the floor never lands`() {
+            #expect(tumble(tilt: 0, height: 0).isEmpty)
+        }
+
+        @Test func `friction turns a tumbling fragment, and it lands as it did before`() {
+            var floor = Acoustics.Fracture.Floor.douglasFir
+            floor.friction = 0.5
+            let bounces = Acoustics.Fracture.Bounce.tumble(
+                side: 0.04,
+                mass: 0.016,
+                height: 1,
+                tilt: 0.3,
+                radius: 0.002,
+                body: glass,
+                floor: floor
+            )
+            let speeds = bounces.map { $0.speed.underlying }
+            let expected: [Double] = [
+                4.415583480199845, 6.838503504021784, 2.81272261773338, 0.21689380674900127,
+                0.12187772594411517, 0.08030484043256234, 0.05835096897024643, 0.04607660307318377,
+            ]
+            #expect(speeds.count == expected.count)
+            #expect(zip(speeds, expected).allSatisfy { abs($0 - $1) < 1e-9 }, "\(speeds)")
+        }
     }
 #endif
