@@ -4,14 +4,14 @@
     import Testing
 
     @Suite struct `Acoustics.Fracture.Break Tests` {
-        @Test func `a pane breaks once and rains down, loudest at the break or first landings, then dies away`() {
+        @Test func `a pane breaks once and rains down, loudest at the break or first landings, then dies away`() throws {
             let pane = Acoustics.Fracture.Pane(
                 width: Space.Physical.metres(0.3),
                 height: Space.Physical.metres(0.2),
                 thickness: Space.Physical.metres(0.004),
                 elevation: Space.Physical.metres(0.9)
             )
-            let shatter = pane.shatter(x: Space.Physical.metres(0.15), y: Space.Physical.metres(0.1), rate: 30, seed: 1)
+            let shatter = try pane.shatter(x: Space.Physical.metres(0.15), y: Space.Physical.metres(0.1), rate: 30, seed: 1)
             let rate = 24_000
             let samples = shatter.pressures(
                 count: Cardinal(UInt(2 * rate)),

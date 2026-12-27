@@ -89,5 +89,67 @@
             let expected = carried * peak / 0.025 / (4 * Double.pi * 343.2 * 3.0.squareRoot())
             #expect(abs(rise / expected - 1) < 0.1, "the rise \(rise), the dipole \(expected)")
         }
+
+        func bounded(
+            efficiency: Double,
+            loss: Double,
+            released: Double = 0,
+            bounce: Double? = nil
+        ) -> Acoustics.Fracture.Shatter {
+            var material = Acoustics.Fracture.Material.glass
+            material.loss = Loss.amount(loss)
+            return Acoustics.Fracture.Shatter(
+                material: material,
+                thickness: Space.Physical.metres(0.004),
+                fragments: [
+                    Acoustics.Fracture.Fragment(
+                        x: Space.Physical.metres(0),
+                        y: Space.Physical.metres(0),
+                        area: Space::Space.Area<Space.Physical>.amount(0.0025),
+                        mass: Mass.kilograms(0.025),
+                        released: Time.Duration.amount(released),
+                        modes: [
+                            Acoustics.Fracture.Mode(
+                                frequency: Frequency.hertz(1000),
+                                efficiency: efficiency,
+                                corner: 2,
+                                release: Velocity.amount(1)
+                            )
+                        ],
+                        bounces: bounce.map {
+                            [
+                                Acoustics.Fracture.Bounce(
+                                    time: Time.Duration.amount($0),
+                                    speed: Velocity.amount(4),
+                                    tilt: 0,
+                                    mass: Mass.kilograms(0.006),
+                                    restitution: 0.3
+                                )
+                            ]
+                        } ?? []
+                    )
+                ]
+            )
+        }
+
+        @Test func `a mode that loses nothing rings to the end of the samples`() {
+            let samples = render(bounded(efficiency: 0, loss: 0), count: 4_800)
+            #expect(samples.count == 4_800)
+            #expect(samples.allSatisfy { $0 == 0 })
+            let lossless = render(bounded(efficiency: 0.5, loss: -1), count: 4_800)
+            #expect(lossless.suffix(48).contains { $0 != 0 })
+        }
+
+        @Test(arguments: [1e300, Double.infinity, .nan])
+        func `a release or a landing after every sample is not heard`(time: Double) {
+            let late = render(bounded(efficiency: 0.5, loss: 0.001, released: time, bounce: time), count: 480)
+            #expect(late.allSatisfy { $0 == 0 })
+        }
+
+        @Test func `a landing before the first sample is heard from the first sample`() {
+            let early = render(bounded(efficiency: 0.5, loss: 0.001, released: -1, bounce: -1e-5), count: 480)
+            #expect(early.allSatisfy { $0.isFinite })
+            #expect(early[0] != 0)
+        }
     }
 #endif

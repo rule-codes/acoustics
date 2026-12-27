@@ -7,7 +7,12 @@
             let side: Double
             let modes: [Mode]
 
-            init(side: Double, thickness: Double, material: Acoustics.Fracture.Material, air: Acoustics.Air) {
+            init(
+                side: Double,
+                thickness: Double,
+                material: Acoustics.Fracture.Material,
+                air: Acoustics.Air
+            ) throws(Acoustics.Plate.Error) {
                 self.side = side
                 let n = Self.cells
                 let mesh = Mesh<Point<2, Double>>(columns: Cardinal(UInt(n)), rows: Cardinal(UInt(n))) { column, row in
@@ -22,12 +27,7 @@
                     material: .isotropic(density: material.density, young: material.young, poisson: material.poisson),
                     edge: .free
                 )
-                let found: Acoustics.Plate.Modes
-                do {
-                    found = try Acoustics.Plate.Modes(plate, count: 6, air: air)
-                } catch {
-                    preconditionFailure()
-                }
+                let found = try Acoustics.Plate.Modes(plate, count: 6, air: air)
                 let mass = material.density.underlying * thickness * side * side
                 func weight(_ i: Int) -> Double { (i == 0 || i == n) ? 0.5 : 1 }
                 self.modes = found.dropFirst(3).map { mode in
@@ -35,10 +35,14 @@
                     var xx = 0.0
                     var yy = 0.0
                     var xy = 0.0
+                    var corner = 0.0
+                    var values = mode.shape.makeIterator()
                     for row in (0...n) {
                         for column in (0...n) {
+                            guard let value = values.next() else { break }
                             let w = weight(row) * weight(column) / Double(n * n)
-                            let phi = mode.shape[row * (n + 1) + column] * scale
+                            let phi = value * scale
+                            if row == 0, column == 0 { corner = phi }
                             let x = Double(column) / Double(n) - 0.5
                             let y = Double(row) / Double(n) - 0.5
                             xx += w * phi * 0.5 * x * x
@@ -46,8 +50,7 @@
                             xy += w * phi * x * y
                         }
                     }
-                    let corner = mode.shape[0] * scale
-                    let sign: Double = (Swift.abs(corner) > 1e-6 ? corner : xx + xy) < 0 ? -1 : 1
+                    let sign: Double = (corner.magnitude > 1e-6 ? corner : xx + xy) < 0 ? -1 : 1
                     return Mode(
                         frequency: mode.frequency.underlying,
                         efficiency: mode.efficiency,

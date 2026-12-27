@@ -76,7 +76,7 @@
             interval: Time.Duration.Value<Double>,
             distance: Space::Space.Length<Space.Physical, Double>
         ) -> [Pressure.Value<Double>] {
-            let count = Int(clamping: count)
+            let count = Swift.max(Int(clamping: count), 0)
             let dt = interval.underlying
             let r = distance.underlying
             let eta = material.loss.underlying
@@ -93,7 +93,7 @@
                     var strikes: [(time: Double, re: Double, im: Double)] = [
                         (fragment.released.underlying, 0, mode.release.underlying)
                     ]
-                    for (bounce, impact) in zip(fragment.bounces, impacts) {
+                    for (bounce, impact) in zip(fragment.bounces, impacts) where index >= 0 && index < impact.rings.count {
                         strikes.append((bounce.time.underlying, impact.rings[index].re, impact.rings[index].im))
                     }
                     for strike in strikes {
@@ -111,8 +111,9 @@
                     let scale = dipole(bounce, of: fragment) / (4 * Double.pi * c * r * 3.0.squareRoot()) / dt
                     let t0 = bounce.time.underlying
                     let end = t0 + impact.duration.underlying
-                    var j = Swift.max(Int((t0 / dt).rounded(.down)), 0)
-                    while j < count, Double(j) * dt <= end {
+                    let landing = (t0 / dt).rounded(.down)
+                    guard landing < Double(count), var j = Int(exactly: Swift.max(landing, 0)), j >= 0 else { continue }
+                    while j < out.count, Double(j) * dt <= end {
                         let before = impact.force(at: Double(j) * dt - t0)
                         let after = impact.force(at: Double(j + 1) * dt - t0)
                         out[j] += scale * (after - before)
@@ -131,11 +132,13 @@
             sigma: Double,
             step dt: Double
         ) {
-            let count = out.count
-            let start = Swift.max(Int((time / dt).rounded(.up)), 0)
-            guard start < count else { return }
+            let first = (time / dt).rounded(.up)
+            guard first < Double(out.count), let start = Int(exactly: Swift.max(first, 0)), start >= 0 else { return }
             let offset = Double(start) * dt - time
-            let length = Swift.min(count - start, Int((120 / 8.686 / sigma) / dt) + 1)
+            var left = out.count
+            if let whole = Int(exactly: ((120 / 8.686 / sigma) / dt).rounded(.down)), whole >= 0, whole < left {
+                left = whole + 1
+            }
             let decay = Double.math.exp(-sigma * offset)
             let c0 = Double.math.cos(omega * offset)
             let s0 = Double.math.sin(omega * offset)
@@ -144,9 +147,12 @@
             let fade = Double.math.exp(-sigma * dt)
             let tr = fade * Double.math.cos(omega * dt)
             let ti = fade * Double.math.sin(omega * dt)
-            for j in (0..<length) {
-                out[start + j] += zr
+            var j = start
+            while j < out.count, left > 0 {
+                out[j] += zr
                 (zr, zi) = (zr * tr - zi * ti, zr * ti + zi * tr)
+                j += 1
+                left -= 1
             }
         }
     }

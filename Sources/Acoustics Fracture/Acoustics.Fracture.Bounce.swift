@@ -45,7 +45,7 @@
             var now = 0.0
             var out: [Self] = []
             func low(_ t: Double) -> Double {
-                y + vy * t - 0.5 * g * t * t - half * Swift.abs(Double.math.sin(theta + omega * t))
+                y + vy * t - 0.5 * g * t * t - half * Double.math.sin(theta + omega * t).magnitude
             }
             while out.count < 32 && now < 4 {
                 let step = 1e-4
@@ -88,7 +88,7 @@
                     Self(
                         time: Time.Duration.amount(start + now),
                         speed: Velocity.amount(-cn),
-                        tilt: Double.math.acos(Swift.min(Swift.abs(Double.math.cos(theta)), 1)),
+                        tilt: Double.math.acos(Swift.min(Double.math.cos(theta).magnitude, 1)),
                         mass: Mass.kilograms(1 / knn),
                         restitution: e
                     )
@@ -96,7 +96,7 @@
                 let det = ktt * knn - ktn * ktn
                 var pt = (knn * -ct - ktn * -(1 + e) * cn) / det
                 var pn = (ktt * -(1 + e) * cn - ktn * -ct) / det
-                if Swift.abs(pt) > mu * pn {
+                if pt.magnitude > mu * pn {
                     let slide: Double = ct > 0 ? 1 : -1
                     pn = -(1 + e) * cn / (knn - slide * mu * ktn)
                     pt = -slide * mu * pn

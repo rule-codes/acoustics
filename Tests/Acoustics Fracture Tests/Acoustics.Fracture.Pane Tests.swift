@@ -11,8 +11,8 @@
             elevation: Space.Physical.metres(0.9)
         )
 
-        @Test func `the fragments fill the pane exactly, with a mean area near Grady's s²`() {
-            let shatter = pane.shatter(x: Space.Physical.metres(0.15), y: Space.Physical.metres(0.1), rate: 30, seed: 4)
+        @Test func `the fragments fill the pane exactly, with a mean area near Grady's s²`() throws {
+            let shatter = try pane.shatter(x: Space.Physical.metres(0.15), y: Space.Physical.metres(0.1), rate: 30, seed: 4)
             let total = shatter.fragments.reduce(0.0) { $0 + $1.area.underlying }
             #expect(abs(total - 0.06) < 1e-12)
             let size = pane.material.fragment(rate: 30).underlying
@@ -21,8 +21,8 @@
             #expect(abs(mean / (size * size) - 1) < 0.3)
         }
 
-        @Test func `the crack frees each fragment at the terminal crack speed, and it first lands after falling freely`() {
-            let shatter = pane.shatter(x: Space.Physical.metres(0), y: Space.Physical.metres(0), rate: 30, seed: 4)
+        @Test func `the crack frees each fragment at the terminal crack speed, and it first lands after falling freely`() throws {
+            let shatter = try pane.shatter(x: Space.Physical.metres(0), y: Space.Physical.metres(0), rate: 30, seed: 4)
             for fragment in shatter.fragments {
                 let dx = fragment.x.underlying
                 let dy = fragment.y.underlying
@@ -52,8 +52,8 @@
             #expect(near.radial > far.radial)
         }
 
-        @Test func `a fragment rings from the bend it was cut with, each mode at ω times its share`() {
-            let shatter = pane.shatter(x: Space.Physical.metres(0.15), y: Space.Physical.metres(0.1), rate: 30, seed: 4)
+        @Test func `a fragment rings from the bend it was cut with, each mode at ω times its share`() throws {
+            let shatter = try pane.shatter(x: Space.Physical.metres(0.15), y: Space.Physical.metres(0.1), rate: 30, seed: 4)
             let near = shatter.fragments.min { $0.released.underlying < $1.released.underlying }!
             let far = shatter.fragments.max { $0.released.underlying < $1.released.underlying }!
             let speed = { (f: Acoustics.Fracture.Fragment) in
@@ -62,9 +62,9 @@
             #expect(speed(near) > speed(far))
         }
 
-        @Test func `the same seed breaks the same way`() {
-            let a = pane.shatter(x: Space.Physical.metres(0.1), y: Space.Physical.metres(0.1), rate: 30, seed: 2)
-            let b = pane.shatter(x: Space.Physical.metres(0.1), y: Space.Physical.metres(0.1), rate: 30, seed: 2)
+        @Test func `the same seed breaks the same way`() throws {
+            let a = try pane.shatter(x: Space.Physical.metres(0.1), y: Space.Physical.metres(0.1), rate: 30, seed: 2)
+            let b = try pane.shatter(x: Space.Physical.metres(0.1), y: Space.Physical.metres(0.1), rate: 30, seed: 2)
             #expect(a == b)
         }
     }

@@ -12,22 +12,8 @@
             public let ports: Int
             public private(set) var felt: [Space::Space.Length<Space.Physical, Double>]
             @usableFromInline var driven: [Double]
-            @usableFromInline var count: Int
-            @usableFromInline var warped: [Double]
-            @usableFromInline var square: [Double]
-            @usableFromInline var loss: [Double]
-            @usableFromInline var mass: [Double]
-            @usableFromInline var reach: [Double]
-            @usableFromInline var stretch: [Double]
-            @usableFromInline var angular: [Double]
-            @usableFromInline var moving: [Double]
-            @usableFromInline var turning: [Double]
-            @usableFromInline var now: [Double]
-            @usableFromInline var before: [Double]
-            @usableFromInline var ahead: [Double]
-            @usableFromInline var lean: [Double]
-            @usableFromInline var pushing: [Int] = []
-            @usableFromInline var reading: [Int] = []
+            var resonances: [Resonance]
+            var gains: [Mode.Heard]
             @usableFromInline var striker: Striker?
             @usableFromInline var place = 0.0
             @usableFromInline var placed = 0.0
@@ -40,50 +26,51 @@
                 self.interval = interval
                 let interval = interval.underlying
                 self.stiffening = stiffening
-                self.count = modes.count
-                self.ears = modes.lazy.map { $0.heard.count }.min() ?? 0
-                self.heard = [Double](repeating: 0, count: ears)
-                let ports = modes.lazy.map { $0.driven.count }.min() ?? 0
+                let heard = modes.min { $0.heard.count < $1.heard.count }?.heard.map { _ in 0.0 } ?? []
+                let ears = heard.count
+                self.ears = ears
+                self.heard = heard
+                let felt =
+                    modes.min { $0.driven.count < $1.driven.count }?.driven.map { _ in
+                        Space::Space.Length<Space.Physical, Double>.zero
+                    } ?? []
+                let ports = felt.count
                 self.ports = ports
-                self.felt = [Space::Space.Length<Space.Physical, Double>](repeating: .zero, count: ports)
+                self.felt = felt
                 self.driven = modes.flatMap { $0.driven.prefix(ports) }
-                self.angular = modes.map { 2 * Double.pi * $0.frequency.underlying }
-                self.warped = angular.map { angle in
+                self.resonances = modes.map { mode in
+                    let angle = 2 * Double.pi * mode.frequency.underlying
                     let half = Double.math.sin(angle * interval / 2)
-                    return 4 * half * half
+                    return Resonance(
+                        warped: 4 * half * half,
+                        loss: mode.decay.underlying * interval,
+                        mass: mode.mass.underlying,
+                        reach: mode.reach,
+                        stretch: mode.stretch
+                    )
                 }
-                self.square = angular.map { $0 * $0 * interval * interval / 2 }
-                self.loss = modes.map { $0.decay.underlying * interval }
-                self.mass = modes.map { $0.mass.underlying }
-                self.reach = modes.map { $0.reach }
-                self.stretch = modes.map { $0.stretch }
-                var moving: [Double] = []
-                var turning: [Double] = []
-                moving.reserveCapacity(count * ears)
-                turning.reserveCapacity(count * ears)
-                for (index, mode) in modes.enumerated() {
-                    for ear in mode.heard.prefix(ears) {
-                        moving.append(ear.moving / (interval * interval))
-                        turning.append(ear.turning * angular[index] / (2 * interval))
+                self.gains = modes.flatMap { mode in
+                    let angle = 2 * Double.pi * mode.frequency.underlying
+                    return mode.heard.prefix(ears).lazy.map { ear in
+                        Mode.Heard(
+                            moving: ear.moving / (interval * interval),
+                            turning: ear.turning * angle / (2 * interval)
+                        )
                     }
                 }
-                self.moving = moving
-                self.turning = turning
-                self.now = [Double](repeating: 0, count: count)
-                self.before = now
-                self.ahead = now
-                self.lean = now
             }
         }
     }
 
     extension Acoustics.Resonator {
-        public var displacements: [Space::Space.Length<Space.Physical, Double>] { now.map { Space.Physical.metres($0) } }
+        public var displacements: [Space::Space.Length<Space.Physical, Double>] {
+            resonances.map { Space.Physical.metres($0.now) }
+        }
 
         @usableFromInline
         var reached: Double {
             var sum = 0.0
-            for index in now.indices { sum += reach[index] * now[index] }
+            for mode in resonances { sum += mode.reach * mode.now }
             return sum
         }
 
@@ -92,10 +79,12 @@
             moving velocities: [Velocity.Value<Double>] = []
         ) {
             let interval = self.interval.underlying
-            for (index, displacement) in displacements.prefix(count).enumerated() {
-                now[index] = displacement.underlying
-                before[index] =
-                    displacement.underlying - (index < velocities.count ? velocities[index].underlying : 0) * interval
+            for index in resonances.indices {
+                guard index < displacements.count else { break }
+                let displacement = displacements[index].underlying
+                resonances[index].now = displacement
+                resonances[index].before =
+                    displacement - (index < velocities.count ? velocities[index].underlying : 0) * interval
             }
         }
 
@@ -115,14 +104,14 @@
             var reachedBefore = 0.0
             var spread = 0.0
             var spreadBefore = 0.0
-            for index in now.indices {
-                let velocity = (now[index] - before[index]) / interval
-                let stiffness = mass[index] * warped[index] / (interval * interval)
-                total += mass[index] * velocity * velocity / 2 + stiffness * now[index] * before[index] / 2
-                reached += reach[index] * now[index]
-                reachedBefore += reach[index] * before[index]
-                spread += stretch[index] * now[index] * now[index]
-                spreadBefore += stretch[index] * before[index] * before[index]
+            for mode in resonances {
+                let velocity = (mode.now - mode.before) / interval
+                let stiffness = mode.mass * mode.warped / (interval * interval)
+                total += mode.mass * velocity * velocity / 2 + stiffness * mode.now * mode.before / 2
+                reached += mode.reach * mode.now
+                reachedBefore += mode.reach * mode.before
+                spread += mode.stretch * mode.now * mode.now
+                spreadBefore += mode.stretch * mode.before * mode.before
             }
             total += stiffening.underlying * spread * spreadBefore / 4
             if let striker {
@@ -138,40 +127,38 @@
 
         public mutating func advance(driven forces: [Force.Value<Double>] = [], unread: [Bool] = []) {
             let interval = self.interval.underlying
-            pushing.removeAll(keepingCapacity: true)
-            reading.removeAll(keepingCapacity: true)
-            for port in 0..<Swift.min(ports, forces.count) where forces[port].underlying != 0 { pushing.append(port) }
-            for port in 0..<ports where port >= unread.count || !unread[port] { reading.append(port) }
             var spread = 0.0
             if stiffening != .zero {
-                for index in now.indices { spread += stretch[index] * now[index] * now[index] }
+                for mode in resonances { spread += mode.stretch * mode.now * mode.now }
             }
             let tension = stiffening.underlying * spread
             let step = interval * interval
             var free = 0.0
             var give = 0.0
             var reachedBefore = 0.0
-            for index in now.indices {
-                let extra = tension == 0 ? 0 : tension * stretch[index] / mass[index] * step / 2
-                let weight = 1 + loss[index] + extra
+            var pushes = driven.makeIterator()
+            for index in resonances.indices {
+                let mode = resonances[index]
+                let extra = tension == 0 ? 0 : tension * mode.stretch / mode.mass * step / 2
+                let weight = 1 + mode.loss + extra
                 var next =
-                    (2 * now[index] - (1 - loss[index] + extra) * before[index] - warped[index] * now[index])
+                    (2 * mode.now - (1 - mode.loss + extra) * mode.before - mode.warped * mode.now)
                     / weight
                 if !forces.isEmpty {
                     var pushed = 0.0
-                    var slot = 0
-                    while slot < pushing.count {
-                        let port = pushing[slot]
-                        pushed += driven[index * ports + port] * forces[port].underlying
-                        slot += 1
+                    for port in felt.indices {
+                        if let drive = pushes.next(), port < forces.count, forces[port].underlying != 0 {
+                            pushed += drive * forces[port].underlying
+                        }
                     }
-                    next += step * pushed / (mass[index] * weight)
+                    next += step * pushed / (mode.mass * weight)
                 }
-                ahead[index] = next
-                lean[index] = step * reach[index] / (mass[index] * weight)
-                reachedBefore += reach[index] * before[index]
-                free += reach[index] * next
-                give += reach[index] * lean[index]
+                let lean = step * mode.reach / (mode.mass * weight)
+                resonances[index].ahead = next
+                resonances[index].lean = lean
+                reachedBefore += mode.reach * mode.before
+                free += mode.reach * next
+                give += mode.reach * lean
             }
             var push = 0.0
             if let striker {
@@ -190,24 +177,25 @@
             force = Force.newtons(push)
             for ear in heard.indices { heard[ear] = 0 }
             for port in felt.indices { felt[port] = .zero }
-            for index in now.indices {
-                let next = ahead[index] + lean[index] * push
-                let quickening = next - 2 * now[index] + before[index]
-                let speed = next - before[index]
-                let base = index * ears
-                var ear = 0
-                while ear < ears {
-                    heard[ear] += moving[base + ear] * quickening - turning[base + ear] * speed
-                    ear += 1
+            var hearing = gains.makeIterator()
+            var feeling = driven.makeIterator()
+            for index in resonances.indices {
+                let mode = resonances[index]
+                let next = mode.ahead + mode.lean * push
+                let quickening = next - 2 * mode.now + mode.before
+                let speed = next - mode.before
+                for ear in heard.indices {
+                    if let gain = hearing.next() {
+                        heard[ear] += gain.moving * quickening - gain.turning * speed
+                    }
                 }
-                var slot = 0
-                while slot < reading.count {
-                    let port = reading[slot]
-                    felt[port] += Space.Physical.metres(driven[index * ports + port] * next)
-                    slot += 1
+                for port in felt.indices {
+                    if let drive = feeling.next(), !(port < unread.count && unread[port]) {
+                        felt[port] += Space.Physical.metres(drive * next)
+                    }
                 }
-                before[index] = now[index]
-                now[index] = next
+                resonances[index].before = mode.now
+                resonances[index].now = next
             }
         }
 

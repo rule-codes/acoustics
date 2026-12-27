@@ -65,10 +65,10 @@
                     if resonator.touching { pressed = true } else if pressed { break }
                 }
                 let t = Double(steps) * dt
-                self.rings = modes.enumerated().map { index, mode in
+                self.rings = zip(modes, zip(now.dropFirst(), before.dropFirst())).map { mode, moved in
                     let omega = 2 * Double.pi * mode.frequency.underlying
-                    let q = now[index + 1]
-                    let velocity = (now[index + 1] - before[index + 1]) / dt
+                    let (q, earlier) = moved
+                    let velocity = (q - earlier) / dt
                     let zr = scale * velocity
                     let zi = scale * omega * q
                     let cr = Double.math.cos(omega * t)
@@ -88,16 +88,17 @@
 
         public var impulse: Double {
             var sum = 0.0
-            for index in (1..<forces.count) { sum += 0.5 * (forces[index - 1].underlying + forces[index].underlying) }
+            for (earlier, later) in zip(forces, forces.dropFirst()) { sum += 0.5 * (earlier.underlying + later.underlying) }
             return sum * step.underlying
         }
 
         func force(at time: Double) -> Double {
             let x = time / step.underlying
-            guard x > 0, x < Double(forces.endIndex - 1) else { return 0 }
-            let index = Int(x)
+            guard x > 0, let index = Int(exactly: x.rounded(.down)), index >= 0, index < forces.count else { return 0 }
+            let next = index + 1
+            guard next < forces.count else { return 0 }
             let f = x - Double(index)
-            return forces[index].underlying.interpolated(to: forces[index + 1].underlying, at: f)
+            return forces[index].underlying.interpolated(to: forces[next].underlying, at: f)
         }
     }
 #endif

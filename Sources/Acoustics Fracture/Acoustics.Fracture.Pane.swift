@@ -1,4 +1,5 @@
 #if Fracture
+    public import Acoustics_Plate
     internal import Numeric
     internal import Standard_Library_Extensions
     internal import Threefry
@@ -36,10 +37,12 @@
             floor: Acoustics.Fracture.Floor = .douglasFir,
             air: Acoustics.Air = .room,
             seed: UInt64 = 0
-        ) -> Acoustics.Fracture.Shatter {
+        ) throws(Acoustics.Fracture.Error) -> Acoustics.Fracture.Shatter {
             let total = width.underlying * height.underlying
             let size = material.fragment(rate: rate).underlying
             let mean = size * size
+            guard mean > 0 else { throw .rate }
+            guard total != .infinity else { throw .size }
             let draws = Threefry.Draws(key: Threefry.Key(seed: seed), item: 0, stream: 0x7368_6172)
             var areas: [Double] = []
             var filled = 0.0
@@ -53,17 +56,24 @@
                 filled += area
             }
             let h = thickness.underlying
-            let table = Self.squares(
-                sides: areas.map { $0.squareRoot() },
-                thickness: h,
-                material: material,
-                air: air
-            )
+            let table: [Acoustics.Fracture.Square]
+            do throws(Acoustics.Plate.Error) {
+                table = try Self.squares(
+                    sides: areas.map { $0.squareRoot() },
+                    thickness: h,
+                    material: material,
+                    air: air
+                )
+            } catch {
+                throw .plate(error)
+            }
             let place = Threefry.Draws(key: Threefry.Key(seed: seed), item: 1, stream: 0x706C_6163)
             let turn = Threefry.Draws(key: Threefry.Key(seed: seed), item: 3, stream: 0x7469_6C74)
             let fragments = areas.enumerated().map { k, area in
-                let fx = width.underlying * place.unit(at: 2 * UInt64(k), as: Double.self)
-                let fy = height.underlying * place.unit(at: 2 * UInt64(k) + 1, as: Double.self)
+                let number = UInt64(truncatingIfNeeded: k)
+                let at = place.pair(at: number, as: Double.self)
+                let fx = width.underlying * at.first
+                let fy = height.underlying * at.second
                 let dx = fx - x.underlying
                 let dy = fy - y.underlying
                 let released = (dx * dx + dy * dy).squareRoot() / material.crack.underlying
@@ -84,7 +94,7 @@
                         release: Velocity.amount(omega * displaced)
                     )
                 }
-                let tilt = Double.pi / 2 * turn.unit(at: UInt64(k), as: Double.self)
+                let tilt = Double.pi / 2 * turn.unit(at: number, as: Double.self)
                 let bounces = Acoustics.Fracture.Bounce.tumble(
                     side: side,
                     mass: mass,
@@ -136,7 +146,7 @@
             thickness h: Double,
             material: Acoustics.Fracture.Material,
             air: Acoustics.Air
-        ) -> [Acoustics.Fracture.Square] {
+        ) throws(Acoustics.Plate.Error) -> [Acoustics.Fracture.Square] {
             guard let smallest = sides.min(), let largest = sides.max() else { return [] }
             let nu = material.poisson.underlying
             let flexural = (material.young.underlying * h * h / (12 * (1 - nu * nu) * material.density.underlying))
@@ -146,7 +156,7 @@
             var out: [Acoustics.Fracture.Square] = []
             var side = low
             while true {
-                out.append(Acoustics.Fracture.Square(side: side, thickness: h, material: material, air: air))
+                out.append(try Acoustics.Fracture.Square(side: side, thickness: h, material: material, air: air))
                 if side >= largest { break }
                 side = Swift.min(side * 2.0.squareRoot(), largest)
             }
@@ -155,14 +165,10 @@
 
         static func interpolate(_ table: [Acoustics.Fracture.Square], side: Double) -> [Acoustics.Fracture.Square.Mode] {
             guard let first = table.first, let last = table.last else { return [] }
-            if table.count == 1 || side <= first.side {
-                return first.modes.map { scaled($0, from: first.side, to: side) }
+            if side <= first.side { return first.modes.map { scaled($0, from: first.side, to: side) } }
+            guard side < last.side, let (a, b) = zip(table, table.dropFirst()).first(where: { !($0.1.side < side) }) else {
+                return last.modes.map { scaled($0, from: last.side, to: side) }
             }
-            if side >= last.side { return last.modes.map { scaled($0, from: last.side, to: side) } }
-            var k = 0
-            while table[k + 1].side < side { k += 1 }
-            let a = table[k]
-            let b = table[k + 1]
             let t = Double.math.log(side / a.side) / Double.math.log(b.side / a.side)
             return zip(a.modes, b.modes).map { p, q in
                 let fa = (p.frequency * a.side * a.side).interpolated(to: q.frequency * b.side * b.side, at: t)

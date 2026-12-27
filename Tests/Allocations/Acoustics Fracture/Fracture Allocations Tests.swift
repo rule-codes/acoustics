@@ -268,9 +268,13 @@
         @Test
         func `Acoustics.Fracture.Pane.shatter breaks a small pane`() {
             Self.record("Acoustics.Fracture.Pane.shatter(x:y:rate:floor:air:seed:)", expected: 288038) {
-                Benchmark.consume(
-                    Self.fracturePane.shatter(x: Space.Physical.metres(0.025), y: Space.Physical.metres(0.025), rate: 30, seed: 1)
-                )
+                do throws(Acoustics.Fracture.Error) {
+                    Benchmark.consume(
+                        try Self.fracturePane.shatter(x: Space.Physical.metres(0.025), y: Space.Physical.metres(0.025), rate: 30, seed: 1)
+                    )
+                } catch {
+                    Issue.record(error)
+                }
             }
         }
 
