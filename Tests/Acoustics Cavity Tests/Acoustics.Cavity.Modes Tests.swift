@@ -7,6 +7,14 @@
         typealias Coupling = `Acoustics.Cavity Tests`.Coupling
 
         @Test
+        func `A cavity has as many modes as vertices that are not open`() throws {
+            let cell = `Acoustics.Cavity Tests`.Solid.box(0.4, 0.3, 0.2, cells: (1, 1, 1))
+            let cavity = Acoustics.Cavity(vertices: cell.vertices, cells: cell.cells, open: [0, 1, 2, 3])
+            #expect(try Acoustics.Cavity.Modes(cavity, count: 4).count == 4)
+            #expect(throws: Acoustics.Cavity.Error.count) { try Acoustics.Cavity.Modes(cavity, count: 5) }
+        }
+
+        @Test
         func `A vertex that no cell uses cannot be solved`() {
             let stray = Acoustics.Cavity(
                 vertices: Coupling.box.vertices + [Point(x: 9, y: 9, z: 9)],

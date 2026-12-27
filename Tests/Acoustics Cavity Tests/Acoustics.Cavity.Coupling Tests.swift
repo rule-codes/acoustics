@@ -88,6 +88,46 @@
         }
 
         @Test
+        func `A light piston on a tube of air rings where its stiffness, its mass and the standing wave balance`() throws {
+            let (side, length, frequency, mass) = (0.1, 1.0, 150.0, 0.005)
+            let tube = `Acoustics.Cavity Tests`.Solid.box(side, side, length, cells: (1, 1, 60))
+            let end = tube.vertices.count - 4
+            let piston = Acoustics.Cavity.Wall(
+                faces: [[end, end + 1, end + 3, end + 2]],
+                modes: [
+                    Acoustics.Cavity.Wall.Mode(
+                        frequency: Frequency.hertz(frequency),
+                        mass: Mass.kilograms(mass),
+                        loss: 0,
+                        displacement: tube.vertices.indices.map { Vector(x: 0, y: 0, z: $0 >= end ? 1 : 0) }
+                    )
+                ]
+            )
+            let air = try Acoustics.Cavity.Modes(tube, count: 10)
+            let body = try Acoustics.Cavity.Coupling(air, walls: [piston], count: 4)
+            let speed = Acoustics.Air.room.speed.underlying
+            let impedance = Acoustics.Air.room.density.underlying * speed * side * side
+            func balance(_ f: Double) -> Double {
+                let (w, w0) = (2 * Double.pi * f, 2 * Double.pi * frequency)
+                let phase = w * length / speed
+                return mass * (w0 * w0 - w * w) * Double.math.sin(phase) + impedance * w * Double.math.cos(phase)
+            }
+            var exact: [Double] = []
+            for step in 1..<700 where balance(Double(step)) * balance(Double(step + 1)) < 0 {
+                var (low, high) = (Double(step), Double(step + 1))
+                for _ in 0..<50 {
+                    let middle = (low + high) / 2
+                    if balance(low) * balance(middle) <= 0 { high = middle } else { low = middle }
+                }
+                exact.append(low)
+            }
+            #expect(exact.count >= 4)
+            for (mode, f) in zip(body, exact) {
+                #expect(abs(mode.frequency.underlying / f - 1) < 0.01, "\(mode.frequency.underlying) Hz, exact \(f)")
+            }
+        }
+
+        @Test
         func `A vertex that the walls do not have does not move`() throws {
             let air = try Acoustics.Cavity.Modes(Coupling.box, count: 1)
             let body = try Acoustics.Cavity.Coupling(air, walls: [Self.lid(triangles: false)], count: 1)
