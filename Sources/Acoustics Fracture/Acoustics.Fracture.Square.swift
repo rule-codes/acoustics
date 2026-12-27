@@ -35,18 +35,17 @@
                     var xx = 0.0
                     var yy = 0.0
                     var xy = 0.0
-                    var corner = 0.0
                     for (index, value) in mode.shape.enumerated() {
                         let (row, column) = (index / (n + 1), index % (n + 1))
                         let w = weight(row) * weight(column) / Double(n * n)
                         let phi = value * scale
-                        if index == 0 { corner = phi }
                         let x = Double(column) / Double(n) - 0.5
                         let y = Double(row) / Double(n) - 0.5
                         xx += w * phi * 0.5 * x * x
                         yy += w * phi * 0.5 * y * y
                         xy += w * phi * x * y
                     }
+                    let corner = mode.shape.prefix(1).reduce(0, +) * scale
                     let sign: Double = (corner.magnitude > 1e-6 ? corner : xx + xy) < 0 ? -1 : 1
                     return Mode(
                         frequency: mode.frequency.underlying,

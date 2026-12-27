@@ -145,5 +145,12 @@
     "claim": "safe",
     "reason": "The assignment stands inside if !ahead.isEmpty, so endIndex - 1 is the last index of ahead.",
     "writer": 10232
+  },
+  {
+    "place": "Sources/Acoustics Fracture/Acoustics.Fracture.Impact.swift Acoustics.Fracture.Impact.force comparison",
+    "digest": "7d3a2872e13ff390",
+    "claim": "unnoticeable",
+    "reason": "An index of forces.count passes the first comparison with <=, but the guard on the next line compares index + 1 with forces.count and returns the same 0, so every time gives the same result.",
+    "writer": 10233
   }
 ]
