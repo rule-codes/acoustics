@@ -182,9 +182,9 @@
         }
 
         @Test(arguments: [30.0, 0])
-        func `With loss, friction and a fingertip, damping or not, the energy only falls`(damping: Double) {
+        func `With loss, friction and a fingertip, damping or not, the energy only falls`(damping: Double) throws {
             var string = `Acoustics Tests`.string(
-                decay: .init(steady: 0.8, rising: 0.0004),
+                decay: try #require(.init(steady: 0.8, rising: 0.0004)),
                 board: `Acoustics Tests`.board(friction: 0.3, damping: 20)
             )
             string.fingers = [
@@ -296,10 +296,10 @@
             stop: Double?,
             width: Double = 0.014,
             lasting time: Double
-        ) -> (pulled: Double, kept: Double, heard: Double) {
+        ) throws -> (pulled: Double, kept: Double, heard: Double) {
             let interval = `Acoustics Tests`.interval
             var string = `Acoustics Tests`.string(
-                decay: .init(steady: 0.8, rising: 0.0004),
+                decay: try #require(.init(steady: 0.8, rising: 0.0004)),
                 board: `Acoustics Tests`.board(friction: 0.3, damping: 20)
             )
             let flesh = `Acoustics Tests`.flesh
@@ -386,16 +386,16 @@
             return 1 / ((Double(shortest - 1 + best) + shift) * interval)
         }
 
-        @Test func `A fingertip drawn across pulls the string along, then the string slips off and rings`() {
-            let pluck = Self.plucked(stop: nil, lasting: 0.3)
+        @Test func `A fingertip drawn across pulls the string along, then the string slips off and rings`() throws {
+            let pluck = try Self.plucked(stop: nil, lasting: 0.3)
             #expect(pluck.pulled > 0.002)
             #expect(pluck.pulled < 0.008)
             #expect(pluck.kept > 0.0005)
             #expect(abs(1_200 * log2(pluck.heard / 102.02)) < 15)
         }
 
-        @Test func `A note stopped by a fingertip sounds a little sharp of its bare length, by about half the tip`() {
-            let pluck = Self.plucked(stop: 0.30, lasting: 0.45)
+        @Test func `A note stopped by a fingertip sounds a little sharp of its bare length, by about half the tip`() throws {
+            let pluck = try Self.plucked(stop: 0.30, lasting: 0.45)
             let cents = 1_200 * log2(pluck.heard / (102.02 * 1.06 / 0.76))
             #expect(cents > 0)
             #expect(cents < 35)
@@ -403,16 +403,18 @@
     }
 
     extension `Acoustics Tests`.String {
-        @Test func `A decay set by two ring times makes the lowest partial fall 60 dB in its time`() {
+        @Test func `A decay set by two ring times makes the lowest partial fall 60 dB in its time`() throws {
             let bare = `Acoustics Tests`.string()
             let time = 0.3
             var string = `Acoustics Tests`.string(
-                decay: .init(
-                    low: (bare.frequency, Time.Duration.seconds(time)),
-                    high: (2_000, 0.1),
-                    tension: bare.tension,
-                    density: bare.density,
-                    stiffness: bare.stiffness
+                decay: try #require(
+                    .init(
+                        low: (bare.frequency, Time.Duration.seconds(time)),
+                        high: (2_000, 0.1),
+                        tension: bare.tension,
+                        density: bare.density,
+                        stiffness: bare.stiffness
+                    )
                 )
             )
             string.displace { along in
@@ -476,10 +478,10 @@
 
     extension `Acoustics Tests`.String {
         @Test(.enabled(if: optimized), arguments: [(0.014, 0.2), (0.0012, 0.5)])
-        func `A stopped pitch rises smoothly as a fingertip moves, not a grid spacing at a time`(tip: (width: Double, off: Double)) {
+        func `A stopped pitch rises smoothly as a fingertip moves, not a grid spacing at a time`(tip: (width: Double, off: Double)) throws {
             let spacing = `Acoustics Tests`.string().spacing.underlying
-            let heard = (0...8).map { quarter in
-                Self.plucked(stop: 0.30 + Double(quarter) * spacing / 4, width: tip.width, lasting: 0.45).heard
+            let heard = try (0...8).map { quarter in
+                try Self.plucked(stop: 0.30 + Double(quarter) * spacing / 4, width: tip.width, lasting: 0.45).heard
             }
             let rises = zip(heard, heard.dropFirst()).map { 1_200 * log2($1 / $0) }
             let due = 1_200 * log2((1.06 - 0.30) / (1.06 - 0.30 - spacing / 4))

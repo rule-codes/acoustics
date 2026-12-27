@@ -3,23 +3,30 @@
 
     extension Acoustics.String {
         public struct Decay: Hashable, Sendable {
-            public var steady: Decay::Decay.Value<Double>
-            public var rising: Viscosity.Kinematic.Value<Double>
+            public let steady: Decay::Decay.Value<Double>
+            public let rising: Viscosity.Kinematic.Value<Double>
 
-            public init(
+            public init?(
                 steady: Decay::Decay.Value<Double> = .zero,
                 rising: Viscosity.Kinematic.Value<Double> = .zero
             ) {
+                guard steady.underlying >= 0, steady.underlying.isFinite, rising.underlying >= 0, rising.underlying.isFinite
+                else { return nil }
                 self.steady = steady
                 self.rising = rising
+            }
+
+            private init(undamped _: Void) {
+                steady = .zero
+                rising = .zero
             }
         }
     }
 
     extension Acoustics.String.Decay {
-        public static let none = Self()
+        public static let none = Self(undamped: ())
 
-        public init(
+        public init?(
             low: (frequency: Frequency.Value<Double>, time: Time.Duration.Value<Double>),
             high: (frequency: Frequency.Value<Double>, time: Time.Duration.Value<Double>),
             tension: Force.Value<Double>,

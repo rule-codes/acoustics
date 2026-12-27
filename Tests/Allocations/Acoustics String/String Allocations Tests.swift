@@ -29,7 +29,7 @@
         static let stringDecay = Acoustics.String.Decay(
             steady: Decay::Decay.amount(0.8),
             rising: Viscosity.Kinematic.amount(0.0004)
-        )
+        )!
         static let stringLosses = Acoustics.String.Losses.nylon(diameter: Self.stringDiameter, in: .room)
         static let stringBoard = Acoustics.String.Board(
             reach: Self.stringReach,

@@ -19,9 +19,6 @@
                 memory: [(strength: Double, time: Double)] = [],
                 every interval: Double = 0
             ) {
-                precondition(
-                    steady >= .zero && rising >= .zero && steep >= 0 && memory.allSatisfy { $0.strength >= 0 && $0.time > 0 }
-                )
                 self.steady = steady
                 self.rising = rising
                 self.steep = steep

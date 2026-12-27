@@ -216,8 +216,8 @@
             #expect((1...3).map { Acoustics.String.slot(of: -$0) } == [0, 4, 8])
         }
 
-        @Test func `The decay at a wavenumber is the steady part and the rising part times its square`() {
-            let string = `Acoustics Tests`.string(decay: .init(steady: 0.8, rising: 0.0004))
+        @Test func `The decay at a wavenumber is the steady part and the rising part times its square`() throws {
+            let string = `Acoustics Tests`.string(decay: try #require(.init(steady: 0.8, rising: 0.0004)))
             let spacing = string.spacing.underlying
             let felt = 2 * Double.math.sin(10 * spacing / 2) / spacing
             let decay = string.decay(at: Wavenumber.amount(10)).underlying
