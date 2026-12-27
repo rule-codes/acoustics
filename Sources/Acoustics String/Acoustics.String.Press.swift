@@ -27,8 +27,14 @@
         }
 
         @usableFromInline
+        static func whole(_ number: Double) -> Int { Int(exactly: number) ?? 0 }
+
+        @usableFromInline
         func samples(_ finger: Finger) -> Int {
-            2 * Int((finger.width.underlying / spacing.underlying).rounded(.up)) + 1
+            guard !finger.place.underlying.isNaN,
+                let half = UInt32(exactly: (finger.width.underlying / spacing.underlying).rounded(.up))
+            else { return 0 }
+            return 2 * Int(half) + 1
         }
 
         @usableFromInline
@@ -56,36 +62,34 @@
 
         @usableFromInline
         func regions(_ presses: [Press]) -> [Region] {
-            guard !presses.isEmpty else { return [] }
             let spacing = self.spacing.underlying
-            var spans: [(first: Int, last: Int, low: Int, high: Int)] = []
-            var start = 0
-            while start < presses.count {
-                var end = start
-                while end < presses.count, presses[end].finger == presses[start].finger { end += 1 }
-                let low = Int((presses[start].place / spacing).rounded(.down))
-                let high = Swift.min(count, Int((presses[end - 1].place / spacing).rounded(.up)))
-                spans.append((start, end - 1, low, high))
-                start = end
+            var spans: [(presses: ArraySlice<Press>, start: Double, end: Double, low: Int, high: Int)] = []
+            var free = presses[...]
+            while let start = free.first, case let held = free.prefix(while: { $0.finger == start.finger }), let end = held.last {
+                let low = Self.whole((start.place / spacing).rounded(.down))
+                let high = Swift.min(count, Self.whole((end.place / spacing).rounded(.up)))
+                spans.append((held, start.place, end.place, low, high))
+                free = free.dropFirst(held.count)
             }
             spans.sort { $0.low < $1.low }
             var regions: [Region] = []
-            var group = 0
-            while group < spans.count {
-                var end = group + 1
-                var reach = spans[group].high + 2
-                while end < spans.count, spans[end].low - 2 <= reach {
-                    reach = Swift.max(reach, spans[end].high + 2)
-                    end += 1
+            var apart = spans[...]
+            while let first = apart.first {
+                var reach = first.high &+ 2
+                let joined = apart.dropFirst().prefix { span in
+                    guard span.low &- 2 <= reach else { return false }
+                    reach = Swift.max(reach, span.high &+ 2)
+                    return true
                 }
-                regions.append(region(spans[group..<end], presses))
-                group = end
+                let group = apart.prefix(joined.count + 1)
+                regions.append(region(group))
+                apart = apart.dropFirst(group.count)
             }
             return regions
         }
 
         @usableFromInline
-        func region(_ spans: ArraySlice<(first: Int, last: Int, low: Int, high: Int)>, _ presses: [Press]) -> Region {
+        func region(_ spans: ArraySlice<(presses: ArraySlice<Press>, start: Double, end: Double, low: Int, high: Int)>) -> Region {
             let spacing = self.spacing.underlying
             let tension = self.tension.underlying
             let stiffness = stepped.underlying
@@ -97,155 +101,143 @@
                 lowest = Swift.min(lowest, span.low)
                 highest = Swift.max(highest, span.high)
             }
-            let first = Swift.max(0, lowest - 2)
-            let last = Swift.min(count, highest + 2)
-            region.removed = Swift.max(1, lowest - 1)..<Swift.max(Swift.max(1, lowest - 1), Swift.min(count - 1, highest + 1) + 1)
+            region.removed = top.indices.dropLast().dropFirst(Swift.max(1, lowest &- 1)).prefix { $0 <= highest &+ 1 }
 
-            var keys: [(place: Double, order: Int, vertex: Int)] = []
-            for point in (first...last) { keys.append((Double(point), 1, point)) }
+            var nodes: [(along: Double, order: Int, vertex: Int, place: Double)] = []
+            for point in top.indices.dropFirst(Swift.max(0, lowest &- 2)).prefix(while: { $0 <= highest &+ 2 }) {
+                nodes.append((Double(point), 1, point, Double(point) * spacing))
+            }
             for span in spans {
-                let middle = (presses[span.first].place + presses[span.last].place) / 2
-                for press in span.first...span.last {
-                    keys.append((presses[press].place / spacing, presses[press].place <= middle ? 2 : 0, -1 - press))
+                let middle = (span.start + span.end) / 2
+                for (index, press) in zip(span.presses.indices, span.presses) {
+                    nodes.append((press.place / spacing, press.place <= middle ? 2 : 0, ~index, press.place))
                 }
             }
-            keys.sort { $0.place < $1.place || ($0.place == $1.place && $0.order < $1.order) }
-            region.vertices = keys.map { $0.vertex }
-            region.places = keys.map { $0.vertex >= 0 ? Double($0.vertex) * spacing : presses[-1 - $0.vertex].place }
-            let vertices = region.vertices
-            let places = region.places
+            nodes.sort { $0.along < $1.along || ($0.along == $1.along && $0.order < $1.order) }
+            region.vertices = nodes.map { $0.vertex }
+            region.places = nodes.map { $0.place }
 
             var widest = 1
             var previous = 0
-            for index in (1..<vertices.count) {
-                guard vertices[index] >= 0 else { continue }
-                if index - previous > 1 {
-                    for piece in (previous..<index) {
-                        let length = Swift.max(places[piece + 1] - places[piece], shortest)
-                        region.springs.append(Spring(a: piece, b: piece + 1, stiffness: tension / length))
+            for (index, node) in nodes.enumerated().dropFirst() where node.vertex >= 0 {
+                let run = index &- previous
+                if run > 1 {
+                    let pieces = nodes.enumerated().dropFirst(Swift.max(0, previous))
+                    for ((a, from), (b, to)) in zip(pieces, pieces.dropFirst()).prefix(run) {
+                        region.springs.append(Spring(a: a, b: b, stiffness: tension / Swift.max(to.place - from.place, shortest)))
                     }
                     region.springs.append(Spring(a: previous, b: index, stiffness: -tension / spacing))
-                    widest = Swift.max(widest, index - previous)
+                    widest = Swift.max(widest, run)
                 }
                 previous = index
             }
 
-            func covered(_ point: Int) -> Bool {
-                let place = Double(point)
-                for span in spans
-                where presses[span.first].place / spacing < place && place < presses[span.last].place / spacing {
-                    return true
-                }
-                return false
-            }
-            var members: [Int] = []
-            for index in vertices.indices where vertices[index] < 0 || !covered(vertices[index]) { members.append(index) }
-            func sampled(_ member: Int) -> Bool {
-                let vertex = vertices[members[member]]
-                return vertex < 0 || region.removed.contains(vertex)
-            }
-            func movable(_ member: Int) -> Bool {
-                let vertex = vertices[members[member]]
-                return vertex > 0 && vertex < count
+            var members: [(node: Int, vertex: Int, place: Double)] = []
+            for (index, node) in nodes.enumerated()
+            where node.vertex < 0 || !spans.contains(where: { $0.start / spacing < node.along && node.along < $0.end / spacing }) {
+                members.append((index, node.vertex, node.place))
             }
 
             var edges: [(member: Int, kept: Double)] = []
-            var touched = [Bool](repeating: false, count: members.count)
-            func hand(_ edge: Int, _ node: Int) {
-                guard edge >= 1, edge + 1 < members.count, movable(edge) else { return }
-                guard !touched[edge - 1], !touched[edge], !touched[edge + 1] else { return }
-                let gap = (places[members[node]] - places[members[edge]]).magnitude
-                let near = gap / (spacing / 2)
-                guard near < 1 else { return }
-                edges.append((edge, near * near))
-                touched[edge - 1] = true
-                touched[edge] = true
-                touched[edge + 1] = true
+            func hand(_ press: Int, _ step: Int) {
+                if let tip = members.firstIndex(where: { $0.vertex == ~press }), case let edge = tip &+ step,
+                    edge >= 1, edge < members.count &- 1,
+                    let from = members.span.element(at: tip), let to = members.span.element(at: edge),
+                    to.vertex > 0, to.vertex < count,
+                    edges.allSatisfy({ ($0.member &- edge).magnitude > 2 }),
+                    case let near = (from.place - to.place).magnitude / (spacing / 2), near < 1
+                {
+                    edges.append((edge, near * near))
+                }
             }
             for span in spans {
-                guard let firstNode = members.firstIndex(where: { vertices[$0] == -1 - span.first }),
-                    let lastNode = members.firstIndex(where: { vertices[$0] == -1 - span.last })
-                else { continue }
-                hand(firstNode - 1, firstNode)
-                hand(lastNode + 1, lastNode)
+                hand(span.presses.startIndex, -1)
+                hand(span.presses.endIndex &- 1, 1)
             }
 
-            func bend(_ a: Int, _ b: Int, _ c: Int, _ share: Double) {
-                guard share > 0 else { return }
-                let before = Swift.max(places[members[b]] - places[members[a]], shortest)
-                let after = Swift.max(places[members[c]] - places[members[b]], shortest)
-                region.bends.append(
-                    Bend(
-                        a: members[a],
-                        b: members[b],
-                        c: members[c],
-                        ca: 1 / before,
-                        cb: -1 / before - 1 / after,
-                        cc: 1 / after,
-                        weight: share * stiffness / (before + after)
+            func bend(_ first: Int, _ second: Int, _ third: Int, _ share: Double) {
+                let members = members.span
+                if share > 0, let a = members.element(at: first), let b = members.element(at: second), let c = members.element(at: third) {
+                    let before = Swift.max(b.place - a.place, shortest)
+                    let after = Swift.max(c.place - b.place, shortest)
+                    region.bends.append(
+                        Bend(
+                            a: a.node,
+                            b: b.node,
+                            c: c.node,
+                            ca: 1 / before,
+                            cb: -1 / before - 1 / after,
+                            cc: 1 / after,
+                            weight: share * stiffness / (before + after)
+                        )
                     )
-                )
-                widest = Swift.max(widest, members[c] - members[a])
+                    widest = Swift.max(widest, c.node &- a.node)
+                }
             }
-            var member = 1
-            while member + 1 < members.count {
-                defer { member += 1 }
-                guard sampled(member) else { continue }
-                guard let edge = edges.first(where: { ($0.member - 1)...($0.member + 1) ~= member }) else {
-                    bend(member - 1, member, member + 1, 1)
+            for (index, member) in members.enumerated().dropFirst().dropLast()
+            where member.vertex < 0 || region.removed.contains(member.vertex) {
+                guard let edge = edges.first(where: { ($0.member &- index).magnitude <= 1 }) else {
+                    bend(index &- 1, index, index &+ 1, 1)
                     continue
                 }
-                bend(member - 1, member, member + 1, edge.kept)
-                if member == edge.member - 1, member >= 1 {
-                    bend(member - 1, member, member + 2, 1 - edge.kept)
-                } else if member == edge.member + 1 {
-                    bend(member - 2, member, member + 1, 1 - edge.kept)
+                bend(index &- 1, index, index &+ 1, edge.kept)
+                if index < edge.member {
+                    bend(index &- 1, index, index &+ 2, 1 - edge.kept)
+                } else if index > edge.member {
+                    bend(index &- 2, index, index &+ 1, 1 - edge.kept)
                 }
             }
-            region.band = 2 * widest + 1
+            region.band = 2 &* widest &+ 1
             return region
         }
     }
 
     extension Acoustics.String {
         @usableFromInline
-        func level(_ place: Double) -> Double? {
-            guard board != nil else { return nil }
+        func beside(_ place: Double) -> (index: Int, part: Double) {
             let along = place / spacing.underlying
-            let stretch = Swift.min(count - 1, Swift.max(0, Int(along.rounded(.down))))
-            guard top[stretch].isFinite, top[stretch + 1].isFinite else { return nil }
-            let part = along - Double(stretch)
-            return top[stretch].interpolated(to: top[stretch + 1], at: part)
+            let index = Swift.min(count &- 1, Swift.max(0, Self.whole(along.rounded(.down))))
+            return (index, along - Double(index))
+        }
+
+        @usableFromInline
+        func level(_ place: Double) -> Double? {
+            let (index, part) = beside(place)
+            guard let here = top.span.element(at: index), let next = top.span.element(at: index &+ 1),
+                here.isFinite, next.isFinite
+            else { return nil }
+            return here.interpolated(to: next, at: part)
         }
 
         @usableFromInline
         func stored(_ region: Region, _ presses: [Press], _ ups: [Double], _ acrosses: [Double]) -> Double {
             var total = 0.0
+            let y = ups.span
+            let z = acrosses.span
             for spring in region.springs {
-                let up = ups[spring.a] - ups[spring.b]
-                let across = acrosses[spring.a] - acrosses[spring.b]
+                let up = y.element(at: spring.a, or: 0) - y.element(at: spring.b, or: 0)
+                let across = z.element(at: spring.a, or: 0) - z.element(at: spring.b, or: 0)
                 total += spring.stiffness * (up * up + across * across) / 2
             }
             for bend in region.bends {
-                let up = bend.ca * ups[bend.a] + bend.cb * ups[bend.b] + bend.cc * ups[bend.c]
-                let across = bend.ca * acrosses[bend.a] + bend.cb * acrosses[bend.b] + bend.cc * acrosses[bend.c]
+                let up =
+                    bend.ca * y.element(at: bend.a, or: 0) + bend.cb * y.element(at: bend.b, or: 0)
+                    + bend.cc * y.element(at: bend.c, or: 0)
+                let across =
+                    bend.ca * z.element(at: bend.a, or: 0) + bend.cb * z.element(at: bend.b, or: 0)
+                    + bend.cc * z.element(at: bend.c, or: 0)
                 total += bend.weight * (up * up + across * across)
             }
-            for index in region.vertices.indices {
-                let vertex = region.vertices[index]
-                if vertex >= 0 {
-                    if vertex > 0, vertex < count { total += lying(vertex, ups[index]) }
-                    continue
-                }
-                let press = presses[-1 - vertex]
-                let finger = fingers[press.finger]
-                if let board, let level = level(press.place), level > ups[index] {
+            for (vertex, (up, across)) in zip(region.vertices, zip(ups, acrosses)) {
+                if vertex > 0, vertex < count { total += lying(vertex, up) }
+                guard let press = presses.span.element(at: ~vertex), let finger = fingers.span.element(at: press.finger) else { continue }
+                if let board, let level = level(press.place), level > up {
                     total +=
                         finger.width.underlying * press.share
-                        * board.contact.energy(pressed: Space.Physical.metres(level - ups[index])).underlying
+                        * board.contact.energy(pressed: Space.Physical.metres(level - up)).underlying
                 }
-                let rise = ups[index] - finger.centre.up.underlying
-                let side = acrosses[index] - finger.centre.across.underlying
+                let rise = up - finger.centre.up.underlying
+                let side = across - finger.centre.across.underlying
                 let away = (rise * rise + side * side).squareRoot()
                 if away < finger.radius.underlying {
                     total +=
@@ -290,20 +282,23 @@
             Self.size(&sideways, region.vertices.count)
             var y = upward.mutableSpan
             var z = sideways.mutableSpan
-            for index in region.vertices.indices {
-                let vertex = region.vertices[index]
+            let ups = ups.span
+            let acrosses = acrosses.span
+            let held = held.span
+            for (index, (vertex, place)) in zip(region.vertices, region.places).enumerated() {
                 if vertex >= 0 {
-                    y[index] = ups[vertex]
-                    z[index] = acrosses[vertex]
-                } else if !straight, case let base = 4 * (-1 - vertex) + (before ? 2 : 0), base + 1 < held.count {
-                    y[index] = held[base]
-                    z[index] = held[base + 1]
+                    y.put(ups.element(at: vertex, or: 0), at: index)
+                    z.put(acrosses.element(at: vertex, or: 0), at: index)
+                } else if !straight, case let base = 4 &* ~vertex &+ (before ? 2 : 0), base &+ 1 < held.count {
+                    y.put(held.element(at: base, or: 0), at: index)
+                    z.put(held.element(at: base &+ 1, or: 0), at: index)
                 } else {
-                    let place = region.places[index] / spacing.underlying
-                    let stretch = Swift.min(count - 1, Int(place.rounded(.down)))
-                    let part = place - Double(stretch)
-                    y[index] = ups[stretch].interpolated(to: ups[stretch + 1], at: part)
-                    z[index] = acrosses[stretch].interpolated(to: acrosses[stretch + 1], at: part)
+                    let (left, part) = beside(place)
+                    y.put(ups.element(at: left, or: 0).interpolated(to: ups.element(at: left &+ 1, or: 0), at: part), at: index)
+                    z.put(
+                        acrosses.element(at: left, or: 0).interpolated(to: acrosses.element(at: left &+ 1, or: 0), at: part),
+                        at: index
+                    )
                 }
             }
         }
@@ -313,23 +308,17 @@
 
         @usableFromInline
         mutating func laid() -> (presses: [Press], regions: [Region]) {
-            var same = !plain && layout.tips.count == 2 * fingers.count
-            if same {
-                for (index, finger) in fingers.enumerated()
-                where layout.tips[2 * index] != finger.place.underlying
-                    || layout.tips[2 * index + 1] != finger.width.underlying
-                {
-                    same = false
-                    break
-                }
-            }
+            var tips = layout.tips.makeIterator()
+            let same =
+                !plain && layout.tips.count == 2 &* fingers.count
+                && fingers.allSatisfy { tips.next() == $0.place.underlying && tips.next() == $0.width.underlying }
             if !same {
                 layout.tips.removeAll(keepingCapacity: true)
                 for finger in fingers {
                     layout.tips.append(finger.place.underlying)
                     layout.tips.append(finger.width.underlying)
                 }
-                layout.presses = fingers.isEmpty ? [] : presses()
+                layout.presses = presses()
                 layout.regions = regions(layout.presses)
                 layout.assembled = [[Double]](repeating: [], count: layout.regions.count)
             }
@@ -337,11 +326,7 @@
         }
 
         @usableFromInline
-        var patterned: Bool {
-            guard pattern.count == fingers.count else { return false }
-            for (index, finger) in fingers.enumerated() where pattern[index] != samples(finger) { return false }
-            return true
-        }
+        var patterned: Bool { pattern.elementsEqual(fingers) { $0 == samples($1) } }
     }
 
     extension Acoustics.String {
@@ -398,16 +383,15 @@
             var unknown: [Int] = []
             swap(&unknown, &work.unknown)
             defer { swap(&unknown, &work.unknown) }
-            Self.fill(&unknown, -1, total)
-            var unknowns = 0
-            for index in (0..<total) {
-                let vertex = vertices[index]
-                let moves = resting ? vertex < 0 : vertex < 0 || (vertex > 0 && vertex < count)
-                if moves {
-                    unknown[index] = unknowns
-                    unknowns += 2
-                }
+            unknown.removeAll(keepingCapacity: true)
+            unknown.reserveCapacity(vertices.count)
+            var numbered = 0
+            for vertex in vertices {
+                let moves = vertex < 0 || (!resting && vertex > 0 && vertex < count)
+                unknown.append(moves ? numbered : -1)
+                if moves { numbered += 2 }
             }
+            let unknowns = numbered
             var ups: [Double] = []
             var acrosses: [Double] = []
             swap(&ups, &start.up)
@@ -417,8 +401,8 @@
                 swap(&acrosses, &start.across)
             }
             guard unknowns > 0 else { return }
-            let band = Swift.min(region.band, unknowns - 1)
-            let row = 2 * band + 1
+            let band = Swift.min(region.band, unknowns &- 1)
+            let row = 2 &* band &+ 1
             var matrix: [Double] = []
             var miss: [Double] = []
             var saved: [Double] = []
@@ -451,11 +435,8 @@
                 swap(&columns, &work.columns)
                 swap(&sites, &work.sites)
             }
-            Self.size(&matrix, unknowns * row)
+            Self.size(&matrix, unknowns &* row)
             Self.size(&miss, unknowns)
-            Self.size(&saved, unknowns * row)
-            Self.size(&savedMiss, unknowns)
-            Self.size(&change, unknowns)
             Self.size(&middleUp, total)
             Self.size(&middleAcross, total)
             Self.size(&columns, band)
@@ -463,7 +444,7 @@
             let half = resting ? 1.0 : 0.5
 
             var building = true
-            func at(_ i: Int, _ j: Int) -> Int { i * row + j - i + band }
+            func at(_ i: Int, _ j: Int) -> Int { i &* row &+ j &- i &+ band }
 
             var lossy = false
             if case .step = way {
@@ -485,110 +466,110 @@
                 var ma = middleAcross.mutableSpan
                 let ups = ups.span
                 let acrosses = acrosses.span
+                let fromUps = resting ? ups : from.up.span
+                let fromAcrosses = resting ? acrosses : from.across.span
+                let towardUps = toward.up.span
+                let towardAcrosses = toward.across.span
+                let unknown = unknown.span
+                let vertices = vertices.span
+                let top = top.span
+                let presses = presses.span
+                let fingers = fingers.span
                 func add(_ m: inout Span<Double>.Mutable, _ i: Int, _ j: Int, _ value: Double) {
                     guard building else { return }
-                    m[at(i, j)] += value
+                    m.add(value, at: at(i, j))
                 }
                 let laying = building && (plain || assembled.count != m.count)
                 func lay(_ m: inout Span<Double>.Mutable, _ i: Int, _ j: Int, _ value: Double) {
-                    guard laying else { return }
-                    m[at(i, j)] += value
+                    guard laying, i >= 0, j >= 0 else { return }
+                    let entry = at(i, j)
+                    m.add(value, at: entry)
+                    m.add(value, at: entry &+ row)
                 }
                 if laying {
                     for index in m.indices { m[index] = 0 }
                 } else if building {
                     let laid = assembled.span
-                    for index in m.indices { m[index] = laid[index] }
+                    for index in m.indices { m[index] = laid.element(at: index, or: 0) }
                 }
                 for index in r.indices { r[index] = 0 }
                 sites.removeAll(keepingCapacity: true)
                 for index in mu.indices {
-                    let fromUp = resting ? ups[index] : from.up[index]
-                    let fromAcross = resting ? acrosses[index] : from.across[index]
-                    mu[index] = (fromUp + ups[index]) / 2
-                    ma[index] = (fromAcross + acrosses[index]) / 2
-                    let at = unknown[index]
-                    if at >= 0, !resting, vertices[index] >= 0 {
-                        r[at] = ups[index] - toward.up[index]
-                        r[at + 1] = acrosses[index] - toward.across[index]
+                    let up = ups.element(at: index, or: 0)
+                    let across = acrosses.element(at: index, or: 0)
+                    mu[index] = (fromUps.element(at: index, or: 0) + up) / 2
+                    ma.put((fromAcrosses.element(at: index, or: 0) + across) / 2, at: index)
+                    let at = unknown.element(at: index, or: -1)
+                    if at >= 0, !resting, vertices.element(at: index, or: 0) >= 0 {
+                        r.put(up - towardUps.element(at: index, or: 0), at: at)
+                        r.put(across - towardAcrosses.element(at: index, or: 0), at: at &+ 1)
                         lay(&m, at, at, 1)
-                        lay(&m, at + 1, at + 1, 1)
                     }
                 }
                 for spring in region.springs {
-                    let up = spring.stiffness * (mu[spring.a] - mu[spring.b])
-                    let across = spring.stiffness * (ma[spring.a] - ma[spring.b])
-                    let a = unknown[spring.a]
-                    let b = unknown[spring.b]
+                    let up = spring.stiffness * (mu.element(at: spring.a, or: 0) - mu.element(at: spring.b, or: 0))
+                    let across = spring.stiffness * (ma.element(at: spring.a, or: 0) - ma.element(at: spring.b, or: 0))
+                    let a = unknown.element(at: spring.a, or: -1)
+                    let b = unknown.element(at: spring.b, or: -1)
                     let firm = slack * spring.stiffness * half
-                    if a >= 0 {
-                        r[a] += slack * up
-                        r[a + 1] += slack * across
-                        lay(&m, a, a, firm)
-                        lay(&m, a + 1, a + 1, firm)
-                    }
-                    if b >= 0 {
-                        r[b] -= slack * up
-                        r[b + 1] -= slack * across
-                        lay(&m, b, b, firm)
-                        lay(&m, b + 1, b + 1, firm)
-                    }
-                    if a >= 0, b >= 0 {
-                        lay(&m, a, b, -firm)
-                        lay(&m, b, a, -firm)
-                        lay(&m, a + 1, b + 1, -firm)
-                        lay(&m, b + 1, a + 1, -firm)
-                    }
+                    r.add(slack * up, slack * across, at: a)
+                    r.add(-(slack * up), -(slack * across), at: b)
+                    lay(&m, a, a, firm)
+                    lay(&m, b, b, firm)
+                    lay(&m, a, b, -firm)
+                    lay(&m, b, a, -firm)
                 }
                 for bend in region.bends {
                     let up =
                         2 * bend.weight
-                        * (bend.ca * mu[bend.a] + bend.cb * mu[bend.b] + bend.cc * mu[bend.c])
+                        * (bend.ca * mu.element(at: bend.a, or: 0) + bend.cb * mu.element(at: bend.b, or: 0)
+                            + bend.cc * mu.element(at: bend.c, or: 0))
                     let across =
                         2 * bend.weight
-                        * (bend.ca * ma[bend.a] + bend.cb * ma[bend.b]
-                            + bend.cc * ma[bend.c])
-                    let at: InlineArray<3, Int> = [unknown[bend.a], unknown[bend.b], unknown[bend.c]]
+                        * (bend.ca * ma.element(at: bend.a, or: 0) + bend.cb * ma.element(at: bend.b, or: 0)
+                            + bend.cc * ma.element(at: bend.c, or: 0))
+                    let at: InlineArray<3, Int> = [
+                        unknown.element(at: bend.a, or: -1),
+                        unknown.element(at: bend.b, or: -1),
+                        unknown.element(at: bend.c, or: -1),
+                    ]
                     let by: InlineArray<3, Double> = [bend.ca, bend.cb, bend.cc]
                     for i in (0..<3) {
-                        guard at[i] >= 0 else { continue }
-                        r[at[i]] += slack * up * by[i]
-                        r[at[i] + 1] += slack * across * by[i]
+                        r.add(slack * up * by[i], slack * across * by[i], at: at[i])
                         guard laying else { continue }
-                        for j in (0..<3) {
-                            guard at[j] >= 0 else { continue }
-                            let firm = slack * 2 * bend.weight * by[i] * by[j] * half
-                            lay(&m, at[i], at[j], firm)
-                            lay(&m, at[i] + 1, at[j] + 1, firm)
-                        }
+                        for j in (0..<3) { lay(&m, at[i], at[j], slack * 2 * bend.weight * by[i] * by[j] * half) }
                     }
                 }
                 if laying {
                     Self.size(&assembled, m.count)
                     var laid = assembled.mutableSpan
-                    for index in m.indices { laid[index] = m[index] }
+                    for index in m.indices { laid.put(m[index], at: index) }
                 }
                 if !untouched {
                     for index in mu.indices {
-                        let at = unknown[index]
+                        let at = unknown.element(at: index, or: -1)
                         guard at >= 0 else { continue }
-                        let vertex = vertices[index]
-                        let fromUp = resting ? ups[index] : from.up[index]
-                        let fromAcross = resting ? acrosses[index] : from.across[index]
+                        let vertex = vertices.element(at: index, or: 0)
+                        let up = ups.element(at: index, or: 0)
+                        let across = acrosses.element(at: index, or: 0)
+                        let fromUp = fromUps.element(at: index, or: 0)
+                        let fromAcross = fromAcrosses.element(at: index, or: 0)
                         var length = spacing
                         var level: Double?
                         var press: Press?
                         if vertex >= 0 {
-                            if board != nil, top[vertex].isFinite { level = top[vertex] }
-                        } else {
-                            let pressing = presses[-1 - vertex]
+                            let height = top.element(at: vertex, or: -.infinity)
+                            if height.isFinite { level = height }
+                        } else if let pressing = presses.element(at: ~vertex),
+                            let width = fingers.element(at: pressing.finger)?.width.underlying
+                        {
                             press = pressing
-                            length = fingers[pressing.finger].width.underlying * pressing.share
+                            length = width * pressing.share
                             level = self.level(pressing.place)
                         }
                         if let board, let level {
                             let contact = board.contact
-                            let now = level - ups[index]
+                            let now = level - up
                             let was = level - fromUp
                             if now > 0 || was > 0 {
                                 touching = true
@@ -603,22 +584,22 @@
                                                 * contact.force(pressed: Space.Physical.metres($0)).underlying / $0 : 0
                                     }
                                 )
-                                r[at] -= slack * mean.value
+                                r.add(-(slack * mean.value), at: at)
                                 add(&m, at, at, slack * mean.slope * 2 * half)
                             }
                             if lossy, was > 0 {
                                 let push = length * contact.force(pressed: Space.Physical.metres(was)).underlying
                                 let damping = board.damping.underlying * push / twice
-                                r[at] += slack * damping * (ups[index] - fromUp)
+                                r.add(slack * damping * (up - fromUp), at: at)
                                 add(&m, at, at, slack * damping)
                                 if board.friction > .zero, push > 0, board.creep > .zero {
                                     sites.append(
                                         Site(
-                                            first: at + 1,
+                                            first: at &+ 1,
                                             second: at,
                                             along: 1,
                                             besides: 0,
-                                            slid: acrosses[index] - fromAcross,
+                                            slid: across - fromAcross,
                                             most: board.friction.underlying * push,
                                             creep: twice * board.creep.underlying
                                         )
@@ -626,13 +607,12 @@
                                 }
                             }
                         }
-                        guard let press else { continue }
-                        let finger = fingers[press.finger]
+                        guard let press, let finger = fingers.element(at: press.finger) else { continue }
                         let radius = finger.radius.underlying
                         let contact = finger.contact
                         let share = press.share
-                        let nowUp = ups[index] - finger.centre.up.underlying
-                        let nowAcross = acrosses[index] - finger.centre.across.underlying
+                        let nowUp = up - finger.centre.up.underlying
+                        let nowAcross = across - finger.centre.across.underlying
                         let wasUp = fromUp - finger.centre.up.underlying
                         let wasAcross = fromAcross - finger.centre.across.underlying
                         let now = (nowUp * nowUp + nowAcross * nowAcross).squareRoot()
@@ -653,34 +633,32 @@
                             let sum = now + was
                             let outUp = (nowUp + wasUp) / sum
                             let outAcross = (nowAcross + wasAcross) / sum
-                            r[at] -= slack * mean.value * outUp
-                            r[at + 1] -= slack * mean.value * outAcross
+                            r.add(-(slack * mean.value * outUp), -(slack * mean.value * outAcross), at: at)
                             let towardUp = now > 0 ? nowUp / now : 0
                             let towardAcross = now > 0 ? nowAcross / now : 0
                             let firm = slack * mean.slope * 2 * half
                             let soft = slack * mean.value * 2 * half / sum
                             add(&m, at, at, firm * outUp * towardUp - soft * (1 - outUp * towardUp))
-                            add(&m, at, at + 1, firm * outUp * towardAcross + soft * outUp * towardAcross)
-                            add(&m, at + 1, at, firm * outAcross * towardUp + soft * outAcross * towardUp)
-                            add(&m, at + 1, at + 1, firm * outAcross * towardAcross - soft * (1 - outAcross * towardAcross))
+                            add(&m, at, at &+ 1, firm * outUp * towardAcross + soft * outUp * towardAcross)
+                            add(&m, at &+ 1, at, firm * outAcross * towardUp + soft * outAcross * towardUp)
+                            add(&m, at &+ 1, at &+ 1, firm * outAcross * towardAcross - soft * (1 - outAcross * towardAcross))
                         }
                         if lossy, was < radius, was > 0, finger.damping > .zero || finger.friction > .zero {
                             let push = share * contact.force(pressed: Space.Physical.metres(radius - was)).underlying
                             let outUp = wasUp / was
                             let outAcross = wasAcross / was
-                            let movedUp = ups[index] - fromUp - twice * finger.speed.up.underlying
-                            let movedAcross = acrosses[index] - fromAcross - twice * finger.speed.across.underlying
+                            let movedUp = up - fromUp - twice * finger.speed.up.underlying
+                            let movedAcross = across - fromAcross - twice * finger.speed.across.underlying
                             let damping = finger.damping.underlying * push / twice
                             let normal = movedUp * outUp + movedAcross * outAcross
                             let slide = movedAcross * outUp - movedUp * outAcross
-                            r[at] += slack * damping * normal * outUp
-                            r[at + 1] += slack * damping * normal * outAcross
+                            r.add(slack * damping * normal * outUp, slack * damping * normal * outAcross, at: at)
                             add(&m, at, at, slack * damping * outUp * outUp)
-                            add(&m, at + 1, at + 1, slack * damping * outAcross * outAcross)
+                            add(&m, at &+ 1, at &+ 1, slack * damping * outAcross * outAcross)
                             if finger.friction > .zero, push > 0, finger.creep > .zero {
                                 sites.append(
                                     Site(
-                                        first: at + 1,
+                                        first: at &+ 1,
                                         second: at,
                                         along: outUp,
                                         besides: -outAcross,
@@ -691,8 +669,8 @@
                                 )
                             }
                             let both = slack * damping * outUp * outAcross
-                            add(&m, at, at + 1, both)
-                            add(&m, at + 1, at, both)
+                            add(&m, at, at &+ 1, both)
+                            add(&m, at &+ 1, at, both)
                         }
                     }
                 }
@@ -705,27 +683,33 @@
                 var m = matrix.mutableSpan
                 var nonzero = columns.mutableSpan
                 for pivot in (0..<unknowns) {
-                    let pivots = pivot * (row - 1) + band
-                    let diagonal = m[pivots + pivot]
-                    let reach = Swift.min(unknowns - 1, pivot + band)
-                    guard pivot < reach else { continue }
+                    let pivots = at(pivot, 0)
+                    let diagonal = m.element(at: pivots &+ pivot, or: 0)
+                    let end = Swift.min(unknowns, pivot &+ band &+ 1)
                     var count = 0
-                    for column in ((pivot + 1)..<(reach + 1)) {
-                        guard plain || m[pivots + column] != 0 else { continue }
-                        nonzero[count] = pivots &+ column
-                        count &+= 1
-                    }
-                    for lower in ((pivot + 1)..<(reach + 1)) {
-                        let lowers = lower * (row - 1) + band
-                        let entry = m[lowers + pivot]
-                        guard entry != 0 else { continue }
-                        let factor = entry / diagonal
-                        m[lowers + pivot] = factor
-                        let shift = lowers - pivots
-                        for which in (0..<count) {
-                            let above = nonzero[which]
-                            m[above &+ shift] -= factor * m[above]
+                    var column = pivot &+ 1
+                    while column < end {
+                        if plain || m.element(at: pivots &+ column, or: 0) != 0 {
+                            nonzero.put(pivots &+ column, at: count)
+                            count &+= 1
                         }
+                        column &+= 1
+                    }
+                    let found = nonzero.span.part(from: 0, count)
+                    var lower = pivot &+ 1
+                    while lower < end {
+                        let lowers = at(lower, 0)
+                        let entry = m.element(at: lowers &+ pivot, or: 0)
+                        if entry != 0 {
+                            let factor = entry / diagonal
+                            m.put(factor, at: lowers &+ pivot)
+                            let shift = lowers &- pivots
+                            for which in found.indices {
+                                let above = found[which]
+                                m.add(-factor, timesElementAt: above, at: above &+ shift)
+                            }
+                        }
+                        lower &+= 1
                     }
                 }
             }
@@ -735,56 +719,66 @@
             }
             func through(_ m: Span<Double>, _ r: inout Span<Double>.Mutable, from base: Int) {
                 for pivot in (0..<unknowns) {
-                    let reach = Swift.min(unknowns - 1, pivot + band)
-                    let value = r[base + pivot]
-                    guard pivot < reach, value != 0 else { continue }
-                    var entry = (pivot + 1) * (row - 1) + band + pivot
-                    for lower in ((base + pivot + 1)..<(base + reach + 1)) {
-                        r[lower] -= m[entry] * value
+                    let end = Swift.min(unknowns, pivot &+ band &+ 1)
+                    let value = r.element(at: base &+ pivot, or: 0)
+                    guard value != 0 else { continue }
+                    var lower = pivot &+ 1
+                    var entry = at(lower, pivot)
+                    while lower < end {
+                        r.add(-value, timesElementAt: entry, of: m, at: base &+ lower)
                         entry &+= row &- 1
+                        lower &+= 1
                     }
                 }
-                var pivot = unknowns - 1
-                while pivot >= 0 {
-                    var sum = r[base + pivot]
-                    let reach = Swift.min(unknowns - 1, pivot + band)
-                    let pivots = pivot * (row - 1) + band
-                    if pivot < reach {
-                        let shift = base - pivots
-                        for entry in ((pivots + pivot + 1)..<(pivots + reach + 1)) {
-                            sum -= m[entry] * r[entry &+ shift]
+                for pivot in (0..<unknowns).reversed() {
+                    var sum = r.element(at: base &+ pivot, or: 0)
+                    let reach = Swift.min(unknowns &- pivot &- 1, band)
+                    let diagonal = at(pivot, pivot)
+                    do {
+                        let entries = m.part(from: diagonal &+ 1, reach)
+                        let after = r.span.part(from: base &+ pivot &+ 1, reach)
+                        if entries.count == after.count {
+                            for index in entries.indices { sum -= entries[index] * after[index] }
                         }
                     }
-                    r[base + pivot] = sum / m[pivots + pivot]
-                    pivot -= 1
+                    r.put(sum / m.element(at: diagonal, or: 0), at: base &+ pivot)
                 }
             }
             func touches() -> Bool {
                 let ups = ups.span
                 let acrosses = acrosses.span
-                for index in 0..<total where unknown[index] >= 0 {
-                    let vertex = vertices[index]
-                    let fromUp = resting ? ups[index] : from.up[index]
-                    let fromAcross = resting ? acrosses[index] : from.across[index]
-                    var level: Double?
+                let fromUps = resting ? ups : from.up.span
+                let fromAcrosses = resting ? acrosses : from.across.span
+                let unknown = unknown.span
+                let top = top.span
+                let presses = presses.span
+                let fingers = fingers.span
+                for (index, vertex) in vertices.enumerated() where unknown.element(at: index, or: -1) >= 0 {
+                    let up = ups.element(at: index, or: 0)
+                    let across = acrosses.element(at: index, or: 0)
+                    let fromUp = fromUps.element(at: index, or: 0)
+                    let fromAcross = fromAcrosses.element(at: index, or: 0)
                     if vertex >= 0 {
-                        if board != nil, top[vertex].isFinite { level = top[vertex] }
-                    } else {
-                        level = self.level(presses[-1 - vertex].place)
+                        let level = top.element(at: vertex, or: -.infinity)
+                        if level.isFinite, level > up || level > fromUp { return true }
+                        continue
                     }
-                    if let level, level > ups[index] || level > fromUp { return true }
-                    guard vertex < 0 else { continue }
-                    let finger = fingers[presses[-1 - vertex].finger]
+                    guard let press = presses.element(at: ~vertex), let finger = fingers.element(at: press.finger) else { continue }
                     let radius = finger.radius.underlying
                     let centre = (up: finger.centre.up.underlying, across: finger.centre.across.underlying)
-                    let rise = ups[index] - centre.up
-                    let side = acrosses[index] - centre.across
+                    let rise = up - centre.up
+                    let side = across - centre.across
                     if rise * rise + side * side < radius * radius { return true }
                     let wasRise = fromUp - centre.up
                     let wasSide = fromAcross - centre.across
                     if wasRise * wasRise + wasSide * wasSide < radius * radius { return true }
+                    if let level = level(press.place), level > up || level > fromUp { return true }
                 }
                 return false
+            }
+            func slid(_ site: Site) -> Double {
+                site.slid + site.along * change.span.element(at: site.first, or: 0)
+                    + site.besides * change.span.element(at: site.second, or: 0)
             }
             var wasLinear = false
             var untouched = false
@@ -801,25 +795,25 @@
                 let linear = !touching && sites.isEmpty
                 wasLinear = linear
                 if !sites.isEmpty {
-                    saved.replaceSubrange(saved.indices, with: matrix)
-                    savedMiss.replaceSubrange(savedMiss.indices, with: miss)
+                    Self.copy(matrix, into: &saved)
+                    Self.copy(miss, into: &savedMiss)
                     var m = matrix.mutableSpan
                     var r = miss.mutableSpan
                     for site in sites {
                         if site.slid.magnitude <= site.creep || rounds == 1 {
                             let firm = slack * site.most / site.creep
-                            r[site.first] += firm * site.slid * site.along
-                            r[site.second] += firm * site.slid * site.besides
+                            r.add(firm * site.slid * site.along, at: site.first)
+                            r.add(firm * site.slid * site.besides, at: site.second)
                             if building {
-                                m[at(site.first, site.first)] += firm * site.along * site.along
-                                m[at(site.first, site.second)] += firm * site.along * site.besides
-                                m[at(site.second, site.first)] += firm * site.besides * site.along
-                                m[at(site.second, site.second)] += firm * site.besides * site.besides
+                                m.add(firm * site.along * site.along, at: at(site.first, site.first))
+                                m.add(firm * site.along * site.besides, at: at(site.first, site.second))
+                                m.add(firm * site.besides * site.along, at: at(site.second, site.first))
+                                m.add(firm * site.besides * site.besides, at: at(site.second, site.second))
                             }
                         } else {
                             let push = slack * (site.slid > 0 ? site.most : -site.most)
-                            r[site.first] += push * site.along
-                            r[site.second] += push * site.besides
+                            r.add(push * site.along, at: site.first)
+                            r.add(push * site.besides, at: site.second)
                         }
                     }
                 }
@@ -828,12 +822,12 @@
                     factor(&matrix)
                     if linear { factored = matrix }
                 }
-                change.replaceSubrange(change.indices, with: miss)
+                Self.copy(miss, into: &change)
                 through(reused ? factored : matrix, &change)
                 for index in change.indices { change[index] = -change[index] }
                 var kept = true
                 for site in sites {
-                    let slid = site.slid + site.along * change[site.first] + site.besides * change[site.second]
+                    let slid = slid(site)
                     let holding = site.slid.magnitude <= site.creep || rounds == 1
                     if holding ? slid.magnitude > site.creep * (1 + 0x1p-30) : slid * site.slid <= site.creep * site.slid.magnitude {
                         kept = false
@@ -841,51 +835,58 @@
                     }
                 }
                 if !kept {
-                    matrix.replaceSubrange(matrix.indices, with: saved)
-                    miss.replaceSubrange(miss.indices, with: savedMiss)
+                    Self.copy(saved, into: &matrix)
+                    Self.copy(savedMiss, into: &miss)
                     factor(&matrix)
-                    change.replaceSubrange(change.indices, with: miss)
+                    Self.copy(miss, into: &change)
                     through(matrix, &change)
                     for index in change.indices { change[index] = -change[index] }
                     let count = sites.count
-                    Self.fill(&reaches, 0, count * unknowns)
-                    var free = [Double](repeating: 0, count: count)
-                    var weights = [Double](repeating: 0, count: count * count)
+                    Self.fill(&reaches, 0, count &* unknowns)
+                    var free: [Double] = []
+                    free.reserveCapacity(count)
+                    var weights: [Double] = []
+                    weights.reserveCapacity(Swift.max(0, count &* count))
                     do {
                         let m = matrix.span
                         var all = reaches.mutableSpan
                         for (k, site) in sites.enumerated() {
-                            let base = k * unknowns
-                            all[base + site.first] = slack * site.along
-                            all[base + site.second] += slack * site.besides
+                            let base = k &* unknowns
+                            all.put(slack * site.along, at: base &+ site.first)
+                            all.add(slack * site.besides, at: base &+ site.second)
                             through(m, &all, from: base)
-                            free[k] = site.slid + site.along * change[site.first] + site.besides * change[site.second]
+                            free.append(slid(site))
                         }
                     }
-                    for (k, site) in sites.enumerated() {
-                        for j in (0..<count) {
-                            let reach = j * unknowns
-                            weights[k * count + j] =
-                                site.along * reaches[reach + site.first] + site.besides * reaches[reach + site.second]
+                    let all = reaches.span
+                    for site in sites {
+                        for other in sites.indices {
+                            let base = other &* unknowns
+                            weights.append(
+                                site.along * all.element(at: base &+ site.first, or: 0)
+                                    + site.besides * all.element(at: base &+ site.second, or: 0)
+                            )
                         }
                     }
-                    let pushes = Self.box(weights, free, sites)
-                    for k in (0..<count) {
-                        guard pushes[k] != 0 else { continue }
-                        for index in (0..<unknowns) { change[index] -= reaches[k * unknowns + index] * pushes[k] }
+                    for (k, push) in Self.box(weights, free, sites).enumerated() where push != 0 {
+                        for index in change.indices { change[index] -= all.element(at: k &* unknowns &+ index, or: 0) * push }
                     }
                 }
                 var size = 0.0
                 do {
                     var u = ups.mutableSpan
                     var a = acrosses.mutableSpan
-                    for index in (0..<total) {
-                        scale = Swift.max(scale, u[index].magnitude, a[index].magnitude)
-                        let at = unknown[index]
+                    let change = change.span
+                    for (index, at) in unknown.enumerated() {
+                        let up = u.element(at: index, or: 0)
+                        let across = a.element(at: index, or: 0)
+                        scale = Swift.max(scale, up.magnitude, across.magnitude)
                         guard at >= 0 else { continue }
-                        u[index] += change[at]
-                        a[index] += change[at + 1]
-                        size = Swift.max(size, change[at].magnitude, change[at + 1].magnitude)
+                        let rise = change.element(at: at, or: 0)
+                        let side = change.element(at: at &+ 1, or: 0)
+                        u.put(up + rise, at: index)
+                        a.put(across + side, at: index)
+                        size = Swift.max(size, rise.magnitude, side.magnitude)
                     }
                 }
                 let previous = lastSize
@@ -899,16 +900,18 @@
         @usableFromInline
         static func fill<Element>(_ array: inout [Element], _ value: Element, _ count: Int) {
             array.removeAll(keepingCapacity: true)
-            array.append(contentsOf: repeatElement(value, count: count))
+            array.append(contentsOf: repeatElement(value, count: Swift.max(0, count)))
         }
 
         @usableFromInline
         static func size<Element: Swift.Numeric>(_ array: inout [Element], _ count: Int) {
-            if array.count > count {
-                array.removeLast(array.count - count)
-            } else if array.count < count {
-                array.append(contentsOf: repeatElement(.zero, count: count - array.count))
-            }
+            if array.count != count { fill(&array, .zero, count) }
+        }
+
+        @usableFromInline
+        static func copy(_ array: [Double], into copy: inout [Double]) {
+            copy.removeAll(keepingCapacity: true)
+            copy.append(contentsOf: array)
         }
 
         @usableFromInline
@@ -929,101 +932,136 @@
         }
 
         @usableFromInline
+        static func lag(
+            _ row: Int,
+            _ free: Double,
+            _ weights: Swift.Span<Double>,
+            _ pushes: Swift.Span<Double>,
+            besides other: Int = -1
+        ) -> Double {
+            let weights = weights.part(from: row &* pushes.count, pushes.count)
+            var slid = free
+            if weights.count == pushes.count {
+                for column in weights.indices where column != other { slid -= weights[column] * pushes[column] }
+            }
+            return slid
+        }
+
+        @usableFromInline
         static func box(_ weights: [Double], _ free: [Double], _ sites: [Site]) -> [Double] {
             let count = sites.count
+            let most = sites.map { $0.most }
             var matrix = weights
-            for k in (0..<count) { matrix[k * count + k] += sites[k].creep / sites[k].most }
-            var bound = [Int](repeating: 0, count: count)
+            do {
+                var m = matrix.mutableSpan
+                for (k, site) in sites.enumerated() { m.add(site.creep / site.most, at: k &* count &+ k) }
+            }
+            var bound = [Double](repeating: 0, count: count)
             var pushes = [Double](repeating: 0, count: count)
             var settled = false
             var rounds = 0
-            while rounds < 2 * count + 4 {
+            while !settled, rounds < 2 &* count &+ 4 {
                 rounds += 1
-                let open = (0..<count).filter { bound[$0] == 0 }
-                for k in (0..<count) {
-                    guard bound[k] != 0 else { continue }
-                    pushes[k] = Double(bound[k]) * sites[k].most
+                for (k, (held, most)) in zip(bound, most).enumerated() where held != 0 {
+                    var pushes = pushes.mutableSpan
+                    pushes.put(held * most, at: k)
                 }
-                if !open.isEmpty {
-                    let size = open.count
-                    var system = [Double](repeating: 0, count: size * size)
-                    var right = [Double](repeating: 0, count: size)
-                    for (i, k) in open.enumerated() {
-                        right[i] = free[k]
-                        for j in (0..<count) {
-                            guard bound[j] != 0 else { continue }
-                            right[i] -= matrix[k * count + j] * pushes[j]
-                        }
-                        for (l, j) in open.enumerated() { system[i * size + l] = matrix[k * count + j] }
-                    }
-                    var positive = true
-                    for i in (0..<size) {
-                        guard positive else { continue }
-                        for l in (0..<(i + 1)) {
-                            var sum = system[i * size + l]
-                            for m in (0..<l) { sum -= system[i * size + m] * system[l * size + m] }
-                            if i == l {
-                                if sum <= 0 { positive = false } else { system[i * size + i] = sum.squareRoot() }
+                let open = bound.count { $0 == 0 }
+                var system = [Double](repeating: 0, count: Swift.max(0, open &* open))
+                var right = [Double](repeating: 0, count: Swift.max(0, open))
+                do {
+                    var system = system.mutableSpan
+                    var right = right.mutableSpan
+                    let bounds = bound.span
+                    var row = 0
+                    var entry = 0
+                    for (k, (held, free)) in zip(bound, free).enumerated() where held == 0 {
+                        let weights = matrix.span.part(from: k &* count, count)
+                        var slid = free
+                        for j in weights.indices {
+                            if bounds.element(at: j, or: 0) == 0 {
+                                system.put(weights[j], at: entry)
+                                entry &+= 1
                             } else {
-                                system[i * size + l] = sum / system[l * size + l]
+                                slid -= weights[j] * pushes.span.element(at: j, or: 0)
                             }
                         }
-                    }
-                    guard positive else { break }
-                    for i in (0..<size) {
-                        var sum = right[i]
-                        for m in (0..<i) { sum -= system[i * size + m] * right[m] }
-                        right[i] = sum / system[i * size + i]
-                    }
-                    var i = size - 1
-                    while i >= 0 {
-                        var sum = right[i]
-                        for m in ((i + 1)..<size) { sum -= system[m * size + i] * right[m] }
-                        right[i] = sum / system[i * size + i]
-                        i -= 1
-                    }
-                    for (i, k) in open.enumerated() { pushes[k] = right[i] }
-                }
-                var changed = false
-                for k in (0..<count) {
-                    if bound[k] == 0 {
-                        if pushes[k].magnitude > sites[k].most {
-                            bound[k] = pushes[k] > 0 ? 1 : -1
-                            changed = true
-                        }
-                    } else {
-                        var slid = free[k]
-                        for j in (0..<count) { slid -= matrix[k * count + j] * pushes[j] }
-                        if slid * Double(bound[k]) < 0 {
-                            bound[k] = 0
-                            changed = true
-                        }
+                        right.put(slid, at: row)
+                        row &+= 1
                     }
                 }
-                if !changed {
-                    settled = true
-                    break
+                guard solved(&system, &right) else { break }
+                var solution = right.makeIterator()
+                for index in pushes.indices where bound.span.element(at: index, or: 0) == 0 {
+                    if let push = solution.next() { pushes[index] = push }
+                }
+                settled = true
+                do {
+                    var bound = bound.mutableSpan
+                    for (k, (push, (free, most))) in zip(pushes, zip(free, most)).enumerated() {
+                        let held = bound.element(at: k, or: 0)
+                        if held == 0 {
+                            if push.magnitude > most {
+                                bound.put(push > 0 ? 1 : -1, at: k)
+                                settled = false
+                            }
+                        } else if lag(k, free, matrix.span, pushes.span) * held < 0 {
+                            bound.put(0, at: k)
+                            settled = false
+                        }
+                    }
                 }
             }
             if settled { return pushes }
-            for k in (0..<count) { pushes[k] = Swift.min(sites[k].most, Swift.max(-sites[k].most, pushes[k])) }
+            var held = pushes.mutableSpan
+            for (k, most) in most.enumerated() { held.put(Swift.min(most, Swift.max(-most, held.element(at: k, or: 0))), at: k) }
             var sweeps = 0
             while sweeps < 400 {
                 sweeps += 1
                 var moved = 0.0
-                for k in (0..<count) {
-                    var slid = free[k]
-                    for j in (0..<count) {
-                        guard j != k else { continue }
-                        slid -= matrix[k * count + j] * pushes[j]
-                    }
-                    let push = Swift.min(sites[k].most, Swift.max(-sites[k].most, slid / matrix[k * count + k]))
-                    moved = Swift.max(moved, (push - pushes[k]).magnitude / sites[k].most)
-                    pushes[k] = push
+                for (k, (free, most)) in zip(free, most).enumerated() {
+                    let slid = lag(k, free, matrix.span, held.span, besides: k)
+                    let push = Swift.min(most, Swift.max(-most, slid / matrix.span.element(at: k &* count &+ k, or: 0)))
+                    moved = Swift.max(moved, (push - held.element(at: k, or: 0)).magnitude / most)
+                    held.put(push, at: k)
                 }
                 if moved < 0x1p-40 { break }
             }
             return pushes
+        }
+
+        @usableFromInline
+        static func solved(_ system: inout [Double], _ right: inout [Double]) -> Bool {
+            var l = system.mutableSpan
+            var x = right.mutableSpan
+            let size = x.count
+            for i in x.indices {
+                for j in (0..<(i + 1)) {
+                    var sum = l.element(at: i &* size &+ j, or: 0)
+                    for m in (0..<j) { sum -= l.element(at: i &* size &+ m, or: 0) * l.element(at: j &* size &+ m, or: 0) }
+                    if i == j {
+                        if sum <= 0 { return false }
+                        l.put(sum.squareRoot(), at: i &* size &+ i)
+                    } else {
+                        l.put(sum / l.element(at: j &* size &+ j, or: 0), at: i &* size &+ j)
+                    }
+                }
+            }
+            for i in x.indices {
+                var sum = x[i]
+                for m in (0..<i) { sum -= l.element(at: i &* size &+ m, or: 0) * x.element(at: m, or: 0) }
+                x[i] = sum / l.element(at: i &* size &+ i, or: 0)
+            }
+            for i in x.indices.reversed() {
+                var sum = x.element(at: i, or: 0)
+                var m = i &+ 1
+                while m < size {
+                    sum -= l.element(at: m &* size &+ i, or: 0) * x.element(at: m, or: 0)
+                    m &+= 1
+                }
+                x.put(sum / l.element(at: i &* size &+ i, or: 0), at: i)
+            }
+            return true
         }
     }
 #endif
