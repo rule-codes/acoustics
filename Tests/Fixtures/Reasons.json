@@ -194,5 +194,138 @@
     "claim": "unnoticeable",
     "reason": "factorings only keeps the last step's factored matrix for the next. Without it factored starts empty in advance, and solve factors the same matrix again: the same result, later.",
     "writer": 10231
+  },
+  {
+    "place": "Sources/Acoustics String/Acoustics.String.Press.swift fill unseen",
+    "digest": "34f6459411ccde2e-bede6d5df9ae5f07",
+    "claim": "safe",
+    "reason": "repeatElement takes every count of 0 or more, and Swift.max(0, count) is never below 0.",
+    "writer": 10230
+  },
+  {
+    "place": "Sources/Acoustics String/Swift.MutableSpan.swift element index",
+    "digest": "f941a72a88c1f86a-8d24a1f8e6397578",
+    "claim": "safe",
+    "reason": "holds(index) is tested before it: UInt(bitPattern: index) < UInt(bitPattern: count) is false below 0, where the bits read as a number above every count, and from count on. Written as index >= 0 && index < count, which the command proves, a step of the string took 8 to 18% longer.",
+    "writer": 10230
+  },
+  {
+    "place": "Sources/Acoustics String/Swift.MutableSpan.swift put index",
+    "digest": "931e7ee0a1b59844-8d24a1f8e6397578",
+    "claim": "safe",
+    "reason": "holds(index) is tested before it: UInt(bitPattern: index) < UInt(bitPattern: count) is false below 0, where the bits read as a number above every count, and from count on. Written as index >= 0 && index < count, which the command proves, a step of the string took 8 to 18% longer.",
+    "writer": 10230
+  },
+  {
+    "place": "Sources/Acoustics String/Swift.MutableSpan.swift add index",
+    "digest": "7da5b48aa3316394-8d24a1f8e6397578",
+    "claim": "safe",
+    "reason": "holds(index) is tested before it: UInt(bitPattern: index) < UInt(bitPattern: count) is false below 0, where the bits read as a number above every count, and from count on. Written as index >= 0 && index < count, which the command proves, a step of the string took 8 to 18% longer.",
+    "writer": 10230
+  },
+  {
+    "place": "Sources/Acoustics String/Swift.MutableSpan.swift add index",
+    "digest": "39124e46c0c503a0-8d24a1f8e6397578",
+    "claim": "safe",
+    "reason": "holds(index) is tested before it: UInt(bitPattern: index) < UInt(bitPattern: count) is false below 0, where the bits read as a number above every count, and from count on. Written as index >= 0 && index < count, which the command proves, a step of the string took 8 to 18% longer.",
+    "writer": 10230
+  },
+  {
+    "place": "Sources/Acoustics String/Swift.MutableSpan.swift add index",
+    "digest": "e25cc9e2893386b8-8d24a1f8e6397578",
+    "claim": "safe",
+    "reason": "holds(index &+ 1) is tested before it: UInt(bitPattern: index) < UInt(bitPattern: count) is false below 0, where the bits read as a number above every count, and from count on. Written as index >= 0 && index < count, which the command proves, a step of the string took 8 to 18% longer.",
+    "writer": 10230
+  },
+  {
+    "place": "Sources/Acoustics String/Swift.MutableSpan.swift add index",
+    "digest": "16698d533975d131-8d24a1f8e6397578",
+    "claim": "safe",
+    "reason": "holds(index) is tested before it: UInt(bitPattern: index) < UInt(bitPattern: count) is false below 0, where the bits read as a number above every count, and from count on. Written as index >= 0 && index < count, which the command proves, a step of the string took 8 to 18% longer.",
+    "writer": 10230
+  },
+  {
+    "place": "Sources/Acoustics String/Swift.MutableSpan.swift add index",
+    "digest": "2a1537310d528acb-8d24a1f8e6397578",
+    "claim": "safe",
+    "reason": "holds(source) is tested before it: UInt(bitPattern: index) < UInt(bitPattern: count) is false below 0, where the bits read as a number above every count, and from count on. Written as index >= 0 && index < count, which the command proves, a step of the string took 8 to 18% longer.",
+    "writer": 10230
+  },
+  {
+    "place": "Sources/Acoustics String/Swift.MutableSpan.swift add index",
+    "digest": "08e84b73e0e81aaf-9a30fd9d23d62124",
+    "claim": "safe",
+    "reason": "holds(index) is tested before it: UInt(bitPattern: index) < UInt(bitPattern: count) is false below 0, where the bits read as a number above every count, and from count on. Written as index >= 0 && index < count, which the command proves, a step of the string took 8 to 18% longer.",
+    "writer": 10230
+  },
+  {
+    "place": "Sources/Acoustics String/Swift.MutableSpan.swift add index",
+    "digest": "eb2e3bce033b784f-9a30fd9d23d62124",
+    "claim": "safe",
+    "reason": "other.holds(source) is tested before it: UInt(bitPattern: index) < UInt(bitPattern: count) is false below 0, where the bits read as a number above every count, and from count on. Written as index >= 0 && index < count, which the command proves, a step of the string took 8 to 18% longer.",
+    "writer": 10230
+  },
+  {
+    "place": "Sources/Acoustics String/Swift.Span.swift part index",
+    "digest": "0ba8fcd819309fd2-e26c180a8f2a1672",
+    "claim": "safe",
+    "reason": "extracting(droppingFirst:) takes every length of 0 or more, one past the end included, and Swift.max(0, start) is never below 0.",
+    "writer": 10230
+  },
+  {
+    "place": "Sources/Acoustics String/Swift.Span.swift part unseen",
+    "digest": "7980a240505e6a6e-e26c180a8f2a1672",
+    "claim": "safe",
+    "reason": "extracting(first:) takes every length of 0 or more, one past the end included, and Swift.max(0, length) is never below 0.",
+    "writer": 10230
+  },
+  {
+    "place": "Sources/Acoustics String/Swift.Span.swift element index",
+    "digest": "72ec02b7b86dee14-18d022c1aef0f97e",
+    "claim": "safe",
+    "reason": "holds(index) is tested before it: UInt(bitPattern: index) < UInt(bitPattern: count) is false below 0, where the bits read as a number above every count, and from count on. Written as index >= 0 && index < count, which the command proves, a step of the string took 8 to 18% longer.",
+    "writer": 10230
+  },
+  {
+    "place": "Sources/Acoustics String/Swift.Span.swift element index",
+    "digest": "497c85d6313d1721-18d022c1aef0f97e",
+    "claim": "safe",
+    "reason": "holds(index) is tested before it: UInt(bitPattern: index) < UInt(bitPattern: count) is false below 0, where the bits read as a number above every count, and from count on. Written as index >= 0 && index < count, which the command proves, a step of the string took 8 to 18% longer.",
+    "writer": 10230
+  },
+  {
+    "place": "Sources/Acoustics String/Acoustics.String.Press.swift Acoustics.String.laid comparison",
+    "digest": "60b999bd90e7c338",
+    "claim": "unnoticeable",
+    "reason": "A string whose layout is laid anew at each step gives every bit of the same result, which a test holds against the plain step, so the change only costs time: the layout is then never taken for the last step's.",
+    "writer": 10230
+  },
+  {
+    "place": "Sources/Acoustics String/Acoustics.String.Press.swift Acoustics.String.laid call",
+    "digest": "f8ed759fb9000c3d",
+    "claim": "unnoticeable",
+    "reason": "A string whose layout is laid anew at each step gives every bit of the same result, which a test holds against the plain step, so the change only costs time: with too few tips kept, the count before it differs, and the layout is never taken for the last step's.",
+    "writer": 10230
+  },
+  {
+    "place": "Sources/Acoustics String/Acoustics.String.Press.swift Acoustics.String.laid call",
+    "digest": "9d841fb0dcd9494f",
+    "claim": "unnoticeable",
+    "reason": "A string whose layout is laid anew at each step gives every bit of the same result, which a test holds against the plain step, so the change only costs time: with too few tips kept, the count before it differs, and the layout is never taken for the last step's.",
+    "writer": 10230
+  },
+  {
+    "place": "Sources/Acoustics String/Acoustics.String.Press.swift Acoustics.String.solve call",
+    "digest": "ab91b09f321d804d",
+    "claim": "unnoticeable",
+    "reason": "assembled then stays empty, so its count never equals the matrix's and the springs and bends are laid into the matrix anew each round, which gives the same matrix and only costs time.",
+    "writer": 10230
+  },
+  {
+    "place": "Sources/Acoustics String/Acoustics.String.Press.swift Acoustics.String.box call",
+    "digest": "5b8a002ddb7c83e1",
+    "claim": "unnoticeable",
+    "reason": "It only sets where the sweeps after it start. They run for weights with a root alone (without one every push is still 0), where one set of pushes obeys the law, and each sweep keeps every push within its bound.",
+    "writer": 10230
   }
 ]
