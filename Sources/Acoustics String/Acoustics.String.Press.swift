@@ -283,7 +283,7 @@
             for (index, (vertex, place)) in zip(region.vertices, region.places).enumerated() {
                 if let grid = line.element(at: vertex) {
                     level.put(grid, at: index)
-                } else if let first, let kept = held.element(at: 4 &* ~vertex &+ first) {
+                } else if let first, let kept = held.element(at: Self.slot(of: vertex) &+ first) {
                     level.put(kept, at: index)
                 } else {
                     let (left, part) = beside(place)
