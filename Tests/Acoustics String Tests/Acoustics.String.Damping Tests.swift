@@ -1,0 +1,65 @@
+#if String
+    import Testing
+    @testable import Acoustics_String
+
+    extension `Acoustics Tests` {
+        @Suite struct Damping {}
+    }
+
+    extension `Acoustics Tests`.Damping {
+        static func fitted(
+            every interval: Double,
+            _ decay: (Double) -> Double
+        ) -> Acoustics.String.Damping {
+            Acoustics.String.Damping(
+                matching: decay,
+                length: 0.65,
+                speed: 9e4,
+                bending: 0.7,
+                top: 12000,
+                every: interval,
+                remembering: true
+            )
+        }
+
+        @Test func `A partial that dies at once does not take part in the fit`() {
+            let damping = Self.fitted(every: 1.0 / 48000) { _ in .infinity }
+            #expect(damping.steady == .zero)
+            #expect(damping.rising == .zero)
+            #expect(damping.steep == 0)
+            #expect(damping.memory.isEmpty)
+        }
+
+        @Test func `A step too long for any lag to follow is fitted without a memory`() {
+            let damping = Self.fitted(every: 1) { _ in 2 }
+            #expect(damping.memory.isEmpty)
+            #expect(abs(damping.steady.underlying - 2) < 1e-9)
+        }
+
+        @Test func `A string too short to weigh is left undamped`() {
+            let damping = Acoustics.String.Damping(
+                matching: { _ in 1 },
+                length: 1e100,
+                speed: 9e4,
+                bending: 0,
+                top: 1e-95
+            )
+            #expect(damping.steady == .zero)
+            #expect(damping.steep == 0)
+        }
+
+        @Test func `A system with no answer has none`() {
+            #expect(Acoustics.String.Damping.solve([]) == [])
+            #expect(Acoustics.String.Damping.solve([[0, 1]]) == nil)
+            #expect(Acoustics.String.Damping.solve([[0, 2, 4], [1, 1, 3]]) == [1, 2])
+            #expect(Acoustics.String.Damping.entry([1], 1) == 0)
+            #expect(Acoustics.String.Damping.entry([1], -1) == 0)
+            #expect(Acoustics.String.Damping.entry([1], 0) == 1)
+        }
+
+        @Test func `The fit keeps every strength at or above zero`() {
+            #expect(Acoustics.String.Damping.nonnegative([[1, 0], [0, 1]], [3, -2]) == [3, 0])
+            #expect(Acoustics.String.Damping.nonnegative([[2, 1], [1, 2]], [1, -1]) == [0.5, 0])
+        }
+    }
+#endif

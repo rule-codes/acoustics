@@ -117,5 +117,26 @@
     "claim": "safe",
     "reason": "start comes from stride(from: 0, to: out.count, by: block), so it is at least 0 and below out.count, and the difference fits.",
     "writer": 10233
+  },
+  {
+    "place": "Sources/Acoustics String/Acoustics.String.Damping.swift init call",
+    "digest": "baa6e6a6045d4f7a-9ce23015e56be298",
+    "claim": "safe",
+    "reason": "Every value handed to the initializer is a constant: steady, rising and steep are zero and memory is the empty default, so each comparison of its precondition holds.",
+    "writer": 10232
+  },
+  {
+    "place": "Sources/Acoustics String/Acoustics.String.Damping.swift init call",
+    "digest": "9a35799990f00550-9ce23015e56be298",
+    "claim": "safe",
+    "reason": "The strengths are what nonnegative returns, mapped to zero or above at its one return for a solved system, so none is negative or no number. square is above zero and square * square is above zero and finite by the guard on fourth. Each memory strength is above zero before it is divided by square times a lagging that is zero or above, and each time comes from lags, which divides one by a positive corner. So the precondition holds.",
+    "writer": 10232
+  },
+  {
+    "place": "Sources/Acoustics String/Acoustics.String.Line.swift turn index",
+    "digest": "45b2e6f416f76b51-dd1b16db6fd09c2b",
+    "claim": "safe",
+    "reason": "The assignment stands inside if !ahead.isEmpty, so endIndex - 1 is the last index of ahead.",
+    "writer": 10232
   }
 ]

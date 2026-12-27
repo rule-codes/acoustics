@@ -89,23 +89,21 @@
                 let frequency = (speed * beta * beta + bending * beta * beta * beta * beta).squareRoot() / (2 * Double.pi)
                 guard (frequency <= top && beta * spacing < Double.pi) || rows.isEmpty else { break }
                 let target = decay(frequency)
-                if target > 0 {
-                    rows.append(
-                        (
-                            Self.felt(beta, spacing).squareRoot(), 2 * Double.pi * frequency, target,
-                            1 / (partial * target * target)
-                        )
-                    )
+                let weight = 1 / (partial * target * target)
+                if target > 0, target.isFinite, weight.isFinite, frequency.isFinite {
+                    rows.append((Self.felt(beta, spacing).squareRoot(), 2 * Double.pi * frequency, target, weight))
                 }
                 partial += 1
                 if partial > 100_000 { break }
             }
-            guard let reach = rows.last?.x, reach > 0 else {
+            guard let lowest = rows.first, let top = rows.last, case let fourth = top.x * top.x * top.x * top.x,
+                fourth > 0, fourth.isFinite
+            else {
                 self.init(steady: .zero, rising: .zero, steep: 0)
                 return
             }
-            let lags = remembering ? Self.lags(down: rows[0].angular / (2 * Double.pi)) : []
-            let top = rows[rows.endIndex - 1]
+            let reach = top.x
+            let lags = remembering ? Self.lags(down: lowest.angular / (2 * Double.pi)) : []
             func column(_ which: Int, _ row: (x: Double, angular: Double, target: Double, weight: Double)) -> Double {
                 let scaled = (row.x / reach) * (row.x / reach)
                 switch which {
@@ -116,30 +114,44 @@
                 case 2: return scaled * scaled
 
                 default:
-                    let time = lags[which - 3]
-                    return scaled * Self.lagging(row.angular, time, interval) / Self.lagging(top.angular, time, interval)
+                    guard let time = lags.dropFirst(Swift.max(which, 3) - 3).first else { return 0 }
+                    let reference = Self.lagging(top.angular, time, interval)
+                    return reference > 0 ? scaled * Self.lagging(row.angular, time, interval) / reference : 0
                 }
             }
             let columns = 3 + lags.count
             var matrix = [[Double]](repeating: [Double](repeating: 0, count: columns), count: columns)
             var vector = [Double](repeating: 0, count: columns)
             for row in rows {
-                for i in (0..<columns) {
+                var lines = matrix.mutableSpan
+                var sums = vector.mutableSpan
+                var i = 0
+                while i < lines.count, i < sums.count {
                     let left = column(i, row)
-                    for j in (0..<columns) { matrix[i][j] += row.weight * left * column(j, row) }
-                    vector[i] += row.weight * left * row.target
+                    var line = lines[i].mutableSpan
+                    var j = 0
+                    while j < line.count {
+                        line[j] += row.weight * left * column(j, row)
+                        j += 1
+                    }
+                    sums[i] += row.weight * left * row.target
+                    i += 1
                 }
             }
             let found = Self.nonnegative(matrix, vector)
             let square = reach * reach
             var memory: [(strength: Double, time: Double)] = []
-            for (index, time) in lags.enumerated() where found[3 + index] > 0 {
-                memory.append((found[3 + index] / (square * Self.lagging(top.angular, time, interval)), time))
+            var parts = found.makeIterator()
+            let steady = parts.next() ?? 0
+            let rising = parts.next() ?? 0
+            let steep = parts.next() ?? 0
+            for (time, strength) in zip(lags, IteratorSequence(parts)) where strength > 0 {
+                memory.append((strength / (square * Self.lagging(top.angular, time, interval)), time))
             }
             self.init(
-                steady: Decay::Decay.amount(found[0]),
-                rising: Viscosity.Kinematic.amount(found[1] / square),
-                steep: found[2] / (square * square),
+                steady: Decay::Decay.amount(steady),
+                rising: Viscosity.Kinematic.amount(rising / square),
+                steep: steep / (square * square),
                 memory: memory,
                 every: interval
             )
@@ -150,71 +162,106 @@
             var solution = [Double](repeating: 0, count: size)
             var free = [Bool](repeating: false, count: size)
             func gradient(_ x: [Double]) -> [Double] {
-                (0..<size).map { i in vector[i] - (0..<size).reduce(0) { $0 + matrix[i][$1] * x[$1] } }
+                zip(matrix, vector).map { row, value in value - zip(row, x).reduce(0) { $0 + $1.0 * $1.1 } }
             }
             func solved(_ set: [Bool]) -> [Double]? {
-                let chosen = (0..<size).filter { set[$0] }
-                let system = chosen.map { i in chosen.map { matrix[i][$0] } + [vector[i]] }
+                let system = zip(set, zip(matrix, vector)).compactMap { chosen, line -> [Double]? in
+                    guard chosen else { return nil }
+                    return zip(set, line.0).compactMap { $0 ? $1 : nil } + [line.1]
+                }
                 guard let part = solve(system) else { return nil }
-                var full = [Double](repeating: 0, count: size)
-                for (index, which) in chosen.enumerated() { full[which] = part[index] }
-                return full
+                var values = part.makeIterator()
+                return set.map { $0 ? values.next() ?? 0 : 0 }
             }
-            let scale = (0..<size).reduce(0.0) { Swift.max($0, matrix[$1][$1]) }
-            for _ in 0..<(3 * size) {
+            let scale = matrix.enumerated().reduce(0.0) { Swift.max($0, entry($1.element, $1.offset)) }
+            fitting: for _ in 0..<(3 * size) {
                 let slope = gradient(solution)
                 guard
-                    let entering = (0..<size).lazy.filter({ !free[$0] && slope[$0] > 1e-12 * scale * (1 + slope[$0].magnitude) })
-                        .max(by: { slope[$0] < slope[$1] })
+                    let entering = zip(free, slope).enumerated().lazy.filter({
+                        !$0.element.0 && $0.element.1 > 1e-12 * scale * (1 + $0.element.1.magnitude)
+                    }).max(by: { $0.element.1 < $1.element.1 })?.offset
                 else { break }
-                free[entering] = true
+                if entering >= 0, entering < free.count { free[entering] = true }
                 var inner = 0
                 while inner < 3 * size {
                     inner += 1
                     guard let trial = solved(free) else {
-                        free[entering] = false
-                        return solution
+                        if entering >= 0, entering < free.count { free[entering] = false }
+                        break fitting
                     }
-                    if (0..<size).allSatisfy({ !free[$0] || trial[$0] > 0 }) {
+                    if zip(free, trial).allSatisfy({ !$0 || $1 > 0 }) {
                         solution = trial
                         break
                     }
                     var step = 1.0
-                    for i in (0..<size) {
-                        guard free[i] && trial[i] <= 0 else { continue }
-                        step = Swift.min(step, solution[i] / (solution[i] - trial[i]))
+                    for (isFree, (value, goal)) in zip(free, zip(solution, trial)) where isFree && goal <= 0 {
+                        step = Swift.min(step, value / (value - goal))
                     }
-                    for i in (0..<size) { solution[i] = solution[i].interpolated(to: trial[i], at: step) }
-                    for i in (0..<size) {
-                        guard free[i] && solution[i] <= 1e-300 else { continue }
-                        free[i] = false
-                        solution[i] = 0
+                    var values = solution.mutableSpan
+                    var i = 0
+                    while i < values.count, i < trial.count {
+                        values[i] = values[i].interpolated(to: trial[i], at: step)
+                        i += 1
+                    }
+                    var k = 0
+                    while k < free.count, k < values.count {
+                        if free[k] {
+                            if values[k] <= 1e-300 {
+                                free[k] = false
+                                values[k] = 0
+                            }
+                        }
+                        k += 1
                     }
                 }
             }
-            return solution.map { Swift.max($0, 0) }
+            return solution.map { $0 > 0 ? $0 : 0 }
+        }
+
+        static func entry(_ row: [Double], _ column: Int) -> Double {
+            column >= 0 && column < row.count ? row[column] : 0
         }
 
         static func solve(_ system: [[Double]]) -> [Double]? {
             var matrix = system
             let size = matrix.count
             guard size > 0 else { return [] }
-            for column in 0..<size {
+            var column = 0
+            while column >= 0, column < size, column < matrix.count {
                 guard
-                    let pivot = (column..<size).max(by: { matrix[$0][column].magnitude < matrix[$1][column].magnitude }),
-                    matrix[pivot][column].magnitude > 1e-300
+                    let pivot = matrix.enumerated().dropFirst(column).max(by: {
+                        entry($0.element, column).magnitude < entry($1.element, column).magnitude
+                    }),
+                    pivot.offset >= 0, pivot.offset < matrix.count,
+                    entry(pivot.element, column).magnitude > 1e-300
                 else { return nil }
-                matrix.swapAt(column, pivot)
-                for row in (column + 1)..<size {
-                    let factor = matrix[row][column] / matrix[column][column]
-                    for index in column...size { matrix[row][index] -= factor * matrix[column][index] }
+                let lead = pivot.element
+                var rows = matrix.mutableSpan
+                let other = pivot.offset
+                if column >= 0, column < rows.count, other >= 0, other < rows.count { rows.swapAt(column, other) }
+                var row = 0
+                while row < rows.count {
+                    if row > column {
+                        var line = rows[row].mutableSpan
+                        let first = column >= 0 && column < line.count ? line[column] : 0
+                        let factor = first / entry(lead, column)
+                        var index = column
+                        while index >= 0, index < line.count, index < lead.count {
+                            line[index] -= factor * lead[index]
+                            index += 1
+                        }
+                    }
+                    row += 1
                 }
+                column += 1
             }
             var solution = [Double](repeating: 0, count: size)
-            for row in (0..<size).reversed() {
-                var sum = matrix[row][size]
-                for index in ((row + 1)..<size) { sum -= matrix[row][index] * solution[index] }
-                solution[row] = sum / matrix[row][row]
+            var row = Swift.min(matrix.count, solution.count) - 1
+            while row >= 0, row < matrix.count, row < solution.count {
+                var sum = entry(matrix[row], size)
+                for (value, known) in zip(matrix[row], solution).dropFirst(row + 1) { sum -= value * known }
+                solution[row] = sum / entry(matrix[row], row)
+                row -= 1
             }
             return solution
         }

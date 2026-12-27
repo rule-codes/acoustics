@@ -58,5 +58,16 @@
             line.coast(wave: 0.82, stiff: 0.031, rise: 0.0007, steady: 3e-6, steep: 2e-5, pulls: pulls)
             #expect(line.ahead == wanted)
         }
+
+        @Test(arguments: [-1, 0, 1, 2]) func `A line of hardly any points steps and turns`(points: Int) {
+            var line = Acoustics.String.Line(points, memory: 2)
+            line.coast(wave: 0.8, stiff: 0.03, rise: 0.001, steady: 3e-6, steep: 2e-5, pulls: [0.01, 0.002])
+            line.turn(end: 0, follows: [0.5, 0.25])
+            #expect(line.now.count == max(points, 0))
+        }
+
+        @Test func `A line asked for less than no memory keeps none`() {
+            #expect(Acoustics.String.Line(4, memory: -1).kept.isEmpty)
+        }
     }
 #endif
