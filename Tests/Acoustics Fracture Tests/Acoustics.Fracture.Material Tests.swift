@@ -27,11 +27,11 @@
             #expect(abs(ratio - Double.math.pow(10, -2.0 / 3.0)) < 1e-12)
         }
 
-        @Test func `the toughness has the dimension of a stress times the root of a length`() {
+        @Test func `the toughness has the dimension of a stress times the root of a length`() throws {
             let energyPerArea = Quantity.Dimension(mass: 1, time: -2)
             let young = Quantity.Dimension.of(Modulus.Young.self)
             let stress = Quantity.Dimension.of(Stress.self)
-            #expect(energyPerArea * young == stress * stress * Quantity.Dimension(length: 1))
+            #expect(try energyPerArea * young == stress * stress * Quantity.Dimension(length: 1))
         }
     }
 #endif

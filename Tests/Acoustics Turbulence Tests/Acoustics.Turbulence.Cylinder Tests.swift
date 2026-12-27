@@ -57,10 +57,10 @@
             #expect(abs(four / one - 2) < 1e-12)
         }
 
-        @Test func `the tone has the dimension of pressure`() {
+        @Test func `the tone has the dimension of pressure`() throws {
             let density = Quantity.Dimension.of(Density.self)
             let speed = Quantity.Dimension.of(Velocity.self)
-            let result = density * speed * speed * speed / speed
+            let result = try density * speed * speed * speed / speed
             #expect(result == Quantity.Dimension.of(Pressure.self))
         }
     }
