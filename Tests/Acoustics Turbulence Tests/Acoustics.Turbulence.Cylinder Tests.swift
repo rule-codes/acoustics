@@ -57,6 +57,12 @@
             #expect(abs(four / one - 2) < 1e-12)
         }
 
+        @Test func `a wire in still air sheds nothing and is silent`() {
+            let p = wire.pressure(speed: Velocity.amount(0), air: .room, distance: Space.Physical.metres(1), alignment: 1)
+            #expect(wire.shedding(speed: Velocity.amount(0), air: .room) == nil)
+            #expect(p == .zero)
+        }
+
         @Test func `the tone has the dimension of pressure`() throws {
             let density = Quantity.Dimension.of(Density.self)
             let speed = Quantity.Dimension.of(Velocity.self)
