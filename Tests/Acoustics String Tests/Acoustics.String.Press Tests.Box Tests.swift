@@ -41,6 +41,21 @@
             for (site, (push, slid)) in zip(sites, zip(pushes, Self.lagging(Self.coupled, free, pushes))) {
                 #expect(push.magnitude <= site.most)
                 if push.magnitude < site.most {
+                    #expect((slid - push * site.creep / site.most).magnitude < 1e-14)
+                } else {
+                    #expect(slid * push >= site.creep * site.most - 1e-14)
+                }
+            }
+        }
+
+        @Test func `Contacts that let go and hold again in turn still settle`() {
+            let weights = [14.0, -16, -10, -16, 19, 13, -10, 13, 11]
+            let free = [-5.0, 4, 2]
+            let sites = [2, 2, 0.5].map { Self.site(most: $0) }
+            let pushes = Acoustics.String.box(weights, free, sites)
+            for (site, (push, slid)) in zip(sites, zip(pushes, Self.lagging(weights, free, pushes))) {
+                #expect(push.magnitude <= site.most)
+                if push.magnitude < site.most {
                     #expect((slid - push * site.creep / site.most).magnitude < 1e-9)
                 } else {
                     #expect(slid * push >= site.creep * site.most - 1e-9)
@@ -59,8 +74,8 @@
             let pushes = Acoustics.String.box(weights, free, sites)
             #expect(pushes.allSatisfy { $0.magnitude <= 1 })
             for (push, slid) in zip(pushes, Self.lagging(weights, free, pushes)) {
-                let creeping = (slid - push * 0.5).magnitude < 1e-9
-                #expect(creeping || (push.magnitude == 1 && slid * push >= 0.5 - 1e-9))
+                let creeping = (slid - push * 0.5).magnitude < 1e-14
+                #expect(creeping || (push.magnitude == 1 && slid * push >= 0.5 - 1e-14))
             }
         }
 

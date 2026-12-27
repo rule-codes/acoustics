@@ -90,6 +90,16 @@
             }
         }
 
+        @Test func `A grid point at a fingertip's edge lies outside it`() throws {
+            let one = Self.held([(50 * Self.spacing, 0)])
+            #expect(try #require(one.regions(one.presses()).first).vertices == [48, 49, 50, -1, 51, 52])
+            let last = Self.held([(1.06 - Self.spacing, 5 * Self.spacing)])
+            let vertices = try #require(last.regions(last.presses()).first).vertices
+            #expect(last.presses().last?.place == 1.06)
+            #expect(vertices.last == last.count)
+            #expect(vertices.filter { $0 < 0 } == last.presses().indices.map { -1 - $0 })
+        }
+
         @Test func `Fingertips that share a stretch of string share a region, and others have their own`() {
             func ranges(_ tips: [(place: Double, width: Double)]) -> [Range<Int>] {
                 let string = Self.held(tips)
