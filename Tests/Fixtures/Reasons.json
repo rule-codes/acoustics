@@ -180,5 +180,19 @@
     "claim": "unnoticeable",
     "reason": "An index of forces.count passes the first comparison with <=, but the guard on the next line compares index + 1 with forces.count and returns the same 0, so every time gives the same result.",
     "writer": 10233
+  },
+  {
+    "place": "Sources/Acoustics String/Acoustics.String.swift Acoustics.String.advance comparison",
+    "digest": "d76c9543b305f849",
+    "claim": "unnoticeable",
+    "reason": "The guard only skips points that settle would leave as they are. At floor == up.ahead the string presses the board by nothing: lying and lifting give 0 there, so settle finds the same place and only takes time.",
+    "writer": 10231
+  },
+  {
+    "place": "Sources/Acoustics String/Acoustics.String.swift Acoustics.String.advance call",
+    "digest": "590932c54358c3b3",
+    "claim": "unnoticeable",
+    "reason": "factorings only keeps the last step's factored matrix for the next. Without it factored starts empty in advance, and solve factors the same matrix again: the same result, later.",
+    "writer": 10231
   }
 ]
