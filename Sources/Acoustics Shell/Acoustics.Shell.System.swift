@@ -23,7 +23,7 @@
                 guard
                     let facet = Acoustics.Shell.Facet(
                         corners: face.vertices.map { Int(bitPattern: $0) },
-                        positions: face.vertices.map { points[$0] },
+                        positions: face.vertices.map { points[unchecked: $0] },
                         grain: shell.grain
                     )
                 else { throw .face(index) }
