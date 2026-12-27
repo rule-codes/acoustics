@@ -17,6 +17,23 @@
             }
         }
 
+        static func obeys(
+            _ weights: [Double],
+            _ free: [Double],
+            _ sites: [Acoustics.String.Site],
+            _ pushes: [Double],
+            within error: Double
+        ) {
+            for (site, (push, slid)) in zip(sites, zip(pushes, Self.lagging(weights, free, pushes))) {
+                #expect(push.magnitude <= site.most)
+                if push.magnitude < site.most {
+                    #expect((slid - push * site.creep / site.most).magnitude < error)
+                } else {
+                    #expect(slid * push >= site.creep * site.most - error)
+                }
+            }
+        }
+
         static let coupled = [
             2.0, 0.5, 0.2, 0.1,
             0.5, 1.5, 0.4, 0.3,
@@ -38,29 +55,21 @@
         func `A contact slides only at its full friction, and else creeps in step with its push`(free: [Double]) {
             let sites = [1.0, 0.8, 0.5, 0.25].map { Self.site(most: $0) }
             let pushes = Acoustics.String.box(Self.coupled, free, sites)
-            for (site, (push, slid)) in zip(sites, zip(pushes, Self.lagging(Self.coupled, free, pushes))) {
-                #expect(push.magnitude <= site.most)
-                if push.magnitude < site.most {
-                    #expect((slid - push * site.creep / site.most).magnitude < 1e-14)
-                } else {
-                    #expect(slid * push >= site.creep * site.most - 1e-14)
-                }
-            }
+            Self.obeys(Self.coupled, free, sites, pushes, within: 1e-14)
+        }
+
+        @Test func `A contact that slid is let go when others take its load, however stiffly they are coupled`() {
+            let weights = [80.0, -16, 36, -16, 136, -140, 36, -140, 149]
+            let free = [-13.0, -12, 9]
+            let sites = [1.0, 4, 4].map { Self.site(most: $0, creep: 0.03125) }
+            Self.obeys(weights, free, sites, Acoustics.String.box(weights, free, sites), within: 1e-10)
         }
 
         @Test func `Contacts that let go and hold again in turn still settle`() {
             let weights = [14.0, -16, -10, -16, 19, 13, -10, 13, 11]
             let free = [-5.0, 4, 2]
             let sites = [2, 2, 0.5].map { Self.site(most: $0) }
-            let pushes = Acoustics.String.box(weights, free, sites)
-            for (site, (push, slid)) in zip(sites, zip(pushes, Self.lagging(weights, free, pushes))) {
-                #expect(push.magnitude <= site.most)
-                if push.magnitude < site.most {
-                    #expect((slid - push * site.creep / site.most).magnitude < 1e-9)
-                } else {
-                    #expect(slid * push >= site.creep * site.most - 1e-9)
-                }
-            }
+            Self.obeys(weights, free, sites, Acoustics.String.box(weights, free, sites), within: 1e-9)
         }
 
         @Test func `No contact needs no push`() {

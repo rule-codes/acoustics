@@ -119,7 +119,8 @@
         }
 
         @Test func `Fingertips that squeeze a string between them only take energy`() {
-            var string = Region.held([(0.30, 0.014), (0.304, 0.014)])
+            var string = `Acoustics Tests`.string(losses: .gut(diameter: `Acoustics Tests`.metres(0.0009)))
+            string.fingers = Region.held([(0.30, 0.014), (0.304, 0.014)]).fingers
             for index in string.fingers.indices {
                 string.fingers[index].centre = .init(up: -0.001, across: index == 0 ? 0.002 : -0.002)
                 string.fingers[index].friction = 0.8

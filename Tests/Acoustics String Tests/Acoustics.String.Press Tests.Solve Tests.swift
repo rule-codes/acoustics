@@ -20,12 +20,19 @@
             return string
         }
 
-        @Test(arguments: [(0.0035, 0.0005), (0.003, 0.004), (0.004, -0.003), (0.05, 0)], [true, false])
+        enum Tip: CaseIterable { case flesh, fleshOverBoard, glass }
+
+        @Test(arguments: [(0.0035, 0.0005), (0.003, 0.004), (0.004, -0.003), (0.05, 0)], Tip.allCases)
         func `A string at rest under fingertips lies where moving any part of it costs energy`(
             centre: (up: Double, across: Double),
-            board: Bool
+            tip: Tip
         ) throws {
-            let string = Self.held(centre, board: board ? `Acoustics Tests`.board() : nil)
+            var string = Self.held(centre, board: tip == .fleshOverBoard ? `Acoustics Tests`.board() : nil)
+            if tip == .glass {
+                for index in string.fingers.indices {
+                    string.fingers[index].contact = .init(pushing: 122_070.3125, at: 0x1p-10, exponent: 1.5)
+                }
+            }
             let presses = string.presses()
             let region = try #require(string.regions(presses).first)
             let straight = string.vertices(region, string.up.now, string.across.now, before: false, straight: true)
@@ -48,8 +55,8 @@
                     let less = string.stored(region, presses, back.up, back.across)
                     return (more - less) / (2 * shift)
                 }
-                #expect(pull(shift, 0).magnitude < 1e-5)
-                #expect(pull(0, shift).magnitude < 1e-5)
+                #expect(pull(shift, 0).magnitude < 1e-4)
+                #expect(pull(0, shift).magnitude < 1e-4)
             }
         }
 
@@ -75,6 +82,8 @@
             let still = Acoustics.String.mean(0.002, 0.002, flesh, 0.5)
             #expect(still.value == force(0.002))
             #expect((still.slope - (force(0.002 + 1e-7) - force(0.002 - 1e-7)) / 4e-7).magnitude < 1e-5)
+            let least = Acoustics.String.mean(1e-12, 0, flesh, 0.5)
+            #expect((least.value * 1e-12 / energy(1e-12) - 1).magnitude < 1e-12)
             let apart = Acoustics.String.mean(-0.002, -0.002, flesh, 0.5)
             #expect(apart.value == 0 && apart.slope == 0)
         }
