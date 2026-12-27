@@ -32,6 +32,9 @@
             #expect((turned.determinant + 1.5).magnitude < 1e-12)
             let dented = try #require(Acoustics.Plate.Element([square[0], square[1], Point(x: 1.5, y: 1.5), square[3]]))
             #expect(dented.determinant < 0)
+            let corners = [Point<2, Double>(x: 0, y: 0), Point(x: 1, y: 0), Point(x: 0.4, y: 0.4), Point(x: 0, y: 1)]
+            let folded = try #require(Acoustics.Plate.Element(corners))
+            #expect((folded.determinant + 0.05).magnitude < 1e-12, "only the corner itself is folded")
         }
 
         @Test
