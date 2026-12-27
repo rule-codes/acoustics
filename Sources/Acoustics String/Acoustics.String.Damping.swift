@@ -190,10 +190,7 @@
                 var inner = 0
                 while inner < 3 * size {
                     inner += 1
-                    guard let trial = solved(free) else {
-                        if entering >= 0, entering < free.count { free[entering] = false }
-                        break fitting
-                    }
+                    guard let trial = solved(free) else { break fitting }
                     if zip(free, trial).allSatisfy({ !$0 || $1 > 0 }) {
                         solution = trial
                         break
@@ -237,7 +234,6 @@
                     let pivot = matrix.enumerated().dropFirst(column).max(by: {
                         entry($0.element, column).magnitude < entry($1.element, column).magnitude
                     }),
-                    pivot.offset >= 0, pivot.offset < matrix.count,
                     entry(pivot.element, column).magnitude > 1e-300
                 else { return nil }
                 let lead = pivot.element

@@ -51,6 +51,7 @@
         @Test func `A system with no answer has none`() {
             #expect(Acoustics.String.Damping.solve([]) == [])
             #expect(Acoustics.String.Damping.solve([[0, 1]]) == nil)
+            #expect(Acoustics.String.Damping.solve([[1e-300, 1]]) == nil)
             #expect(Acoustics.String.Damping.solve([[0, 2, 4], [1, 1, 3]]) == [1, 2])
             #expect(Acoustics.String.Damping.entry([1], 1) == 0)
             #expect(Acoustics.String.Damping.entry([1], -1) == 0)

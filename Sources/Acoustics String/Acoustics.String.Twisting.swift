@@ -58,7 +58,7 @@
             let lagging = inertia * rising / (2 * interval * spacing)
             var total = 0.0
             var points = zip(line.now, line.before).makeIterator()
-            guard var left = points.next() else { return total }
+            guard var left = points.next() else { return 0 }
             var following = points.next()
             while let point = following {
                 following = points.next()

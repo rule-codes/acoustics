@@ -327,5 +327,61 @@
     "claim": "unnoticeable",
     "reason": "It only sets where the sweeps after it start. They run for weights with a root alone (without one every push is still 0), where one set of pushes obeys the law, and each sweep keeps every push within its bound.",
     "writer": 10230
+  },
+  {
+    "place": "Sources/Acoustics String/Acoustics.String.Bridge.swift Acoustics.String.Bridge.advance unrun",
+    "digest": "bfcb84fceed7a925",
+    "claim": "unreachable",
+    "reason": "This stretch stands in the branch taken only when body.ports == 2 * strings.count. felt is the body's driven points, one per port, and the loop takes two for each string, so next() never ends early.",
+    "writer": 10232
+  },
+  {
+    "place": "Sources/Acoustics String/Acoustics.String.Bridge.swift Acoustics.String.Bridge.advance unrun",
+    "digest": "1c8a4a37f819b379",
+    "claim": "unreachable",
+    "reason": "This stretch stands in the branch taken only when body.ports == 2 * strings.count. felt is the body's driven points, one per port, and the loop takes two for each string, so next() never ends early.",
+    "writer": 10232
+  },
+  {
+    "place": "Sources/Acoustics String/Acoustics.String.Damping.swift Acoustics.String.Damping.init unrun",
+    "digest": "2ef62e1f925e6cf6",
+    "claim": "unreachable",
+    "reason": "columns is 3 + lags.count and which is below the count of the matrix's rows, so which - 3 is an index of lags and dropFirst(which - 3).first is never nil.",
+    "writer": 10232
+  },
+  {
+    "place": "Sources/Acoustics String/Acoustics.String.Damping.swift Acoustics.String.Damping.init unrun",
+    "digest": "8b92396b4c2b7e78",
+    "claim": "unreachable",
+    "reason": "found is what nonnegative returns, one value per column, and columns is 3 + lags.count, so its iterator gives at least three values.",
+    "writer": 10232
+  },
+  {
+    "place": "Sources/Acoustics String/Acoustics.String.Damping.swift Acoustics.String.Damping.init unrun",
+    "digest": "cd2eef67a5b28d44",
+    "claim": "unreachable",
+    "reason": "found is what nonnegative returns, one value per column, and columns is 3 + lags.count, so its iterator gives at least three values.",
+    "writer": 10232
+  },
+  {
+    "place": "Sources/Acoustics String/Acoustics.String.Damping.swift Acoustics.String.Damping.init unrun",
+    "digest": "a0e0f20b11b1da29",
+    "claim": "unreachable",
+    "reason": "found is what nonnegative returns, one value per column, and columns is 3 + lags.count, so its iterator gives at least three values.",
+    "writer": 10232
+  },
+  {
+    "place": "Sources/Acoustics String/Acoustics.String.Damping.swift Acoustics.String.Damping.nonnegative unrun",
+    "digest": "171231638209bb33",
+    "claim": "unreachable",
+    "reason": "part is what solve gives for a system with one row per true entry of set, so it holds one value for each of them and values.next() is never nil there.",
+    "writer": 10232
+  },
+  {
+    "place": "Sources/Acoustics String/Acoustics.String.Damping.swift Acoustics.String.Damping.solve unrun",
+    "digest": "3b67770f98598296",
+    "claim": "unreachable",
+    "reason": "Every row of the augmented system holds size + 1 values and column is below size, so column is always an index of line.",
+    "writer": 10232
   }
 ]
