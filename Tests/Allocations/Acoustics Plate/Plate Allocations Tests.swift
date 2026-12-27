@@ -60,7 +60,7 @@
 
         @Test
         func `Acoustics.Plate.Element.determinant of a square`() {
-            Self.record("Acoustics.Plate.Element.determinant", expected: 34) {
+            Self.record("Acoustics.Plate.Element.determinant", expected: 0) {
                 Benchmark.consume(Self.plateElement.determinant)
             }
         }
@@ -74,7 +74,7 @@
 
         @Test
         func `Acoustics.Plate.Element.matrices(thickness:material:) of a square`() {
-            Self.record("Acoustics.Plate.Element.matrices(thickness:material:)", expected: 74) {
+            Self.record("Acoustics.Plate.Element.matrices(thickness:material:)", expected: 2) {
                 Benchmark.consume(Self.plateElement.matrices(thickness: Self.plateThickness, material: Self.plateAluminium))
             }
         }
@@ -271,7 +271,7 @@
 
         @Test
         func `Acoustics.Plate.Modes.init(_:count:air:) solves a small clamped plate`() {
-            Self.record("Acoustics.Plate.Modes.init(_:count:air:)", expected: 2306) {
+            Self.record("Acoustics.Plate.Modes.init(_:count:air:)", expected: 391) {
                 do {
                     Benchmark.consume(try Acoustics.Plate.Modes(Self.platePlate, count: 2, air: .room))
                 } catch {}

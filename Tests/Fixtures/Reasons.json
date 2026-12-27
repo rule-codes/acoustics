@@ -162,9 +162,16 @@
   },
   {
     "place": "Sources/Acoustics Tube/Acoustics.Tube.Stage.swift stages unseen",
-    "digest": "fa7ab9b51cbf0804-c2968b5476046aa6",
+    "digest": "fa7ab9b51cbf0804-3a7279fb75bed55c",
     "claim": "safe",
     "reason": "dividingFullWidth stops for a divisor of 0 and for a quotient that does not fit. count is at least 1, by Swift.max. stage comes from 0..<count, so steep.count * stage / count is below steep.count, an Int.",
+    "writer": 10228
+  },
+  {
+    "place": "Sources/Acoustics Plate/Acoustics.Plate.System.swift Acoustics.Plate.System.mode comparison",
+    "digest": "a11533240e3340e1",
+    "claim": "unnoticeable",
+    "reason": "number is never pair.vector.count, so < and <= answer alike: System.init fills deflection from the unknowns, which number from 0 to one below stiffness.order, and Modes.init hands on only pairs of the pencil of stiffness and mass, whose vectors hold order numbers.",
     "writer": 10228
   }
 ]

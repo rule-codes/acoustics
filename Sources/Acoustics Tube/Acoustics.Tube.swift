@@ -62,6 +62,8 @@
             entrance = areas.first.map { density * speed / $0.underlying } ?? 0
             junction.removeAll(keepingCapacity: true)
             gain.removeAll(keepingCapacity: true)
+            junction.reserveCapacity(areas.count)
+            gain.reserveCapacity(areas.count)
             var before: Double?
             for area in areas {
                 let area = area.underlying
@@ -70,9 +72,8 @@
                 before = area
             }
             if forward.count != areas.count {
-                let still = [Double](repeating: 0, count: areas.count)
-                forward = Array((forward + still).prefix(areas.count))
-                backward = Array((backward + still).prefix(areas.count))
+                Self.fit(&forward, to: areas.count)
+                Self.fit(&backward, to: areas.count)
                 nextForward = forward
                 nextBackward = backward
             }
@@ -169,6 +170,15 @@
             swap(&nextForward, &onward)
             swap(&backward, &inward)
             swap(&nextBackward, &inward)
+        }
+
+        private static func fit(_ wave: inout [Double], to count: Int) {
+            guard wave.count < count else {
+                wave = Array(wave.prefix(count))
+                return
+            }
+            wave.reserveCapacity(count)
+            while wave.count < count { wave.append(0) }
         }
 
         private static func scatter(
