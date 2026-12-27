@@ -236,7 +236,7 @@
             let index = model.body.indices.min {
                 abs(model.body[$0].frequency.underlying - rocking) < abs(model.body[$1].frequency.underlying - rocking)
             }!
-            let moving = Self.reach(model)[index]
+            let moving = Self.reach(model)[unchecked: index]
             #expect(moving.bowl > 0.5 * moving.top)
             #expect(abs(model.body[index].openings[0]) < 1e-6)
         }
@@ -261,7 +261,7 @@
                 let index = model.body.indices.min {
                     abs(model.body[$0].frequency.underlying - peak) < abs(model.body[$1].frequency.underlying - peak)
                 }!
-                return reach[index].top > 2 * reach[index].bowl
+                return reach[unchecked: index].top > 2 * reach[unchecked: index].bowl
             }!
         }
     }
@@ -274,7 +274,7 @@
             let air = model.body.min { abs($0.frequency.underlying - 130) < abs($1.frequency.underlying - 130) }!
             let index = model.body.firstIndex(of: air)!
             for direction in directions {
-                let sent = model.body.radiated(toward: [direction])[0][index].underlying
+                let sent = model.body.radiated(toward: [direction])[0][unchecked: index].underlying
                 let size = (sent.real.value * sent.real.value + sent.imaginary.value * sent.imaginary.value).squareRoot()
                 #expect(abs(size / abs(air.volume.underlying) - 1) < 0.05, "\(sent) against \(air.volume)")
             }

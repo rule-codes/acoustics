@@ -92,14 +92,12 @@
                 let source = radiator.source
                 let p = radiator.pressure
                 let tilt = Complex.Number<Double>(0, -k * unit.dot(source.normal)) * p
-                for (reference, weight) in zip(
-                    Acoustics.Radiation.Kernel.rule.points,
-                    Acoustics.Radiation.Kernel.rule.weights
-                ) {
+                for sample in Acoustics.Radiation.Kernel.rule.samples {
+                    let reference = sample.point
                     let v = source.velocity(reference.x, reference.y)
                     let integrand = tilt - Complex.Number<Double>(0, omegaRho * v)
                     let y = source.point(reference.x, reference.y)
-                    sum += integrand * kernel.phase(-unit.dot(y)) * Complex.Real(weight * source.determinant)
+                    sum += integrand * kernel.phase(-unit.dot(y)) * Complex.Real(sample.weight * source.determinant)
                 }
             }
             let r = distance.underlying

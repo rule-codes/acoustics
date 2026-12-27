@@ -30,7 +30,7 @@
             if let stray = plate.materials.keys.first(where: { !facets.indices.contains($0) }) { throw .face(stray) }
             let held = Self.held(plate.edge, exceptions: plate.exceptions, points: points, outline: plate.mesh.outline)
 
-            let unknowns = Galerkin.Unknowns(vertices: Cardinal(UInt(points.count)), components: 3, held: held.fixed)
+            let unknowns = Galerkin.Unknowns<3>(vertices: Cardinal(UInt(points.count)), held: held.fixed)
 
             let h = plate.thickness.underlying
             func constants(_ material: Acoustics.Plate.Material) -> Constants { Constants(material, thickness: h) }
@@ -44,8 +44,12 @@
                 let (k, m) = facet.element.matrices(thickness: h, density: c.density, q: c.q, s: c.s)
                 let corners = facet.corners
                 let vertices = [corners[0], corners[1], corners[2], corners[3]]
-                stiffness.add(k, at: vertices)
-                mass.add(m, at: vertices)
+                do throws(Galerkin.Error) {
+                    try stiffness.add(k, at: vertices)
+                    try mass.add(m, at: vertices)
+                } catch {
+                    throw .face(index)
+                }
             }
             self.stiffness = stiffness.matrix
             self.mass = mass.matrix
@@ -62,9 +66,9 @@
             exceptions: [Int: Acoustics.Plate.Edge],
             points: [Point<2, Double>],
             outline: [Segment<Index<Point<2, Double>>>]
-        ) -> (fixed: [Int: Set<Int>], rotations: [Int: Galerkin.Rotation<Double>]) {
+        ) -> (fixed: [Int: Set<Int>], rotations: [Int: Galerkin.Rotation<3, Double>]) {
             var fixed: [Int: Set<Int>] = [:]
-            var rotations: [Int: Galerkin.Rotation<Double>] = [:]
+            var rotations: [Int: Galerkin.Rotation<3, Double>] = [:]
             guard edge != .free || exceptions.values.contains(where: { $0 != .free }) else { return (fixed, rotations) }
             var directions: [Int: [(x: Double, y: Double)]] = [:]
             for segment in outline {
@@ -91,12 +95,12 @@
                     fixed[vertex] = [0, 1, 2]
 
                 case .supported:
+                    fixed[vertex] = [0, 1, 2]
                     if d.count == 2, d[0].x * d[1].x + d[0].y * d[1].y <= -straight {
-                        let along = (x: d[1].x - d[0].x, y: d[1].y - d[0].y)
-                        rotations[vertex] = Galerkin.Rotation(1 as Ordinal, 2 as Ordinal, along: along)
-                        fixed[vertex] = [0, 1]
-                    } else {
-                        fixed[vertex] = [0, 1, 2]
+                        do throws(Galerkin.Error) {
+                            rotations[vertex] = try Galerkin.Rotation(1, 2, along: (d[1].x - d[0].x, d[1].y - d[0].y))
+                            fixed[vertex] = [0, 1]
+                        } catch {}
                     }
                 }
             }

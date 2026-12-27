@@ -19,9 +19,9 @@
         static let drilling = 1e-3
 
         init?(corners: [Int], positions: [Point<3, Double>], grain: Vector<3, Double>) {
-            guard positions.count == 4 else { return nil }
+            guard let places = [4 of Point<3, Double>](positions) else { return nil }
             let middle = Galerkin.Reference.Quadrilateral.shape(at: Point(x: 0.0, y: 0.0))
-            let jacobian = Galerkin.Jacobian.Surface(middle, corners: positions)
+            let jacobian = Galerkin.Jacobian.Surface(middle, corners: places)
             let length = jacobian.normal.length
             guard length > 0 else { return nil }
             let normal = jacobian.normal.scaled(by: 1 / length)
@@ -37,9 +37,7 @@
                 let offset = position.coordinates - centre
                 return Point(x: offset.dot(first), y: offset.dot(second))
             }
-            let flat: [4 of Point<2, Double>] = [
-                flattened(positions[0]), flattened(positions[1]), flattened(positions[2]), flattened(positions[3]),
-            ]
+            let flat = Vector(places).map(flattened).components
             guard let plate = Acoustics.Plate.Element([flat[0], flat[1], flat[2], flat[3]]), plate.determinant > 0 else {
                 return nil
             }
@@ -59,20 +57,9 @@
             at point: Point<2, Double>
         ) -> (values: [4 of Double], x: [4 of Double], y: [4 of Double], area: Double) {
             let shape = Galerkin.Reference.Quadrilateral.shape(at: point)
-            let jacobian = Galerkin.Jacobian(shape, corners: plate.corners)
+            let jacobian = Galerkin.Jacobian(shape, corners: flat)
             let slopes = jacobian.gradients(shape)
-            var values = [4 of Double](repeating: 0)
-            var x = values
-            var y = values
-            var corners = zip(shape.values, zip(slopes.x, slopes.y)).makeIterator()
-            for i in (0..<4) {
-                if let (value, slope) = corners.next() {
-                    values[i] = value
-                    x[i] = slope.0
-                    y[i] = slope.1
-                }
-            }
-            return (values, x, y, jacobian.determinant)
+            return (shape.values.components, slopes.x.components, slopes.y.components, jacobian.determinant)
         }
 
         func reference(x: Double, y: Double) -> Point<2, Double> {
@@ -80,14 +67,9 @@
             var eta = 0.0
             for _ in 0..<20 {
                 let shape = Galerkin.Reference.Quadrilateral.shape(at: Point(x: xi, y: eta))
-                let jacobian = Galerkin.Jacobian(shape, corners: plate.corners)
-                var px = 0.0
-                var py = 0.0
-                for (value, corner) in zip(shape.values, plate.corners) {
-                    px += value * corner.x
-                    py += value * corner.y
-                }
-                let (dx, dy) = (x - px, y - py)
+                let jacobian = Galerkin.Jacobian(shape, corners: flat)
+                let dx = x - shape.interpolated(Vector(flat).map { $0.x })
+                let dy = y - shape.interpolated(Vector(flat).map { $0.y })
                 let det = jacobian.determinant
                 let dxi = (jacobian.eta.y * dx - jacobian.eta.x * dy) / det
                 let deta = (-jacobian.xi.y * dx + jacobian.xi.x * dy) / det
@@ -133,9 +115,9 @@
             let q66 = h * material.shear.xy.underlying
             let penalty = Self.drilling * q66
             let rho = material.density.underlying
-            for (point, weight) in zip(Self.quadrature.points, Self.quadrature.weights) {
-                let g = gradients(at: point)
-                let dA = weight * g.area
+            for sample in Self.quadrature.samples {
+                let g = gradients(at: sample.point)
+                let dA = sample.weight * g.area
                 var ex = [24 of Double](repeating: 0)
                 var ey = ex
                 var gxy = ex
@@ -264,10 +246,10 @@
                 }
                 return (g.values, axial, curvature, turning, shearing)
             }
-            let rule = Galerkin.Quadrature<1, Double>.gauss(count: Cardinal(UInt(3)))
-            for (node, weight) in zip(rule.nodes, rule.weights) {
-                let s = (node + 1) / 2
-                let ds = piece.share * weight * length / 2
+            let rule = Galerkin.Quadrature<1, Double>.gauss(degree: 5)
+            for sample in rule.samples {
+                let s = (sample.point.x + 1) / 2
+                let ds = piece.share * sample.weight * length / 2
                 let at = rows(at: s)
                 var stretch = at.axial
                 for a in (0..<24) { stretch[a] += e * at.curvature[a] }
