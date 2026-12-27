@@ -97,6 +97,71 @@
             }
         }
 
+        @Test(arguments: Acoustics.Plate.Edge.allCases)
+        func `Every other face listed clockwise, a plate keeps its modes`(edge: Acoustics.Plate.Edge) throws {
+            var plate = Self.panel
+            plate.edge = edge
+            let listed = try Acoustics.Plate.Modes(plate, count: 6)
+            plate.mesh = try Mesh(
+                vertices: plate.mesh.vertices,
+                faces: plate.mesh.faces.enumerated().map { $0 % 2 == 0 ? $1 : $1.reversed }
+            )
+            let mixed = try Acoustics.Plate.Modes(plate, count: 6)
+            let highest = listed.map(\.frequency.underlying).max() ?? 0
+            for (one, other) in zip(listed, mixed) {
+                #expect(abs(one.frequency.underlying - other.frequency.underlying) < 1e-6 * highest)
+            }
+        }
+
+        @Test(arguments: [20.0, 30, 44, 60, 90])
+        func `However sharp, a corner of a supported plate cannot turn`(degrees: Double) throws {
+            let angle = degrees * .pi / 180
+            let mesh = Mesh(columns: 6, rows: 6) { column, row in
+                let (along, up) = (Double(Int(bitPattern: column)) / 20, Double(Int(bitPattern: row)) / 20)
+                return Point<2, Double>(x: along + up * Double.cos(angle), y: up * Double.sin(angle))
+            }
+            var plate = Self.panel
+            plate.mesh = mesh
+            plate.edge = .supported
+            let modes = try Acoustics.Plate.Modes(plate, count: 3).elements
+            plate.exceptions = [0: .clamped, 48: .clamped]
+            #expect(try Acoustics.Plate.Modes(plate, count: 3).elements == modes)
+        }
+
+        @Test
+        func `Two supported plates that touch at one corner ring as each alone`() throws {
+            let square = [Point<2, Double>(x: 0, y: 0), Point(x: 0.1, y: 0), Point(x: 0.2, y: 0)]
+            let points = [0, 0.1, 0.2].flatMap { up in square.map { Point<2, Double>(x: $0.x, y: up) } }
+            let more = [0.2, 0.3, 0.4].flatMap { up in square.map { Point<2, Double>(x: $0.x + 0.2, y: up) } }
+            let one: [Polygon<Index<Point<2, Double>>>] = [Polygon(0, 1, 4, 3), Polygon(1, 2, 5, 4), Polygon(3, 4, 7, 6), Polygon(4, 5, 8, 7)]
+            let two: [Polygon<Index<Point<2, Double>>>] = [
+                Polygon(8, 9, 12, 11), Polygon(9, 10, 13, 12), Polygon(11, 12, 15, 14), Polygon(12, 13, 16, 15),
+            ]
+            var plate = Self.panel
+            plate.material = `Acoustics.Plate Tests`.aluminium
+            plate.edge = .supported
+            plate.mesh = try Mesh(vertices: points, faces: one)
+            let alone = try Acoustics.Plate.Modes(plate, count: 1)[0].frequency.underlying
+            plate.mesh = try Mesh(vertices: points + more.dropFirst(), faces: one + two)
+            for frequency in `Acoustics.Plate Tests`.frequencies(try Acoustics.Plate.Modes(plate, count: 2)) {
+                #expect(abs(frequency / alone - 1) < 1e-6)
+            }
+        }
+
+        @Test
+        func `A mode that only tilts, pinned at every vertex, moves no mass and makes no sound`() throws {
+            var plate = Self.panel
+            plate.mesh = `Acoustics.Plate Tests`.rectangle(0.1, 0.1, columns: 1, rows: 1)
+            plate.edge = .pinned
+            for mode in try Acoustics.Plate.Modes(plate, count: 2) {
+                #expect(mode.frequency.underlying > 0)
+                #expect(mode.shape == [0, 0, 0, 0])
+                #expect(mode.mass == .zero)
+                #expect(mode.area == .zero)
+                #expect(mode.efficiency == 0)
+            }
+        }
+
         @Test
         func `Clamping, then supporting, then pinning, then freeing the edge lowers every frequency`() throws {
             var previous: [Double]? = nil
@@ -158,6 +223,21 @@
             #expect(wood.poisson.radial.underlying == 0.372)
             #expect(wood.poisson.tangential.underlying == 0.467)
             #expect(abs(wood.density.underlying - 448) < 1e-9)
+        }
+
+        @Test
+        func `Coast Douglas-fir: E_L is Table 5–3a's 13,400 MPa raised 10%, the rest Table 5–1's ratios, density from G₁₂ = 0.48`() {
+            let wood = Acoustics.Plate.Material.Wood.douglasFir
+            let e = 14_740e6
+            #expect(abs(wood.young.longitudinal.underlying - e) < 1)
+            #expect(abs(wood.young.radial.underlying - 0.068 * e) < 1)
+            #expect(abs(wood.young.tangential.underlying - 0.050 * e) < 1)
+            #expect(abs(wood.shear.longitudinal.radial.underlying - 0.064 * e) < 1)
+            #expect(abs(wood.shear.longitudinal.tangential.underlying - 0.078 * e) < 1)
+            #expect(abs(wood.shear.radial.tangential.underlying - 0.007 * e) < 1)
+            #expect(wood.poisson.radial.underlying == 0.292)
+            #expect(wood.poisson.tangential.underlying == 0.449)
+            #expect(abs(wood.density.underlying - 537.6) < 1e-9)
         }
 
         @Test

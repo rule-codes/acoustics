@@ -82,6 +82,19 @@
             #expect((Self.ringing(tube, near: read) / read - 1).magnitude < 0.001, "\(read) near \(near)")
         }
 
+        @Test(arguments: [0.01, 1, 500], [0.97, 1.004, 1.03])
+        func `A resonance is read to a ten millionth, however sharp it is and wherever the search starts`(losing: Double, start: Double) throws {
+            let tube = Acoustics.Tube(
+                [Space::Space.Area<Space.Physical>.Value<Double>](repeating: Self.area(1e-4), count: 200),
+                stepped: Frequency.hertz(Self.rate),
+                losing: Frequency.hertz(losing),
+                ending: .open
+            )
+            let exact = 3 * Self.rate / 800
+            let read = try #require(tube.resonance(near: Frequency.hertz(exact * start))).underlying
+            #expect((read / exact - 1).magnitude < 1e-7, "\(read) against \(exact)")
+        }
+
         @Test
         func `The stages and the trim of a steepened tube count in its length`() {
             let steepening = Acoustics.Tube.Steepening(sections: 20..<180, stages: 6, trim: Space.Physical.metres(0.003))
