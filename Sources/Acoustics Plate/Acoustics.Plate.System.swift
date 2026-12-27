@@ -54,7 +54,7 @@
         }
 
         static func placed(_ vertices: [Int], among points: [Point<2, Double>]) -> [Point<2, Double>] {
-            vertices.filter(points.indices.contains).map { points[$0] }
+            vertices.compactMap { $0 >= 0 && $0 < points.count ? points[$0] : nil }
         }
 
         static func held(
@@ -68,13 +68,14 @@
             guard edge != .free || exceptions.values.contains(where: { $0 != .free }) else { return (fixed, rotations) }
             var directions: [Int: [(x: Double, y: Double)]] = [:]
             for segment in outline {
-                let vertices = [Int(bitPattern: segment.start), Int(bitPattern: segment.end)]
-                let ends = placed(vertices, among: points)
+                let vertices = (start: Int(bitPattern: segment.start), end: Int(bitPattern: segment.end))
+                let ends = placed([vertices.start, vertices.end], among: points)
                 for (start, end) in zip(ends, ends.dropFirst()) {
                     let dx = end.x - start.x
                     let dy = end.y - start.y
                     let length = (dx * dx + dy * dy).squareRoot()
-                    for vertex in vertices { directions[vertex, default: []].append((dx / length, dy / length)) }
+                    directions[vertices.start, default: []].append((dx / length, dy / length))
+                    directions[vertices.end, default: []].append((-dx / length, -dy / length))
                 }
             }
             let straight = 0.5.squareRoot()
@@ -90,12 +91,9 @@
                     fixed[vertex] = [0, 1, 2]
 
                 case .supported:
-                    let turn = d.count == 2 ? d[0].x * d[1].x + d[0].y * d[1].y : 0
-                    if d.count == 2 && turn.magnitude >= straight {
-                        let sign: Double = turn < 0 ? -1 : 1
-                        let tx = d[0].x + sign * d[1].x
-                        let ty = d[0].y + sign * d[1].y
-                        rotations[vertex] = Galerkin.Rotation(1 as Ordinal, 2 as Ordinal, along: (x: tx, y: ty))
+                    if d.count == 2, d[0].x * d[1].x + d[0].y * d[1].y <= -straight {
+                        let along = (x: d[1].x - d[0].x, y: d[1].y - d[0].y)
+                        rotations[vertex] = Galerkin.Rotation(1 as Ordinal, 2 as Ordinal, along: along)
                         fixed[vertex] = [0, 1]
                     } else {
                         fixed[vertex] = [0, 1, 2]
@@ -109,7 +107,7 @@
     extension Acoustics.Plate.System {
         func mode(_ pair: Eigen.Pair<Double>, air: Acoustics.Air) -> Acoustics.Plate.Mode {
             var shape = deflection.map { number in
-                guard let number, pair.vector.indices.contains(number) else { return 0.0 }
+                guard let number, number >= 0, number < pair.vector.count else { return 0.0 }
                 return pair.vector[number]
             }
             var peak = 0.0
