@@ -39,7 +39,10 @@
         static let plateCorners: [Point<2, Double>] = [
             Point(x: 0, y: 0), Point(x: 0.1, y: 0), Point(x: 0.1, y: 0.1), Point(x: 0, y: 0.1),
         ]
-        static let plateElement = Acoustics.Plate.Element(plateCorners)
+        static let plateElement: Acoustics.Plate.Element = {
+            guard let element = Acoustics.Plate.Element(plateCorners) else { preconditionFailure("a square has four corners") }
+            return element
+        }()
         static let platePlate = Acoustics.Plate(
             mesh: plateMesh,
             thickness: plateThickness,

@@ -9,8 +9,7 @@
             let stiffness: Sparse.Symmetric<Double>
             let mass: Sparse.Symmetric<Double>
             let deflection: [Int?]
-            let faces: [[Int]]
-            let elements: [Element]
+            let facets: [Facet]
         }
     }
 
@@ -22,21 +21,13 @@
 
         init(_ plate: Acoustics.Plate) throws(Acoustics.Plate.Error) {
             let points = plate.mesh.vertices
-            var faces: [[Int]] = []
-            var elements: [Acoustics.Plate.Element] = []
+            var facets: [Facet] = []
             for (index, face) in plate.mesh.faces.enumerated() {
-                var corners = face.vertices.map { Int(bitPattern: $0) }
-                guard corners.count == 4 else { throw .face(index) }
-                var element = Acoustics.Plate.Element(corners.map { points[$0] })
-                if element.determinant < 0 {
-                    corners.reverse()
-                    element = Acoustics.Plate.Element(corners.map { points[$0] })
-                }
-                guard element.determinant > 0 else { throw .face(index) }
-                faces.append(corners)
-                elements.append(element)
+                let corners = face.vertices.map { Int(bitPattern: $0) }
+                guard let facet = Facet(corners, among: points) ?? Facet(corners.reversed(), among: points) else { throw .face(index) }
+                facets.append(facet)
             }
-            if let stray = plate.materials.keys.first(where: { !faces.indices.contains($0) }) { throw .face(stray) }
+            if let stray = plate.materials.keys.first(where: { !facets.indices.contains($0) }) { throw .face(stray) }
             let held = Self.held(plate.edge, exceptions: plate.exceptions, points: points, outline: plate.mesh.outline)
 
             let unknowns = Galerkin.Unknowns(vertices: Cardinal(UInt(points.count)), components: 3, held: held.fixed)
@@ -48,17 +39,22 @@
 
             var stiffness = Galerkin.Assembly(unknowns, rotations: held.rotations)
             var mass = stiffness
-            for (index, (corners, element)) in zip(faces, elements).enumerated() {
+            for (index, facet) in facets.enumerated() {
                 let c = others[index] ?? common
-                let (k, m) = element.matrices(thickness: h, density: c.density, q: c.q, s: c.s)
-                stiffness.add(k, at: corners)
-                mass.add(m, at: corners)
+                let (k, m) = facet.element.matrices(thickness: h, density: c.density, q: c.q, s: c.s)
+                let corners = facet.corners
+                let vertices = [corners[0], corners[1], corners[2], corners[3]]
+                stiffness.add(k, at: vertices)
+                mass.add(m, at: vertices)
             }
             self.stiffness = stiffness.matrix
             self.mass = mass.matrix
-            self.deflection = points.indices.map { unknowns[Ordinal(UInt($0)), 0].map(Int.init(bitPattern:)) }
-            self.faces = faces
-            self.elements = elements
+            self.deflection = (0..<UInt(points.count)).map { unknowns[Ordinal($0), 0].map(Int.init(bitPattern:)) }
+            self.facets = facets
+        }
+
+        static func placed(_ vertices: [Int], among points: [Point<2, Double>]) -> [Point<2, Double>] {
+            vertices.filter(points.indices.contains).map { points[$0] }
         }
 
         static func held(
@@ -70,18 +66,19 @@
             var fixed: [Int: Set<Int>] = [:]
             var rotations: [Int: Galerkin.Rotation<Double>] = [:]
             guard edge != .free || exceptions.values.contains(where: { $0 != .free }) else { return (fixed, rotations) }
-            var directions = [[(x: Double, y: Double)]](repeating: [], count: points.count)
+            var directions: [Int: [(x: Double, y: Double)]] = [:]
             for segment in outline {
-                let a = Int(bitPattern: segment.start)
-                let b = Int(bitPattern: segment.end)
-                let dx = points[b].x - points[a].x
-                let dy = points[b].y - points[a].y
-                let length = (dx * dx + dy * dy).squareRoot()
-                directions[a].append((dx / length, dy / length))
-                directions[b].append((dx / length, dy / length))
+                let vertices = [Int(bitPattern: segment.start), Int(bitPattern: segment.end)]
+                let ends = placed(vertices, among: points)
+                for (start, end) in zip(ends, ends.dropFirst()) {
+                    let dx = end.x - start.x
+                    let dy = end.y - start.y
+                    let length = (dx * dx + dy * dy).squareRoot()
+                    for vertex in vertices { directions[vertex, default: []].append((dx / length, dy / length)) }
+                }
             }
             let straight = 0.5.squareRoot()
-            for vertex in points.indices where !directions[vertex].isEmpty {
+            for (vertex, d) in directions {
                 switch exceptions[vertex] ?? edge {
                 case .free:
                     break
@@ -93,9 +90,8 @@
                     fixed[vertex] = [0, 1, 2]
 
                 case .supported:
-                    let d = directions[vertex]
                     let turn = d.count == 2 ? d[0].x * d[1].x + d[0].y * d[1].y : 0
-                    if d.count == 2 && Swift.abs(turn) >= straight {
+                    if d.count == 2 && turn.magnitude >= straight {
                         let sign: Double = turn < 0 ? -1 : 1
                         let tx = d[0].x + sign * d[1].x
                         let ty = d[0].y + sign * d[1].y
@@ -112,9 +108,12 @@
 
     extension Acoustics.Plate.System {
         func mode(_ pair: Eigen.Pair<Double>, air: Acoustics.Air) -> Acoustics.Plate.Mode {
-            var shape = deflection.map { $0.map { pair.vector[$0] } ?? 0 }
+            var shape = deflection.map { number in
+                guard let number, pair.vector.indices.contains(number) else { return 0.0 }
+                return pair.vector[number]
+            }
             var peak = 0.0
-            for value in shape where Swift.abs(value) > Swift.abs(peak) { peak = value }
+            for value in shape where value.magnitude > peak.magnitude { peak = value }
             if peak != 0 {
                 for index in shape.indices { shape[index] /= peak }
             }
@@ -131,33 +130,33 @@
         }
 
         func radiation(_ shape: [Double], wavenumber k: Double) -> (area: Double, efficiency: Double) {
-            var strength = [Double](repeating: 0, count: faces.count)
-            var cx = strength
-            var cy = strength
+            var sources: [(strength: Double, x: Double, y: Double)] = []
+            sources.reserveCapacity(facets.count)
             var square = 0.0
-            for (index, (corners, element)) in zip(faces, elements).enumerated() {
-                let moments = element.moments
+            for facet in facets {
+                let moments = facet.element.moments
+                let overlap = facet.element.overlap
+                let moved = facet.values(of: shape)
                 var q = 0.0
-                for i in (0..<4) { q += moments.weights[i] * shape[corners[i]] }
-                strength[index] = q
-                cx[index] = moments.x / moments.area
-                cy[index] = moments.y / moments.area
-                let overlap = element.overlap
-                for i in (0..<4) {
-                    for l in (0..<4) { square += overlap[4 * i + l] * shape[corners[i]] * shape[corners[l]] }
+                for i in 0..<4 { q += moments.weights[i] * moved[i] }
+                sources.append((q, moments.x / moments.area, moments.y / moments.area))
+                for i in 0..<4 {
+                    for l in 0..<4 { square += overlap[4 * i + l] * moved[i] * moved[l] }
                 }
             }
-            let area = strength.reduce(0, +)
+            let area = sources.reduce(0) { $0 + $1.strength }
             guard k > 0, square > 0 else { return (area, 0) }
             var sum = 0.0
-            for i in strength.indices {
-                sum += strength[i] * strength[i]
+            for i in sources.indices {
+                let source = sources[i]
+                sum += source.strength * source.strength
                 var j = i + 1
-                while j < strength.count {
-                    let dx = cx[i] - cx[j]
-                    let dy = cy[i] - cy[j]
+                while j < sources.count {
+                    let other = sources[j]
+                    let dx = source.x - other.x
+                    let dy = source.y - other.y
                     let kr = k * (dx * dx + dy * dy).squareRoot()
-                    sum += 2 * strength[i] * strength[j] * (kr > 0 ? Double.sin(kr) / kr : 1)
+                    sum += 2 * source.strength * other.strength * (kr > 0 ? Double.sin(kr) / kr : 1)
                     j += 1
                 }
             }

@@ -38,7 +38,7 @@
         public var endIndex: Index { Index(_unchecked: Ordinal(UInt(elements.count))) }
         public var count: Int { elements.count }
 
-        public func index(after position: Index) -> Index { position + 1 }
+        public func index(after position: Index) -> Index { position.successor.saturating() }
         public func index(before position: Index) -> Index { position.predecessor.saturating() }
 
         public subscript(position: Index) -> Acoustics.Plate.Mode { elements[Int(bitPattern: position.underlying)] }

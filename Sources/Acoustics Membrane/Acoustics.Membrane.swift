@@ -29,18 +29,18 @@
             var diameters: UInt = 0
             while true {
                 var found = false
-                var known = 8
                 var checked = 0
                 var rising = true
-                while rising {
-                    let zeros = Bessel.First<Double>(order: Cardinal(diameters)).zeros(Cardinal(UInt(known)))
+                for doubling in 3..<63 where rising {
+                    let zeros = Bessel.First<Double>(order: Cardinal(diameters)).zeros(Cardinal(UInt(1) << doubling))
                     while checked < zeros.count, rising {
                         let mode = Mode(
                             diameters: Cardinal(diameters),
                             circles: Cardinal(UInt(checked + 1)),
                             zero: zeros[checked]
                         )
-                        if self.frequency(of: mode, in: air) < frequency {
+                        let sounding = self.frequency(of: mode, in: air)
+                        if sounding > .zero, sounding < frequency {
                             modes.append(mode)
                             found = true
                             checked += 1
@@ -48,7 +48,6 @@
                             rising = false
                         }
                     }
-                    known *= 2
                 }
                 guard found else { break }
                 diameters += 1
@@ -83,11 +82,13 @@
             return reach.magnitude < 1e-9 ? 1 : 2 * Bessel.First<Double>(order: 1).value(at: reach) / reach
         }
 
+        func edge(of mode: Mode) -> Double {
+            Bessel.First<Double>(order: Cardinal(Int(clamping: mode.diameters).magnitude &+ 1)).value(at: mode.zero)
+        }
+
         func square(of mode: Mode) -> Double {
             let radius = radius.underlying
-            let edge = Bessel.First<Double>(order: Cardinal(UInt(Int(clamping: mode.diameters)) + 1)).value(
-                at: mode.zero
-            )
+            let edge = edge(of: mode)
             return Double.pi * radius * radius * edge * edge
                 * (Int(clamping: mode.diameters) == 0 ? 1 : 0.5)
         }
@@ -110,12 +111,10 @@
             let radius = radius.underlying
             let across = 2 * Double.pi * frequency.underlying / air.speed.underlying * Double.math.sin(angle.underlying)
             let along = wavenumber(of: mode).underlying
-            let order = UInt(Int(clamping: mode.diameters))
             var apart = along * along - across * across
             if apart.magnitude < 1e-9 * along * along { apart = 1e-9 * along * along }
-            let edge = Bessel.First<Double>(order: Cardinal(order + 1)).value(at: mode.zero)
             return Space::Space.Area<Space.Physical>.amount(
-                2 * Double.pi * radius * along * edge * Bessel.First<Double>(order: Cardinal(order)).value(at: across * radius)
+                2 * Double.pi * radius * along * edge(of: mode) * Bessel.First<Double>(order: mode.diameters).value(at: across * radius)
                     / apart
             )
         }

@@ -36,8 +36,7 @@
                 let offset = position.coordinates - centre
                 return Point(x: offset.dot(first), y: offset.dot(second))
             }
-            let plate = Acoustics.Plate.Element(flat)
-            guard plate.determinant > 0 else { return nil }
+            guard let plate = Acoustics.Plate.Element(flat), plate.determinant > 0 else { return nil }
             self.corners = corners
             self.axes = (first, second, normal)
             self.centre = centre
