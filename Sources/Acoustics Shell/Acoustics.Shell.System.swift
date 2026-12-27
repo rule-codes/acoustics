@@ -43,8 +43,8 @@
             var held: [Int: Set<Int>] = [:]
             for (vertex, hold) in shell.held { held[vertex] = hold.components }
             for vertex in points.indices where !used.contains(vertex) { held[vertex] = Set(0..<6) }
-            let unknowns = Galerkin.Unknowns(vertices: Cardinal(UInt(points.count)), components: 6, held: held)
-            var stiffness = Galerkin.Assembly<Double>(unknowns)
+            let unknowns = Galerkin.Unknowns<6>(vertices: Cardinal(UInt(points.count)), held: held)
+            var stiffness = Galerkin.Assembly<6, Double>(unknowns)
             var mass = stiffness
             for (index, facet) in facets.enumerated() {
                 let h = (shell.thicknesses[index] ?? shell.thickness).underlying
@@ -54,12 +54,16 @@
                 for bar in shell.bars { facet.add(bar, thickness: h, stiffness: &k, mass: &m) }
                 facet.turn(&k)
                 facet.turn(&m)
-                stiffness.add((0..<576).map { k[$0] }, at: facet.corners)
-                mass.add((0..<576).map { m[$0] }, at: facet.corners)
+                do throws(Galerkin.Error) {
+                    try stiffness.add((0..<576).map { k[$0] }, at: facet.corners)
+                    try mass.add((0..<576).map { m[$0] }, at: facet.corners)
+                } catch {
+                    throw .face(index)
+                }
             }
             self.stiffness = stiffness.matrix
             self.mass = mass.matrix
-            let order = unknowns.count
+            let order = self.stiffness.order
             self.motion = (0..<points.count).map { vertex in
                 var numbers = [3 of Int](repeating: order)
                 for component in (0..<3) {

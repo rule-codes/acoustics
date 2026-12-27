@@ -21,14 +21,15 @@
         func integrals(from x: Vector<3, Double>, over source: Source) -> Integrals {
             var sums = Integrals()
             func rule(_ p: Acoustics.Radiation.Corners<Point<2, Double>>, share: Double) {
-                for (reference, weight) in zip(Self.rule.points, Self.rule.weights) {
+                for sample in Self.rule.samples {
+                    let reference = sample.point
                     let xi = p.a.x + reference.x * (p.b.x - p.a.x) + reference.y * (p.c.x - p.a.x)
                     let eta = p.a.y + reference.x * (p.b.y - p.a.y) + reference.y * (p.c.y - p.a.y)
                     add(
                         from: x,
                         at: source.point(xi, eta),
                         velocity: source.velocity(xi, eta),
-                        weight: weight * share * source.determinant,
+                        weight: sample.weight * share * source.determinant,
                         normal: source.normal,
                         to: &sums
                     )
@@ -78,9 +79,10 @@
             let mean = (source.velocity.a + source.velocity.b + source.velocity.c) / 3
             let fourPi = 4 * Double.pi
             var single = Complex.Number<Double>(mean * Self.inverse(over: source.corners, from: x) / fourPi)
-            for (reference, weight) in zip(Self.centred.points, Self.centred.weights) {
+            for sample in Self.centred.samples {
+                let reference = sample.point
                 let distance = (x - source.point(reference.x, reference.y)).length
-                let w = weight * source.determinant
+                let w = sample.weight * source.determinant
                 let v = source.velocity(reference.x, reference.y)
                 let e = phase(distance)
                 single += (e - Complex.Number<Double>.one) * Complex.Real(w * mean / (fourPi * distance))

@@ -1,129 +1,10 @@
 [
   {
-    "place": "Sources/Acoustics Cavity/Acoustics.Cavity.Coupling.swift subscript index",
-    "digest": "589db8ee17130ece-d562724eb8eba75e",
-    "claim": "precondition",
-    "reason": "The subscript of RandomAccessCollection can neither throw nor return nothing, so its index is a precondition: a position from startIndex up to, not including, endIndex, which endIndex makes from elements.count. An exit test holds the first position past it.",
-    "writer": 9914
-  },
-  {
-    "place": "Sources/Acoustics Cavity/Acoustics.Cavity.Modes.swift subscript index",
-    "digest": "a15e9606312cf02d-6d3317a454d93a5d",
-    "claim": "precondition",
-    "reason": "The subscript of RandomAccessCollection can neither throw nor return nothing, so its index is a precondition: a position from startIndex up to, not including, endIndex, which endIndex makes from elements.count. An exit test holds the first position past it.",
-    "writer": 9914
-  },
-  {
-    "place": "Sources/Acoustics Cavity/Acoustics.Cavity.Coupling.Rule.swift samples index",
-    "digest": "45c0e5a3ff78e5e1-16e23b7d40b79116",
-    "claim": "safe",
-    "reason": "index comes from zip(0..<4, ...), so it is 0, 1, 2 or 3, and weighed is a [4 of Corner].",
-    "writer": 9914
-  },
-  {
-    "place": "Sources/Acoustics Cavity/Acoustics.Cavity.Coupling.System.swift init index",
-    "digest": "8c5de290e9a8b1d4-f703f43ee5d2541a",
-    "claim": "safe",
-    "reason": "load holds points.count vectors. Every corner of a sample names a vertex of its face, which the guard at the head of the loop over the walls finds in points.indices, or vertex 0, which exists because a face that passed that guard has 3 or 4 vertices in points.",
-    "writer": 9914
-  },
-  {
-    "place": "Sources/Acoustics Cavity/Acoustics.Cavity.Coupling.System.swift init index",
-    "digest": "05991090132e045d-f703f43ee5d2541a",
-    "claim": "safe",
-    "reason": "Every corner of a sample names a vertex that the guard at the head of the loop over the walls found in points.indices, or vertex 0 of such a mesh. A mode of the air has one pressure per vertex: Acoustics.Cavity.System.mode starts its shape from zero, which holds points.count numbers, and only Acoustics.Cavity.Modes.init, from the same cavity, fills the elements read here.",
-    "writer": 9914
-  },
-  {
-    "place": "Sources/Acoustics Cavity/Acoustics.Cavity.Coupling.swift radiated index",
-    "digest": "55d54c57167fa4d6-e9a35dc85de48f2e",
-    "claim": "safe",
-    "reason": "vertex is named by a face of the wall. The only initializer of Coupling builds a System first, whose guard throws unless each vertex of a face lies in points.indices and each displacement holds points.count vectors; walls is a let.",
-    "writer": 9914
-  },
-  {
-    "place": "Sources/Acoustics Cavity/Acoustics.Cavity.Coupling.swift radiated index",
-    "digest": "7c9940236f4a7aa5-e9a35dc85de48f2e",
-    "claim": "safe",
-    "reason": "motion holds cavity.vertices.count vectors and vertex is named by a face of the wall. The only initializer of Coupling builds a System first, whose guard throws unless each vertex of a face lies in the indices of those vertices; walls and air are lets.",
-    "writer": 9914
-  },
-  {
-    "place": "Sources/Acoustics Cavity/Acoustics.Cavity.Coupling.swift radiated index",
-    "digest": "7ead78616d5bd7a3-e9a35dc85de48f2e",
-    "claim": "safe",
-    "reason": "motion holds cavity.vertices.count vectors. A corner names a vertex of a face of the wall, or vertex 0, and the only initializer of Coupling builds a System first, whose guard throws unless each face has 3 or 4 vertices that lie in the indices of those vertices; walls and air are lets.",
-    "writer": 9914
-  },
-  {
-    "place": "Sources/Acoustics Cavity/Acoustics.Cavity.System.swift init arithmetic",
-    "digest": "235c5e21b5e905b7-d3d7f6d38de46d32",
-    "claim": "safe",
-    "reason": "terms holds at most one entry per corner, for its loop zips over corners, and the switch at the head of the loop lets only 4 or 8 corners through. So row is at most 7 and place ends at 64 or less.",
-    "writer": 9914
-  },
-  {
-    "place": "Sources/Acoustics Cavity/Acoustics.Cavity.System.swift init index",
-    "digest": "58c5641bcdbf32b2-d3d7f6d38de46d32",
-    "claim": "safe",
-    "reason": "terms holds at most n entries, for its loop zips over corners, of which the switch at the head of the loop lets n = 4 or n = 8 through, with a rule whose zero holds n * n numbers. Row r starts at place n * r + r or before it and ends before n * (r + 1), so place stays below n * n.",
-    "writer": 9914
-  },
-  {
-    "place": "Sources/Acoustics Cavity/Acoustics.Cavity.System.swift init index",
-    "digest": "330476e80178ba55-d3d7f6d38de46d32",
-    "claim": "safe",
-    "reason": "m is as long as k, for both start from rule.zero, n * n numbers for the n = 4 or n = 8 corners that the switch at the head of the loop lets through. terms holds at most n entries, for its loop zips over corners, so row r ends before n * (r + 1) and place stays below n * n.",
-    "writer": 9914
-  },
-  {
-    "place": "Sources/Acoustics Cavity/Acoustics.Cavity.System.swift init arithmetic",
-    "digest": "f8544dd05a4feafd-d3d7f6d38de46d32",
-    "claim": "safe",
-    "reason": "place counts the entries of the upper half of a square of at most 8 rows, for terms is filled by a loop that zips over the 4 or 8 corners the switch lets through, so it ends at 64 or less.",
-    "writer": 9914
-  },
-  {
-    "place": "Sources/Acoustics Cavity/Acoustics.Cavity.swift corners index",
-    "digest": "abd7137a591d7e7b-d1266d710c597820",
-    "claim": "safe",
-    "reason": "corners(_:) is internal, and each of its callers hands on vertices found in the indices of this cavity's vertices: Cavity.System.init and Coupling.System.init throw before the call otherwise, and Coupling.radiated reads the walls that Coupling.System.init accepted.",
-    "writer": 9914
-  },
-  {
-    "place": "Sources/Acoustics Shell/Acoustics.Shell.Modes.swift subscript index",
-    "digest": "7361e05b460bb1f0-ab4be25fb231a782",
-    "claim": "precondition",
-    "reason": "The subscript of RandomAccessCollection can neither throw nor return nothing, so its index is a precondition: a position from startIndex up to, not including, endIndex, which endIndex makes from elements.count. An exit test holds the first position past it.",
-    "writer": 10007
-  },
-  {
     "place": "Sources/Acoustics Turbulence/Acoustics.Turbulence.Cylinder.swift pressure unseen",
     "digest": "68efeed4032a4d26-6f6d56c8634a6c52",
     "claim": "safe",
     "reason": "The magnitude of a Double has no precondition: it takes every value, no number and infinity included.",
     "writer": 10233
-  },
-  {
-    "place": "Sources/Acoustics Turbulence/Acoustics.Turbulence.Wind.swift pressures precondition",
-    "digest": "329fc47f9d4b4a90-868519bff87dd8e1",
-    "claim": "safe",
-    "reason": "stride(from:to:by:) stops only for a step of 0, and the step is the constant block, 32, written in this function.",
-    "writer": 10233
-  },
-  {
-    "place": "Sources/Acoustics Turbulence/Acoustics.Turbulence.Wind.swift pressures arithmetic",
-    "digest": "4748a0fd7638755d-868519bff87dd8e1",
-    "claim": "safe",
-    "reason": "start comes from stride(from: 0, to: out.count, by: block), so it is at least 0 and below out.count, and the difference fits.",
-    "writer": 10233
-  },
-  {
-    "place": "Sources/Acoustics Radiation/Acoustics.Radiation.Corners.swift values index",
-    "digest": "c0e70e0dadfad009-501069253e2a2806",
-    "claim": "safe",
-    "reason": "The index is a corner's vertex in one of two arrays. Acoustics.Radiation.Body.init hands over mesh.vertices, after its guard found each vertex of the face in mesh.vertices.indices. Acoustics.Radiation.Panel.init hands over the velocity that Acoustics.Radiation.Field.init lets through only with body.count elements, and Body.init, the only initializer, sets count to the mesh.vertices.count that its guard judged the same faces by. Corners.reversed only swaps corners.",
-    "writer": 10229
   },
   {
     "place": "Sources/Acoustics String/Acoustics.String.Damping.swift init call",
@@ -145,20 +26,6 @@
     "claim": "safe",
     "reason": "The assignment stands inside if !ahead.isEmpty, so endIndex - 1 is the last index of ahead.",
     "writer": 10232
-  },
-  {
-    "place": "Sources/Acoustics Plate/Acoustics.Plate.Modes.swift subscript index",
-    "digest": "417abdc680776db8-0325614a2c4e83e7",
-    "claim": "precondition",
-    "reason": "The subscript of RandomAccessCollection can neither throw nor return nothing, so its index is a precondition: a position from startIndex up to, not including, endIndex, which endIndex makes from elements.count. An exit test holds the first position past it.",
-    "writer": 10228
-  },
-  {
-    "place": "Sources/Acoustics Plate/Acoustics.Plate.System.Facet.swift values index",
-    "digest": "786ebe95acc94d52-5011ca54d378812d",
-    "claim": "safe",
-    "reason": "Facet.init takes four corners only when System.placed finds a point for each of them, for Element.init refuses any other number of points; so each corner lies in points.indices. System.mode, the only code that hands a shape on, makes it from deflection, which System.init fills with one entry per point.",
-    "writer": 10228
   },
   {
     "place": "Sources/Acoustics Tube/Acoustics.Tube.Stage.swift stages unseen",
@@ -327,5 +194,110 @@
     "claim": "unnoticeable",
     "reason": "It only sets where the sweeps after it start. They run for weights with a root alone (without one every push is still 0), where one set of pushes obeys the law, and each sweep keeps every push within its bound.",
     "writer": 10230
+  },
+  {
+    "place": "Sources/Acoustics Cavity/Acoustics.Cavity.Coupling.swift subscript index",
+    "digest": "589db8ee17130ece-dbf386f545d6c22a",
+    "claim": "precondition",
+    "reason": "The subscript of RandomAccessCollection can neither throw nor return nothing, so its index is a precondition: a position from startIndex up to, not including, endIndex, which endIndex makes from elements.count. An exit test holds the first position past it.",
+    "writer": 9700
+  },
+  {
+    "place": "Sources/Acoustics Cavity/Acoustics.Cavity.Modes.swift subscript index",
+    "digest": "a15e9606312cf02d-c7e0c2f70746bc33",
+    "claim": "precondition",
+    "reason": "The subscript of RandomAccessCollection can neither throw nor return nothing, so its index is a precondition: a position from startIndex up to, not including, endIndex, which endIndex makes from elements.count. An exit test holds the first position past it.",
+    "writer": 9700
+  },
+  {
+    "place": "Sources/Acoustics Cavity/Acoustics.Cavity.Coupling.System.swift init index",
+    "digest": "80108f836100c90d-9f411f9ac71ab97e",
+    "claim": "safe",
+    "reason": "load holds points.count vectors. Every corner of a sample names a vertex of its face, which the guard at the head of the loop over the walls finds in points.indices, or vertex 0, which exists because a face that passed that guard has 3 or 4 vertices in points.",
+    "writer": 9700
+  },
+  {
+    "place": "Sources/Acoustics Cavity/Acoustics.Cavity.Coupling.System.swift init index",
+    "digest": "89661d5d2bed7266-9f411f9ac71ab97e",
+    "claim": "safe",
+    "reason": "Every corner of a sample names a vertex that the guard at the head of the loop over the walls found in points.indices, or vertex 0 of such a mesh. A mode of the air has one pressure per vertex: Acoustics.Cavity.System.mode starts its shape from zero, which holds points.count numbers, and only Acoustics.Cavity.Modes.init, from the same cavity, fills the elements read here.",
+    "writer": 9700
+  },
+  {
+    "place": "Sources/Acoustics Cavity/Acoustics.Cavity.Coupling.swift radiated index",
+    "digest": "33af88958588bee1-5adba34e14d57a62",
+    "claim": "safe",
+    "reason": "vertex is named by a face of the wall. The only initializer of Coupling builds a System first, whose guard throws unless each vertex of a face lies in points.indices and each displacement holds points.count vectors; walls is a let.",
+    "writer": 9700
+  },
+  {
+    "place": "Sources/Acoustics Cavity/Acoustics.Cavity.Coupling.swift radiated index",
+    "digest": "cde77ca81fa86feb-5adba34e14d57a62",
+    "claim": "safe",
+    "reason": "motion holds cavity.vertices.count vectors and vertex is named by a face of the wall. The only initializer of Coupling builds a System first, whose guard throws unless each vertex of a face lies in the indices of those vertices; walls and air are lets.",
+    "writer": 9700
+  },
+  {
+    "place": "Sources/Acoustics Cavity/Acoustics.Cavity.Coupling.swift radiated index",
+    "digest": "80f5d8a1b7f245d7-5adba34e14d57a62",
+    "claim": "safe",
+    "reason": "motion holds cavity.vertices.count vectors. A corner names a vertex of a face of the wall, or vertex 0, and the only initializer of Coupling builds a System first, whose guard throws unless each face has 3 or 4 vertices that lie in the indices of those vertices; walls and air are lets.",
+    "writer": 9700
+  },
+  {
+    "place": "Sources/Acoustics Cavity/Acoustics.Cavity.swift corners index",
+    "digest": "abd7137a591d7e7b-75de4ecf824cfaf0",
+    "claim": "safe",
+    "reason": "corners(_:) is internal, and each of its callers hands on vertices found in the indices of this cavity's vertices: Coupling.System.init throws before the call otherwise, and Coupling.radiated reads the walls that Coupling.System.init accepted.",
+    "writer": 9700
+  },
+  {
+    "place": "Sources/Acoustics Shell/Acoustics.Shell.Modes.swift subscript index",
+    "digest": "7361e05b460bb1f0-c80f0160385dd333",
+    "claim": "precondition",
+    "reason": "The subscript of RandomAccessCollection can neither throw nor return nothing, so its index is a precondition: a position from startIndex up to, not including, endIndex, which endIndex makes from elements.count. An exit test holds the first position past it.",
+    "writer": 9700
+  },
+  {
+    "place": "Sources/Acoustics Turbulence/Acoustics.Turbulence.Wind.swift pressures precondition",
+    "digest": "329fc47f9d4b4a90-ec66bbc5d7993f36",
+    "claim": "safe",
+    "reason": "stride(from:to:by:) stops only for a step of 0, and the step is the constant block, 32, written in this function.",
+    "writer": 9700
+  },
+  {
+    "place": "Sources/Acoustics Turbulence/Acoustics.Turbulence.Wind.swift pressures arithmetic",
+    "digest": "4748a0fd7638755d-ec66bbc5d7993f36",
+    "claim": "safe",
+    "reason": "start comes from stride(from: 0, to: out.count, by: block), so it is at least 0 and below out.count, and the difference fits.",
+    "writer": 9700
+  },
+  {
+    "place": "Sources/Acoustics Radiation/Acoustics.Radiation.Corners.swift values index",
+    "digest": "c0e70e0dadfad009-d5e251d7b069970b",
+    "claim": "safe",
+    "reason": "The index is a corner's vertex in one of two arrays. Acoustics.Radiation.Body.init hands over mesh.vertices, after its guard found each vertex of the face in mesh.vertices.indices. Acoustics.Radiation.Panel.init hands over the velocity that Acoustics.Radiation.Field.init lets through only with body.count elements, and Body.init, the only initializer, sets count to the mesh.vertices.count that its guard judged the same faces by. Corners.reversed only swaps corners.",
+    "writer": 9700
+  },
+  {
+    "place": "Sources/Acoustics String/Acoustics.String.Line.swift turn index",
+    "digest": "45b2e6f416f76b51-80993af773a6a1a3",
+    "claim": "safe",
+    "reason": "The assignment stands inside if !ahead.isEmpty, so endIndex - 1 is the last index of ahead.",
+    "writer": 9700
+  },
+  {
+    "place": "Sources/Acoustics Plate/Acoustics.Plate.Modes.swift subscript index",
+    "digest": "417abdc680776db8-25efdbae990a88fb",
+    "claim": "precondition",
+    "reason": "The subscript of RandomAccessCollection can neither throw nor return nothing, so its index is a precondition: a position from startIndex up to, not including, endIndex, which endIndex makes from elements.count. An exit test holds the first position past it.",
+    "writer": 9700
+  },
+  {
+    "place": "Sources/Acoustics Plate/Acoustics.Plate.System.Facet.swift values index",
+    "digest": "786ebe95acc94d52-90211e1300c14bc7",
+    "claim": "safe",
+    "reason": "Facet.init takes four corners only when System.placed finds a point for each of them, for Element.init refuses any other number of points; so each corner lies in points.indices. System.mode, the only code that hands a shape on, makes it from deflection, which System.init fills with one entry per point.",
+    "writer": 9700
   }
 ]

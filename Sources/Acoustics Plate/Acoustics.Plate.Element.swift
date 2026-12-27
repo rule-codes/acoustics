@@ -37,11 +37,11 @@
         func jacobian(at node: Node) -> Galerkin.Jacobian<Double> {
             var xi = (x: 0.0, y: 0.0)
             var eta = (x: 0.0, y: 0.0)
-            for (corner, along) in zip(corners, zip(node.shape.xi, node.shape.eta)) {
-                xi.x += along.0 * corner.x
-                xi.y += along.0 * corner.y
-                eta.x += along.1 * corner.x
-                eta.y += along.1 * corner.y
+            for (index, corner) in zip(Finite.Ordinal<4>.allCases, corners) {
+                xi.x += node.xi[index] * corner.x
+                xi.y += node.xi[index] * corner.y
+                eta.x += node.eta[index] * corner.x
+                eta.y += node.eta[index] * corner.y
             }
             return Galerkin.Jacobian(xi: Vector(x: xi.x, y: xi.y), eta: Vector(x: eta.x, y: eta.y))
         }
@@ -148,9 +148,9 @@
             for node in Node.quadrature {
                 let det = node.weight * jacobian(at: node).determinant
                 for i in 0..<4 { weights[i] += det * node.values[i] }
-                for (value, corner) in zip(node.shape.values, corners) {
-                    mx += det * value * corner.x
-                    my += det * value * corner.y
+                for (index, corner) in zip(Finite.Ordinal<4>.allCases, corners) {
+                    mx += det * node.values[index] * corner.x
+                    my += det * node.values[index] * corner.y
                 }
                 area += det
             }

@@ -116,6 +116,7 @@ let package = Package(
                 .product(name: "Mass", package: "mass"),
                 .product(name: "Complex", package: "complex"),
                 .product(name: "Numeric", package: "numeric"),
+                .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
             ]
         ),
         .testTarget(
