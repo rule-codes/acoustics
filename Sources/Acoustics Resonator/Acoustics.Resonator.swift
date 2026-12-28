@@ -49,9 +49,9 @@
                     )
                 }
                 var driven: [Double] = []
-                driven.reserveCapacity(modes.count * ports)
+                driven.reserveCapacity(modes.count.saturating.multiply(by: ports))
                 var gains: [Mode.Heard] = []
-                gains.reserveCapacity(modes.count * ears)
+                gains.reserveCapacity(modes.count.saturating.multiply(by: ears))
                 for mode in modes {
                     driven.append(contentsOf: mode.driven.prefix(ports))
                     let angle = 2 * Double.pi * mode.frequency.underlying

@@ -8,37 +8,24 @@
 
     extension Acoustics.Voice.Spectrum {
         static func peaks(of response: [Double], rate: Double, width: Double) -> [Double] {
-            var n = 1
-            while n < 4 * response.count { n <<= 1 }
             let spectrum: [Complex.Number<Double>]
             do throws(Fourier.Error) {
-                let transform = try Fourier.Transform<Double>(count: Cardinal(UInt(n)))
-                spectrum = try transform.forward(real: response + [Double](repeating: 0, count: n - response.count))
+                let transform = try Fourier.Transform<Double>(count: Cardinal(UInt(response.count)))
+                spectrum = try transform.forward(real: response)
             } catch {
                 return []
             }
             let magnitude = spectrum.map { Double.log($0.magnitude().value + 1e-300) }
-            let bin = rate / Double(n)
-            let reach = Swift.max(1, Int(width / bin))
+            let bin = rate / Double(response.count)
+            let reach = Swift.max(1, Int(exactly: (width / bin).rounded(.towardZero)) ?? magnitude.count)
             var result: [Double] = []
-            var k = 1
-            while k < magnitude.endIndex - 1 {
-                let lower = Swift.max(0, k - reach)
-                let upper = Swift.min(magnitude.endIndex - 1, k + reach)
-                var highest = true
-                for j in magnitude[lower...upper].indices where j != k && magnitude[j] >= magnitude[k] {
-                    highest = false
-                    break
-                }
-                if highest {
-                    let a = magnitude[k - 1]
-                    let b = magnitude[k]
-                    let c = magnitude[k + 1]
+            for k in magnitude.indices {
+                let b = magnitude[k]
+                let before = magnitude[..<k].suffix(reach)
+                let after = magnitude[k...].dropFirst().prefix(reach)
+                if let a = before.last, let c = after.first, a < b, c < b, before.allSatisfy({ $0 < b }), after.allSatisfy({ $0 < b }) {
                     let offset = 0.5 * (a - c) / (a - 2 * b + c)
                     result.append((Double(k) + offset) * bin)
-                    k += reach
-                } else {
-                    k += 1
                 }
             }
             return result

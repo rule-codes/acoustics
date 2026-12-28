@@ -41,20 +41,20 @@
             }
         }
 
+        @Test
+        func `The last possible index has none after it`() throws {
+            let air = try Acoustics.Cavity.Modes(Coupling.box, count: 1)
+            let last = Acoustics.Cavity.Modes.Index(Ordinal(.max))
+            #expect(air.index(after: air.startIndex) == air.endIndex)
+            #expect(air.index(after: last) == last)
+        }
+
         #if os(macOS) || os(Linux) || os(Windows)
             @Test(.hang)
             func `Reading a mode at the end stops the program`() async {
                 await #expect(processExitsWith: .failure) {
                     let air = try Acoustics.Cavity.Modes(Coupling.box, count: 1)
                     _ = air[air.endIndex]
-                }
-            }
-
-            @Test(.hang)
-            func `Stepping past the last possible index stops the program`() async {
-                await #expect(processExitsWith: .failure) {
-                    let air = try Acoustics.Cavity.Modes(Coupling.box, count: 1)
-                    print(air.index(after: Acoustics.Cavity.Modes.Index(_unchecked: Ordinal(UInt.max))))
                 }
             }
         #endif

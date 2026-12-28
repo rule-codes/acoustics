@@ -47,6 +47,20 @@
         }
 
         @Test
+        func `a call stretched lasts longer in one new list of moments`() {
+            Self.record("Acoustics.Voice.Call.stretched(by:)", expected: 1) {
+                Benchmark.consume(Self.voiceCall.stretched(by: 1.1))
+            }
+        }
+
+        @Test
+        func `a call tensed is tenser in one new list of moments`() {
+            Self.record("Acoustics.Voice.Call.tensed(by:)", expected: 1) {
+                Benchmark.consume(Self.voiceCall.tensed(by: 1.1))
+            }
+        }
+
+        @Test
         func `the human folds`() {
             Self.record("Acoustics.Voice.Folds.human", expected: 0) {
                 Benchmark.consume(Acoustics.Voice.Folds.human)
@@ -131,8 +145,12 @@
 
         @Test
         func `a tract has formants`() {
-            Self.record("Acoustics.Voice.Tract.formants(count:air:mouth:)", expected: 262170) {
-                Benchmark.consume(Self.voiceTract.formants(count: Cardinal(2), air: .room, mouth: .open))
+            Self.record("Acoustics.Voice.Tract.formants(count:air:mouth:)", expected: 20) {
+                do throws(Acoustics.Voice.Error) {
+                    Benchmark.consume(try Self.voiceTract.formants(count: Cardinal(2), air: .room, mouth: .open))
+                } catch {
+                    Issue.record(error)
+                }
             }
         }
 
@@ -180,14 +198,18 @@
 
         @Test
         func `a voice renders its call`() {
-            Self.record("Acoustics.Voice.render(rate:air:distance:)", expected: 15) {
-                Benchmark.consume(Self.voiceShort.render(rate: Frequency.hertz(8_000), air: .room, distance: Self.voiceLength))
+            Self.record("Acoustics.Voice.render(rate:air:distance:)", expected: 10) {
+                do throws(Acoustics.Voice.Error) {
+                    Benchmark.consume(try Self.voiceShort.render(rate: Frequency.hertz(8_000), air: .room, distance: Self.voiceLength))
+                } catch {
+                    Issue.record(error)
+                }
             }
         }
 
         @Test
         func `the rooster's voice`() {
-            Self.record("Acoustics.Voice.rooster", expected: 6) {
+            Self.record("Acoustics.Voice.rooster", expected: 2) {
                 Benchmark.consume(Acoustics.Voice.rooster)
             }
         }

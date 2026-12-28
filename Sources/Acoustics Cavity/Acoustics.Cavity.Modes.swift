@@ -37,11 +37,7 @@
         public var endIndex: Index { Index(_unchecked: Ordinal(UInt(elements.count))) }
         public var count: Int { elements.count }
 
-        public func index(after position: Index) -> Index {
-            let next = position.successor.saturating()
-            precondition(next > position, "No index follows the last one")
-            return next
-        }
+        public func index(after position: Index) -> Index { position.successor.saturating() }
         public func index(before position: Index) -> Index { position.predecessor.saturating() }
 
         public subscript(position: Index) -> Acoustics.Cavity.Mode { elements[Int(bitPattern: position.underlying)] }

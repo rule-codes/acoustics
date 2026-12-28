@@ -27,37 +27,47 @@
             count: Cardinal,
             air: Acoustics.Air = .room,
             mouth: Acoustics.Tube.Ending = .radiating
-        ) -> [Frequency.Value<Double>] {
-            var guide = tube(sections: sections(minimum: 64), ending: mouth, in: air)
-            let n = 1 << 16
-            var response = [Double](repeating: 0, count: n)
-            for t in response.indices {
-                guide.step(blown: Flow.Volume.amount(t == 0 ? 1 : 0))
-                response[t] = guide.radiated.underlying
+        ) throws(Acoustics.Voice.Error) -> [Frequency.Value<Double>] {
+            var guide = try tube(cut(minimum: 64).areas, ending: mouth, in: air)
+            var blown = 1.0
+            let response = (0..<65_536).map { _ in
+                guide.step(blown: Flow.Volume.amount(blown))
+                blown = 0
+                return guide.radiated.underlying
             }
-            let peaks = Acoustics.Voice.Spectrum.peaks(of: response, rate: guide.rate.underlying, width: 40)
+            let padded = response + [Double](repeating: 0, count: 196_608)
+            let peaks = Acoustics.Voice.Spectrum.peaks(of: padded, rate: guide.rate.underlying, width: 40)
             return peaks.prefix(count).map { Frequency.hertz($0) }
         }
 
-        func areas(sections: Int) -> [Space::Space.Area<Space.Physical>.Value<Double>] {
-            (0..<sections).map { areas[Swift.min(($0 * areas.count) / sections, areas.endIndex - 1)] }
+        func cut(minimum: Int32) -> (areas: [Space::Space.Area<Space.Physical>.Value<Double>], mouth: Int) {
+            let each = Swift.max(0, Int(minimum) - 1) / Swift.max(areas.count, 1) + 1
+            var cut: [Space::Space.Area<Space.Physical>.Value<Double>] = []
+            cut.reserveCapacity(Int(minimum) &+ areas.count)
+            var mouth = 0
+            for area in areas {
+                mouth = cut.count
+                for _ in 0..<each { cut.append(area) }
+            }
+            return (cut, mouth)
         }
 
-        func tube(sections: Int, ending: Acoustics.Tube.Ending, in air: Acoustics.Air) -> Acoustics.Tube {
+        func tube(
+            _ sections: [Space::Space.Area<Space.Physical>.Value<Double>],
+            ending: Acoustics.Tube.Ending,
+            in air: Acoustics.Air
+        ) throws(Acoustics.Voice.Error) -> Acoustics.Tube {
             let speed = air.speed.underlying
             let length = length.underlying
+            let rate = Double(sections.count) * speed / length
+            guard rate > 0, rate.isFinite else { throw .tract }
             return Acoustics.Tube(
-                areas(sections: sections),
-                stepped: Frequency.hertz(Double(sections) * speed / length),
+                sections,
+                stepped: Frequency.hertz(rate),
                 losing: Frequency.hertz(speed / (4 * length)),
                 ending: ending,
                 in: air
             )
-        }
-
-        func sections(minimum: Int) -> Int {
-            let pieces = Swift.max(areas.count, 1)
-            return pieces * ((minimum + pieces - 1) / pieces)
         }
     }
 #endif

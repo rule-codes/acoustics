@@ -23,16 +23,19 @@
             guard time > first.time.underlying else {
                 return (first.pressure.underlying, first.tension, first.mouth.underlying)
             }
-            for (a, b) in zip(points, points.dropFirst()) where time <= b.time.underlying {
-                let span = b.time.underlying - a.time.underlying
-                let w = span > 0 ? (time - a.time.underlying) / span : 1
-                return (
-                    a.pressure.underlying.interpolated(to: b.pressure.underlying, at: w),
-                    a.tension.interpolated(to: b.tension, at: w),
-                    a.mouth.underlying.interpolated(to: b.mouth.underlying, at: w)
-                )
+            var last = first
+            for next in points.dropFirst() {
+                if time <= next.time.underlying {
+                    let span = next.time.underlying - last.time.underlying
+                    let w = span > 0 ? (time - last.time.underlying) / span : 1
+                    return (
+                        last.pressure.underlying.interpolated(to: next.pressure.underlying, at: w),
+                        last.tension.interpolated(to: next.tension, at: w),
+                        last.mouth.underlying.interpolated(to: next.mouth.underlying, at: w)
+                    )
+                }
+                last = next
             }
-            guard let last = points.last else { return (0, 1, 0) }
             return (last.pressure.underlying, last.tension, last.mouth.underlying)
         }
     }
@@ -109,6 +112,7 @@
             let quarter = Double.pi / 2
             let step = 0.01
             var points: [Acoustics.Voice.Moment] = []
+            points.reserveCapacity(256)
             if let first = syllables.first {
                 points.append(moment(0, 0, first.tension.0, mouth.shut))
             }
@@ -117,9 +121,8 @@
                 let closing = index == syllables.indices.last
                 let ramp = closing ? 0.05 : 0.035
                 let span = syllable.end - syllable.start
-                let count = Int((span / step + 1e-7).rounded(.down))
-                for tick in 0...count {
-                    let time = syllable.start + Double(tick) * step
+                for tick in stride(from: 0, through: (span / step + 1e-7).rounded(.down), by: 1) {
+                    let time = syllable.start + tick * step
                     let share = (time - syllable.start) / span
                     let rise = Double.sin(quarter * Swift.min(1, (time - syllable.start) / ramp))
                     let fall = Double.sin(quarter * Swift.min(1, Swift.max(0, syllable.end - time) / (closing ? 0.22 : ramp)))

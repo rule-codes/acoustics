@@ -21,39 +21,47 @@
             rate: Frequency.Value<Double>,
             air: Acoustics.Air = .room,
             distance: Space::Space.Measure<1, Space.Physical>.Value<Double> = Space.Physical.metres(1)
-        ) -> [Pressure.Value<Double>] {
+        ) throws(Acoustics.Voice.Error) -> [Pressure.Value<Double>] {
             let output = rate.underlying
+            guard output > 0, output.isFinite else { throw .rate }
             let length = tract.length.underlying
-            let minimum = Swift.max(32, Int((2 * output * length / air.speed.underlying).rounded(.up)))
-            let sections = tract.sections(minimum: minimum)
-            var guide = tract.tube(sections: sections, ending: .radiating, in: air)
+            guard let needed = Int32(exactly: (2 * output * length / air.speed.underlying).rounded(.up)) else { throw .tract }
+            var (areas, lips) = tract.cut(minimum: Swift.max(32, needed))
+            var guide = try tract.tube(areas, ending: .radiating, in: air)
             let inner = guide.rate.underlying
             let interval = 1 / inner
-            let total = Int(((call.duration.underlying + 0.05) * inner).rounded(.up))
-            var areas = tract.areas(sections: sections)
-            let mouthStart = sections - sections / Swift.max(tract.areas.count, 1)
+            guard let total = Int32(exactly: ((call.duration.underlying + 0.05) * inner).rounded(.up)) else { throw .call }
             let scale = air.density.underlying / (4 * Double.pi * distance.underlying) * inner
             var oscillator = Oscillator()
-            var radiated = [Double](repeating: 0, count: total)
+            let count = Swift.max(0, Int(total))
+            var ahead = 0..<count
+            var radiated: [Double] = []
+            radiated.reserveCapacity(count)
             var previous = 0.0
             var mouth = -1.0
-            for t in radiated.indices {
-                let state = call.state(at: Double(t) * interval)
-                if t % 16 == 0, state.mouth != mouth, state.mouth > 0 {
-                    mouth = state.mouth
-                    areas.replaceSubrange(mouthStart..., with: repeatElement(Space::Space.Area<Space.Physical>.amount(mouth), count: sections - mouthStart))
+            while let start = ahead.first {
+                let open = call.state(at: Double(start) * interval).mouth
+                if open != mouth, open > 0 {
+                    mouth = open
+                    for section in areas.indices where section >= lips {
+                        areas[section] = Space::Space.Area<Space.Physical>.amount(mouth)
+                    }
                     guide.shape(areas)
                 }
-                let flow = oscillator.step(
-                    source,
-                    pressure: state.pressure,
-                    tension: state.tension,
-                    guide: guide,
-                    interval: interval
-                )
-                guide.step(blown: Flow.Volume.amount(flow))
-                radiated[t] = scale * (guide.radiated.underlying - previous)
-                previous = guide.radiated.underlying
+                for t in ahead.prefix(16) {
+                    let state = call.state(at: Double(t) * interval)
+                    let flow = oscillator.step(
+                        source,
+                        pressure: state.pressure,
+                        tension: state.tension,
+                        guide: guide,
+                        interval: interval
+                    )
+                    guide.step(blown: Flow.Volume.amount(flow))
+                    radiated.append(scale * (guide.radiated.underlying - previous))
+                    previous = guide.radiated.underlying
+                }
+                ahead = ahead.dropFirst(16)
             }
             return Self.resample(radiated, from: inner, to: output).map { Pressure.pascals($0) }
         }
@@ -61,20 +69,22 @@
         static func resample(_ input: [Double], from source: Double, to target: Double) -> [Double] {
             let cutoff = 0.45 * Swift.min(source, target)
             let half = 24 / target
-            let count = Int((Double(input.count) * target / source).rounded(.down))
-            return (0..<count).map { m in
-                let time = Double(m) / target
-                let first = Swift.max(0, Int(((time - half) * source).rounded(.up)))
-                let last = Swift.min(input.endIndex - 1, Int(((time + half) * source).rounded(.down)))
-                guard first <= last else { return 0 }
+            let count = (Double(input.count) * target / source).rounded(.down)
+            var ahead = input[...]
+            return stride(from: 0, to: count, by: 1).map { m in
+                let time = m / target
+                let first = (time - half) * source
+                let last = (time + half) * source
+                while Double(ahead.startIndex) < first, !ahead.isEmpty { ahead = ahead.dropFirst() }
                 var sum = 0.0
-                for n in input[first...last].indices {
+                for (n, value) in zip(ahead.indices, ahead) {
+                    if Double(n) > last { break }
                     let offset = time - Double(n) / source
                     let phase = 2 * Double.pi * cutoff * offset
                     let sinc = offset == 0 ? 2 * cutoff : Double.sin(phase) / (Double.pi * offset)
                     let w = 0.5 + 0.5 * offset / half
                     let window = 0.42 - 0.5 * Double.cos(2 * Double.pi * w) + 0.08 * Double.cos(4 * Double.pi * w)
-                    sum += input[n] * sinc * window
+                    sum += value * sinc * window
                 }
                 return sum / source
             }
