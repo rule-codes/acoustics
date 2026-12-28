@@ -30,13 +30,15 @@
         ) throws(Acoustics.Voice.Error) -> [Frequency.Value<Double>] {
             var guide = try tube(cut(minimum: 64).areas, ending: mouth, in: air)
             var blown = 1.0
-            let response = (0..<65_536).map { _ in
+            var response: [Double] = []
+            response.reserveCapacity(262_144)
+            for _ in 0..<65_536 {
                 guide.step(blown: Flow.Volume.amount(blown))
                 blown = 0
-                return guide.radiated.underlying
+                response.append(guide.radiated.underlying)
             }
-            let padded = response + [Double](repeating: 0, count: 196_608)
-            let peaks = Acoustics.Voice.Spectrum.peaks(of: padded, rate: guide.rate.underlying, width: 40)
+            for _ in 65_536..<262_144 { response.append(0) }
+            let peaks = Acoustics.Voice.Spectrum.peaks(of: response, rate: guide.rate.underlying, width: 40)
             return peaks.prefix(count).map { Frequency.hertz($0) }
         }
 
