@@ -7,20 +7,6 @@
     "writer": 10233
   },
   {
-    "place": "Sources/Acoustics String/Acoustics.String.Damping.swift init call",
-    "digest": "d1f77a6aca0b0d44-289d70229da9ce49",
-    "claim": "safe",
-    "reason": "Every value handed to the initializer is a constant: steady, rising and steep are zero and memory is the empty default, so each comparison of its precondition holds.",
-    "writer": 10232
-  },
-  {
-    "place": "Sources/Acoustics String/Acoustics.String.Damping.swift init call",
-    "digest": "c29e156a5bcd7769-289d70229da9ce49",
-    "claim": "safe",
-    "reason": "The strengths are what nonnegative returns, mapped to zero or above at its one return for a solved system, so none is negative or no number. square is above zero and square * square is above zero and finite by the guard on fourth. Each memory strength is above zero before it is divided by square times a lagging that is zero or above, and each time comes from lags, which divides one by a positive corner. So the precondition holds.",
-    "writer": 10232
-  },
-  {
     "place": "Sources/Acoustics String/Acoustics.String.Line.swift turn index",
     "digest": "45b2e6f416f76b51-979590d5a1580392",
     "claim": "safe",
