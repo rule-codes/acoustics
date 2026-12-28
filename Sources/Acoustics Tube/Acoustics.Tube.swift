@@ -189,7 +189,7 @@
             onward: inout MutableSpan<Double>,
             inward: inout MutableSpan<Double>
         ) {
-            if gain.count > 0,
+            if let last = gain.indices.last,
                 junction.count == gain.count,
                 forward.count == gain.count,
                 backward.count == gain.count,
@@ -197,7 +197,7 @@
                 inward.count == gain.count
             {
                 onward[0] = gain[0] * (ends.blown + backward[0])
-                inward[inward.count - 1] = gain[gain.count - 1] * ends.reflected
+                inward[last] = gain[last] * ends.reflected
                 for i in 1..<gain.count {
                     let k = junction[i]
                     let f = forward[i - 1]
