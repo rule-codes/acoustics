@@ -200,6 +200,22 @@
             #expect(string.shape == anew.shape)
         }
 
+        @Test func `A twist set again as it is goes on turning, and another one starts at rest`() throws {
+            func twist(loss: Double) throws -> Acoustics.String.Twist {
+                try #require(.init(speed: Velocity.amount(2_000), inertia: Density.Linear.amount(2e-8), loss: Loss.amount(loss)))
+            }
+            var string = Self.string()
+            string.twist = try twist(loss: 0.01)
+            string.bow = .init(place: Space.Physical.metres(0.3), speed: Velocity.amount(0.1), force: Force.newtons(1))
+            string.advance()
+            let turned = try #require(string.twisting?.line.now)
+            #expect(turned.contains { $0 != 0 })
+            string.twist = try twist(loss: 0.01)
+            #expect(string.twisting?.line.now == turned)
+            string.twist = try twist(loss: 0.02)
+            #expect(string.twisting?.line.now.allSatisfy { $0 == 0 } == true)
+        }
+
         @Test func `The points a fingertip lies over are its own, and the fingerboard's others stay`() {
             var string = `Acoustics Tests`.string(board: `Acoustics Tests`.board())
             string.fingers = [.init(place: 0.30, width: 0.014, radius: 0.007, centre: .init(up: 0.02), contact: `Acoustics Tests`.flesh)]

@@ -241,6 +241,11 @@
             }
         }
 
+        @Test func `A narrow bow that stands on a point pushes that point alone`() {
+            let moved = Self.rested { _ in 8 }.moved
+            for (index, share) in moved.enumerated() { #expect((share - (index == 8 ? 1 : 0)).magnitude < 1e-9) }
+        }
+
         @Test func `A bow two points wide pushes as a narrow one`() {
             let narrow = Self.rested { _ in 10.25 }.moved
             let wide = Self.rested(at: { _ in 10.25 }, wide: 2).moved

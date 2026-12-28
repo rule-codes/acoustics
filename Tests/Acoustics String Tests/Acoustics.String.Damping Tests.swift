@@ -36,6 +36,13 @@
             #expect(abs(damping.steady.underlying - 2) < 1e-9)
         }
 
+        @Test func `A lag without a step is the limit of ever shorter steps`() {
+            let limit = Acoustics.String.Damping.lagging(1_000, 0.001, 0)
+            let short = Acoustics.String.Damping.lagging(1_000, 0.001, 1e-8)
+            #expect(abs(limit - 0.000_25) < 1e-15)
+            #expect(abs(short / limit - 1) < 1e-4)
+        }
+
         @Test func `A string too short to weigh is left undamped`() {
             let damping = Acoustics.String.Damping(
                 matching: { _ in 1 },

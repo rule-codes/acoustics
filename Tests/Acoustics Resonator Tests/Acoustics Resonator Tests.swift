@@ -163,6 +163,23 @@
             #expect(worstTurning < 1e-3)
         }
 
+        @Test func `The faintest touch pushes as hard as the contact does at that depth`() {
+            let interval = 1 / 48_000.0
+            let depth = 1e-9 * interval
+            let warped = 4 * pow(sin(Double.pi * 1_000 * interval), 2)
+            var resonator = Acoustics.Resonator(
+                [.init(frequency: 1_000, decay: 0, mass: 1, reach: 1)],
+                every: Time.Duration.seconds(interval)
+            )
+            resonator.displace(to: [Space.Physical.metres(2 * depth / warped)])
+            let contact = Contact(pushing: 1_000, at: 0.001)
+            resonator.strike(with: Acoustics.Striker(mass: 1, contact: contact), at: -1e-9)
+            resonator.advance()
+            let expected = contact.force(pressed: Space.Physical.metres(depth))
+            #expect(expected > .zero)
+            #expect(abs(resonator.force / expected - 1) < 1e-3)
+        }
+
         @Test func `A striker stays on while it presses`() {
             var resonator = Acoustics.Resonator(`Acoustics Tests`.few(decay: 3), every: 1 / 48_000.0)
             resonator.strike(with: felt(mass: 0.012, stiffness: 1.5e9, exponent: 2.5), at: 2)

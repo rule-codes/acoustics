@@ -338,8 +338,11 @@
 
         @usableFromInline
         func lifting(_ floor: Double, _ up: Double) -> Double {
-            guard let board else { return 0 }
-            return spacing.underlying * board.contact.force(pressed: Space.Physical.metres(floor - up)).underlying
+            var push = 0.0
+            if let board {
+                push = spacing.underlying * board.contact.force(pressed: Space.Physical.metres(floor - up)).underlying
+            }
+            return push
         }
 
         @usableFromInline

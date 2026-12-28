@@ -21,6 +21,16 @@
             #expect(found.index == 0 && found.near == 0 && found.far == 0)
         }
 
+        @Test func `A place turns the two points beside it, each by its nearness, and neither end`() throws {
+            let twisting = try Self.twisting(speed: 2_000)
+            let last = try #require(twisting.line.now.indices.dropLast().last)
+            for (place, index, near, far) in [(4.25, 4, 0.75, 0.25), (0.25, 0, 0, 0.25), (Double(last) + 0.25, last, 0.75, 0)] {
+                let found = twisting.beside(place * twisting.spacing)
+                #expect(found.index == index)
+                #expect(abs(found.near - near) < 1e-9 && abs(found.far - far) < 1e-9)
+            }
+        }
+
         @Test func `A twist's energy is its points' motion and stretch, as a sum over their indices`() throws {
             var twisting = try Self.twisting(speed: 2_000)
             let interval = 1 / 96_000.0

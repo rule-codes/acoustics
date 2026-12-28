@@ -37,11 +37,11 @@
             var mass = stiffness
             for (index, cell) in cavity.cells.enumerated() {
                 let mirrored = cell.count == 4 ? [cell[0], cell[2], cell[1], cell[3]] : Array(cell.suffix(4) + cell.prefix(4))
-                guard
-                    let element = hexahedron.matrices(cell, mirrored: mirrored, among: points)
-                        ?? tetrahedron.matrices(cell, mirrored: mirrored, among: points)
-                else { throw .cell(index) }
                 do throws(Galerkin.Error) {
+                    guard
+                        let element = hexahedron.matrices(cell, mirrored: mirrored, among: points)
+                            ?? tetrahedron.matrices(cell, mirrored: mirrored, among: points)
+                    else { throw .matrix }
                     try stiffness.add(element.stiffness, at: element.corners)
                     try mass.add(element.mass, at: element.corners)
                 } catch {
@@ -62,14 +62,16 @@
             }
             var peak = 0.0
             for value in shape where value.magnitude > peak.magnitude { peak = value }
+            var volume = 0.0
             if peak != 0 {
                 for index in shape.indices { shape[index] /= peak }
+                volume = 1 / (peak * peak)
             }
             let frequency = speed * Swift.max(pair.value, 0).squareRoot() / (2 * Double.pi)
             return Acoustics.Cavity.Mode(
                 frequency: Frequency.hertz(frequency),
                 shape: shape,
-                volume: Space::Space.Volume<Space.Physical>.amount(peak != 0 ? 1 / (peak * peak) : 0)
+                volume: Space::Space.Volume<Space.Physical>.amount(volume)
             )
         }
     }
