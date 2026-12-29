@@ -49,13 +49,6 @@
     "writer": 10231
   },
   {
-    "place": "Sources/Acoustics String/Acoustics.String.Press.swift fill unseen",
-    "digest": "34f6459411ccde2e-0479ae8a4456917c",
-    "claim": "safe",
-    "reason": "repeatElement takes every count of 0 or more, and Swift.max(0, count) is never below 0.",
-    "writer": 10230
-  },
-  {
     "place": "Sources/Acoustics String/Swift.MutableSpan.swift element index",
     "digest": "f941a72a88c1f86a-9b26870d03c9503f",
     "claim": "safe",
@@ -116,20 +109,6 @@
     "digest": "eb2e3bce033b784f-614b11099fff7417",
     "claim": "safe",
     "reason": "other.holds(source) is tested before it: UInt(bitPattern: index) < UInt(bitPattern: count) is false below 0, where the bits read as a number above every count, and from count on. Written as index >= 0 && index < count, which the command proves, a step of the string took 8 to 18% longer.",
-    "writer": 10230
-  },
-  {
-    "place": "Sources/Acoustics String/Swift.Span.swift part index",
-    "digest": "0ba8fcd819309fd2-dd1f2ec635ca8e45",
-    "claim": "safe",
-    "reason": "extracting(droppingFirst:) takes every length of 0 or more, one past the end included, and Swift.max(0, start) is never below 0.",
-    "writer": 10230
-  },
-  {
-    "place": "Sources/Acoustics String/Swift.Span.swift part unseen",
-    "digest": "7980a240505e6a6e-dd1f2ec635ca8e45",
-    "claim": "safe",
-    "reason": "extracting(first:) takes every length of 0 or more, one past the end included, and Swift.max(0, length) is never below 0.",
     "writer": 10230
   },
   {
