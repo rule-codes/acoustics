@@ -1,12 +1,5 @@
 [
   {
-    "place": "Sources/Acoustics Turbulence/Acoustics.Turbulence.Cylinder.swift pressure unseen",
-    "digest": "68efeed4032a4d26-6f6d56c8634a6c52",
-    "claim": "safe",
-    "reason": "The magnitude of a Double has no precondition: it takes every value, no number and infinity included.",
-    "writer": 10233
-  },
-  {
     "place": "Sources/Acoustics String/Acoustics.String.Line.swift turn index",
     "digest": "45b2e6f416f76b51-c9a04a680a920fff",
     "claim": "safe",
@@ -162,17 +155,17 @@
   },
   {
     "place": "Sources/Acoustics Cavity/Acoustics.Cavity.Coupling.swift subscript index",
-    "digest": "589db8ee17130ece-7994246d694dcb0c",
+    "digest": "af36152436e28bcc-1e5df52b501608b2",
     "claim": "precondition",
     "reason": "The subscript of RandomAccessCollection can neither throw nor return nothing, so its index is a precondition: a position from startIndex up to, not including, endIndex, which endIndex makes from elements.count. An exit test holds the first position past it.",
-    "writer": 9700
+    "writer": 11703
   },
   {
     "place": "Sources/Acoustics Cavity/Acoustics.Cavity.Modes.swift subscript index",
-    "digest": "a15e9606312cf02d-031390c6f2810141",
+    "digest": "a19a2f04dd6cf79a-5cde108a4098ca0d",
     "claim": "precondition",
     "reason": "The subscript of RandomAccessCollection can neither throw nor return nothing, so its index is a precondition: a position from startIndex up to, not including, endIndex, which endIndex makes from elements.count. An exit test holds the first position past it.",
-    "writer": 9700
+    "writer": 11703
   },
   {
     "place": "Sources/Acoustics Cavity/Acoustics.Cavity.Coupling.System.swift init index",
@@ -190,24 +183,24 @@
   },
   {
     "place": "Sources/Acoustics Cavity/Acoustics.Cavity.Coupling.swift radiated index",
-    "digest": "33af88958588bee1-80f98c6205732680",
+    "digest": "54d3e66de14b55f8-7814ae35c0fc845d",
     "claim": "safe",
     "reason": "vertex is named by a face of the wall. The only initializer of Coupling builds a System first, whose guard throws unless each vertex of a face lies in points.indices and each displacement holds points.count vectors; walls is a let.",
-    "writer": 9700
+    "writer": 11703
   },
   {
     "place": "Sources/Acoustics Cavity/Acoustics.Cavity.Coupling.swift radiated index",
-    "digest": "cde77ca81fa86feb-80f98c6205732680",
+    "digest": "1e46a68a5cdfbc83-7814ae35c0fc845d",
     "claim": "safe",
     "reason": "motion holds cavity.vertices.count vectors and vertex is named by a face of the wall. The only initializer of Coupling builds a System first, whose guard throws unless each vertex of a face lies in the indices of those vertices; walls and air are lets.",
-    "writer": 9700
+    "writer": 11703
   },
   {
     "place": "Sources/Acoustics Cavity/Acoustics.Cavity.Coupling.swift radiated index",
-    "digest": "80f5d8a1b7f245d7-80f98c6205732680",
+    "digest": "42861f6f9761a80a-7814ae35c0fc845d",
     "claim": "safe",
     "reason": "motion holds cavity.vertices.count vectors. A corner names a vertex of a face of the wall, or vertex 0, and the only initializer of Coupling builds a System first, whose guard throws unless each face has 3 or 4 vertices that lie in the indices of those vertices; walls and air are lets.",
-    "writer": 9700
+    "writer": 11703
   },
   {
     "place": "Sources/Acoustics Cavity/Acoustics.Cavity.swift corners index",
@@ -218,17 +211,10 @@
   },
   {
     "place": "Sources/Acoustics Shell/Acoustics.Shell.Modes.swift subscript index",
-    "digest": "7361e05b460bb1f0-3944ce7e1cda94a5",
+    "digest": "5369d79484ca81f6-3ac094a3da547a94",
     "claim": "precondition",
     "reason": "The subscript of RandomAccessCollection can neither throw nor return nothing, so its index is a precondition: a position from startIndex up to, not including, endIndex, which endIndex makes from elements.count. An exit test holds the first position past it.",
-    "writer": 9700
-  },
-  {
-    "place": "Sources/Acoustics Turbulence/Acoustics.Turbulence.Wind.swift pressures precondition",
-    "digest": "329fc47f9d4b4a90-ec66bbc5d7993f36",
-    "claim": "safe",
-    "reason": "stride(from:to:by:) stops only for a step of 0, and the step is the constant block, 32, written in this function.",
-    "writer": 9700
+    "writer": 11703
   },
   {
     "place": "Sources/Acoustics Turbulence/Acoustics.Turbulence.Wind.swift pressures arithmetic",
@@ -246,10 +232,10 @@
   },
   {
     "place": "Sources/Acoustics Plate/Acoustics.Plate.Modes.swift subscript index",
-    "digest": "417abdc680776db8-3913690d77e92501",
+    "digest": "417abdc680776db8-4d554af4d1fe11fe",
     "claim": "precondition",
     "reason": "The subscript of RandomAccessCollection can neither throw nor return nothing, so its index is a precondition: a position from startIndex up to, not including, endIndex, which endIndex makes from elements.count. An exit test holds the first position past it.",
-    "writer": 9700
+    "writer": 11703
   },
   {
     "place": "Sources/Acoustics Plate/Acoustics.Plate.System.Facet.swift values index",
