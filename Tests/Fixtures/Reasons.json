@@ -355,5 +355,19 @@
     "claim": "unreachable",
     "reason": "A rotation refuses only equal or missing components, and a direction without a finite length above 0. The components are 1 and 2 of 3, and the if above lets through only two unit directions whose product is at most -0.7, so their difference is at least 1.8 long; a direction that is no number fails that if.",
     "writer": 10046
+  },
+  {
+    "place": "Sources/Acoustics String/Acoustics.String.swift Acoustics.String.advance condition",
+    "digest": "bda4b8337dcbea4e",
+    "claim": "unnoticeable",
+    "reason": "The start only decides where solve sets out on its rounds: it goes on until a round moves no point by more than 2^-26 of the largest displacement, or its rounds stop shrinking at rounding, whichever start it gets, so it ends at the same place to within rounding and only the number of rounds differs. Measured with this change under stiff fingertips: energy and shape differ by less than 2e-10 of their value.",
+    "writer": 11867
+  },
+  {
+    "place": "Sources/Acoustics String/Acoustics.String.swift Acoustics.String.advance condition",
+    "digest": "c9fb66eeda216b37",
+    "claim": "unnoticeable",
+    "reason": "The start only decides where solve sets out on its rounds: it goes on until a round moves no point by more than 2^-26 of the largest displacement, or its rounds stop shrinking at rounding, whichever start it gets, so it ends at the same place to within rounding and only the number of rounds differs. Measured with this change under stiff fingertips: energy and shape differ by less than 2e-10 of their value.",
+    "writer": 11867
   }
 ]

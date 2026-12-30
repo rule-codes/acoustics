@@ -47,6 +47,21 @@
             #expect(bridge.heard[0] != 0)
         }
 
+        @Test func `A bridge does not work out what a string held still would feel`() {
+            var sounding = `Acoustics Tests`.string()
+            sounding.displace(`Acoustics Tests`.pulled(.init(up: 0.004, across: 0.007), at: 0.86))
+            let body = Acoustics.Resonator(
+                [.init(frequency: 98, decay: 3, mass: 0.4, reach: 0, driven: [0.5, 0.3, 0.2, 0.1], heard: [.init(moving: 1)])],
+                every: Time.Duration.seconds(`Acoustics Tests`.interval)
+            )
+            var bridge = Acoustics.String.Bridge(strings: [sounding, sounding], body: body)
+            bridge.still = [true, false]
+            for _ in 0..<64 { bridge.advance() }
+            #expect(bridge.body.felt[0] == .zero)
+            #expect(bridge.body.felt[1] == .zero)
+            #expect(bridge.body.felt[2] != .zero)
+        }
+
         @Test(arguments: [0, 1])
         func `A body with fewer than two ports does not move the end in the direction it lacks`(ports: Int) {
             var string = `Acoustics Tests`.string()

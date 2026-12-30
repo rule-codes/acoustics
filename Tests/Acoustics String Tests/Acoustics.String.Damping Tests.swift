@@ -43,6 +43,26 @@
             #expect(abs(short / limit - 1) < 1e-4)
         }
 
+        @Test func `A partial that sounds at the very top of the range is fitted too`() throws {
+            func asked(top: Double) -> [Double] {
+                var asked: [Double] = []
+                _ = Acoustics.String.Damping(
+                    matching: { frequency in
+                        asked.append(frequency)
+                        return 2
+                    },
+                    length: 0.65,
+                    speed: 9e4,
+                    bending: 0.7,
+                    top: top
+                )
+                return asked
+            }
+            let all = asked(top: 2_000)
+            let third = try #require(all.dropFirst(2).first)
+            #expect(asked(top: third) == Array(all.prefix(3)))
+        }
+
         @Test func `A string too short to weigh is left undamped`() {
             let damping = Acoustics.String.Damping(
                 matching: { _ in 1 },
