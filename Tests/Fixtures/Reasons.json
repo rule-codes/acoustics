@@ -8,10 +8,10 @@
   },
   {
     "place": "Sources/Acoustics String/Acoustics.String.Line.swift turn index",
-    "digest": "45b2e6f416f76b51-35335896516d1bcd",
+    "digest": "45b2e6f416f76b51-c9a04a680a920fff",
     "claim": "safe",
     "reason": "The assignment stands inside if !ahead.isEmpty, so endIndex - 1 is the last index of ahead.",
-    "writer": 10232
+    "writer": 11867
   },
   {
     "place": "Sources/Acoustics Tube/Acoustics.Tube.Stage.swift stages unseen",
@@ -50,80 +50,80 @@
   },
   {
     "place": "Sources/Acoustics String/Swift.MutableSpan.swift element index",
-    "digest": "f941a72a88c1f86a-9b26870d03c9503f",
+    "digest": "f941a72a88c1f86a-d87c167ff6f950d9",
     "claim": "safe",
     "reason": "holds(index) is tested before it: UInt(bitPattern: index) < UInt(bitPattern: count) is false below 0, where the bits read as a number above every count, and from count on. Written as index >= 0 && index < count, which the command proves, a step of the string took 8 to 18% longer.",
-    "writer": 10230
+    "writer": 11867
   },
   {
     "place": "Sources/Acoustics String/Swift.MutableSpan.swift put index",
-    "digest": "931e7ee0a1b59844-9b26870d03c9503f",
+    "digest": "931e7ee0a1b59844-d87c167ff6f950d9",
     "claim": "safe",
     "reason": "holds(index) is tested before it: UInt(bitPattern: index) < UInt(bitPattern: count) is false below 0, where the bits read as a number above every count, and from count on. Written as index >= 0 && index < count, which the command proves, a step of the string took 8 to 18% longer.",
-    "writer": 10230
+    "writer": 11867
   },
   {
     "place": "Sources/Acoustics String/Swift.MutableSpan.swift add index",
-    "digest": "7da5b48aa3316394-9b26870d03c9503f",
+    "digest": "7da5b48aa3316394-d87c167ff6f950d9",
     "claim": "safe",
     "reason": "holds(index) is tested before it: UInt(bitPattern: index) < UInt(bitPattern: count) is false below 0, where the bits read as a number above every count, and from count on. Written as index >= 0 && index < count, which the command proves, a step of the string took 8 to 18% longer.",
-    "writer": 10230
+    "writer": 11867
   },
   {
     "place": "Sources/Acoustics String/Swift.MutableSpan.swift add index",
-    "digest": "39124e46c0c503a0-9b26870d03c9503f",
+    "digest": "39124e46c0c503a0-d87c167ff6f950d9",
     "claim": "safe",
     "reason": "holds(index) is tested before it: UInt(bitPattern: index) < UInt(bitPattern: count) is false below 0, where the bits read as a number above every count, and from count on. Written as index >= 0 && index < count, which the command proves, a step of the string took 8 to 18% longer.",
-    "writer": 10230
+    "writer": 11867
   },
   {
     "place": "Sources/Acoustics String/Swift.MutableSpan.swift add index",
-    "digest": "e25cc9e2893386b8-9b26870d03c9503f",
+    "digest": "e25cc9e2893386b8-d87c167ff6f950d9",
     "claim": "safe",
     "reason": "holds(index &+ 1) is tested before it: UInt(bitPattern: index) < UInt(bitPattern: count) is false below 0, where the bits read as a number above every count, and from count on. Written as index >= 0 && index < count, which the command proves, a step of the string took 8 to 18% longer.",
-    "writer": 10230
+    "writer": 11867
   },
   {
     "place": "Sources/Acoustics String/Swift.MutableSpan.swift add index",
-    "digest": "16698d533975d131-9b26870d03c9503f",
+    "digest": "16698d533975d131-d87c167ff6f950d9",
     "claim": "safe",
     "reason": "holds(index) is tested before it: UInt(bitPattern: index) < UInt(bitPattern: count) is false below 0, where the bits read as a number above every count, and from count on. Written as index >= 0 && index < count, which the command proves, a step of the string took 8 to 18% longer.",
-    "writer": 10230
+    "writer": 11867
   },
   {
     "place": "Sources/Acoustics String/Swift.MutableSpan.swift add index",
-    "digest": "2a1537310d528acb-9b26870d03c9503f",
+    "digest": "2a1537310d528acb-d87c167ff6f950d9",
     "claim": "safe",
     "reason": "holds(source) is tested before it: UInt(bitPattern: index) < UInt(bitPattern: count) is false below 0, where the bits read as a number above every count, and from count on. Written as index >= 0 && index < count, which the command proves, a step of the string took 8 to 18% longer.",
-    "writer": 10230
+    "writer": 11867
   },
   {
     "place": "Sources/Acoustics String/Swift.MutableSpan.swift add index",
-    "digest": "08e84b73e0e81aaf-614b11099fff7417",
+    "digest": "08e84b73e0e81aaf-cb49082d8d166671",
     "claim": "safe",
     "reason": "holds(index) is tested before it: UInt(bitPattern: index) < UInt(bitPattern: count) is false below 0, where the bits read as a number above every count, and from count on. Written as index >= 0 && index < count, which the command proves, a step of the string took 8 to 18% longer.",
-    "writer": 10230
+    "writer": 11867
   },
   {
     "place": "Sources/Acoustics String/Swift.MutableSpan.swift add index",
-    "digest": "eb2e3bce033b784f-614b11099fff7417",
+    "digest": "eb2e3bce033b784f-cb49082d8d166671",
     "claim": "safe",
     "reason": "other.holds(source) is tested before it: UInt(bitPattern: index) < UInt(bitPattern: count) is false below 0, where the bits read as a number above every count, and from count on. Written as index >= 0 && index < count, which the command proves, a step of the string took 8 to 18% longer.",
-    "writer": 10230
+    "writer": 11867
   },
   {
     "place": "Sources/Acoustics String/Swift.Span.swift element index",
-    "digest": "72ec02b7b86dee14-94c69e177cb0f955",
+    "digest": "72ec02b7b86dee14-f2d8eee668e7c317",
     "claim": "safe",
     "reason": "holds(index) is tested before it: UInt(bitPattern: index) < UInt(bitPattern: count) is false below 0, where the bits read as a number above every count, and from count on. Written as index >= 0 && index < count, which the command proves, a step of the string took 8 to 18% longer.",
-    "writer": 10230
+    "writer": 11867
   },
   {
     "place": "Sources/Acoustics String/Swift.Span.swift element index",
-    "digest": "497c85d6313d1721-94c69e177cb0f955",
+    "digest": "497c85d6313d1721-f2d8eee668e7c317",
     "claim": "safe",
     "reason": "holds(index) is tested before it: UInt(bitPattern: index) < UInt(bitPattern: count) is false below 0, where the bits read as a number above every count, and from count on. Written as index >= 0 && index < count, which the command proves, a step of the string took 8 to 18% longer.",
-    "writer": 10230
+    "writer": 11867
   },
   {
     "place": "Sources/Acoustics String/Acoustics.String.Press.swift Acoustics.String.laid comparison",
@@ -176,17 +176,17 @@
   },
   {
     "place": "Sources/Acoustics Cavity/Acoustics.Cavity.Coupling.System.swift init index",
-    "digest": "80108f836100c90d-7514cae75cd65bc8",
+    "digest": "80108f836100c90d-2cbe8fa33c87ece9",
     "claim": "safe",
     "reason": "load holds points.count vectors. Every corner of a sample names a vertex of its face, which the guard at the head of the loop over the walls finds in points.indices, or vertex 0, which exists because a face that passed that guard has 3 or 4 vertices in points.",
-    "writer": 9700
+    "writer": 11867
   },
   {
     "place": "Sources/Acoustics Cavity/Acoustics.Cavity.Coupling.System.swift init index",
-    "digest": "89661d5d2bed7266-7514cae75cd65bc8",
+    "digest": "89661d5d2bed7266-2cbe8fa33c87ece9",
     "claim": "safe",
     "reason": "Every corner of a sample names a vertex that the guard at the head of the loop over the walls found in points.indices, or vertex 0 of such a mesh. A mode of the air has one pressure per vertex: Acoustics.Cavity.System.mode starts its shape from zero, which holds points.count numbers, and only Acoustics.Cavity.Modes.init, from the same cavity, fills the elements read here.",
-    "writer": 9700
+    "writer": 11867
   },
   {
     "place": "Sources/Acoustics Cavity/Acoustics.Cavity.Coupling.swift radiated index",
@@ -211,10 +211,10 @@
   },
   {
     "place": "Sources/Acoustics Cavity/Acoustics.Cavity.swift corners index",
-    "digest": "abd7137a591d7e7b-3ebb19d615ec492c",
+    "digest": "abd7137a591d7e7b-cdee93eb77b0bdd1",
     "claim": "safe",
     "reason": "corners(_:) is internal, and each of its callers hands on vertices found in the indices of this cavity's vertices: Coupling.System.init throws before the call otherwise, and Coupling.radiated reads the walls that Coupling.System.init accepted.",
-    "writer": 9700
+    "writer": 11867
   },
   {
     "place": "Sources/Acoustics Shell/Acoustics.Shell.Modes.swift subscript index",
@@ -232,17 +232,17 @@
   },
   {
     "place": "Sources/Acoustics Turbulence/Acoustics.Turbulence.Wind.swift pressures arithmetic",
-    "digest": "4748a0fd7638755d-ec66bbc5d7993f36",
+    "digest": "4748a0fd7638755d-ef6c308ddfcd52ff",
     "claim": "safe",
     "reason": "start comes from stride(from: 0, to: out.count, by: block), so it is at least 0 and below out.count, and the difference fits.",
-    "writer": 9700
+    "writer": 11867
   },
   {
     "place": "Sources/Acoustics Radiation/Acoustics.Radiation.Corners.swift values index",
-    "digest": "c0e70e0dadfad009-d5e251d7b069970b",
+    "digest": "c0e70e0dadfad009-b0973050e30089ee",
     "claim": "safe",
     "reason": "The index is a corner's vertex in one of two arrays. Acoustics.Radiation.Body.init hands over mesh.vertices, after its guard found each vertex of the face in mesh.vertices.indices. Acoustics.Radiation.Panel.init hands over the velocity that Acoustics.Radiation.Field.init lets through only with body.count elements, and Body.init, the only initializer, sets count to the mesh.vertices.count that its guard judged the same faces by. Corners.reversed only swaps corners.",
-    "writer": 9700
+    "writer": 11867
   },
   {
     "place": "Sources/Acoustics Plate/Acoustics.Plate.Modes.swift subscript index",
@@ -253,10 +253,10 @@
   },
   {
     "place": "Sources/Acoustics Plate/Acoustics.Plate.System.Facet.swift values index",
-    "digest": "786ebe95acc94d52-4b01aa4f1c966965",
+    "digest": "786ebe95acc94d52-d2f186f70a86e4d8",
     "claim": "safe",
     "reason": "Facet.init takes four corners only when System.placed finds a point for each of them, for Element.init refuses any other number of points; so each corner lies in points.indices. System.mode, the only code that hands a shape on, makes it from deflection, which System.init fills with one entry per point.",
-    "writer": 9700
+    "writer": 11867
   },
   {
     "place": "Sources/Acoustics String/Acoustics.String.Bridge.swift Acoustics.String.Bridge.advance unrun",

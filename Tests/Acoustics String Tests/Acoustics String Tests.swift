@@ -132,8 +132,9 @@
                 string.advance()
                 worst = max(worst, abs(string.energy.underlying - start))
                 if !touched {
-                    touched = string.shape.indices.contains {
-                        string.shape[$0].up.underlying < -(0.0008 + 0.006 * Double($0) * string.spacing.underlying / 0.86)
+                    let shape = string.shape
+                    touched = shape.indices.contains {
+                        shape[$0].up.underlying < -(0.0008 + 0.006 * Double($0) * string.spacing.underlying / 0.86)
                             && Double($0) * string.spacing.underlying <= 0.86
                     }
                 }

@@ -203,9 +203,16 @@
         }
 
         public var shape: [Offset<Space::Space.Measure<1, Space.Physical>>] {
-            zip(up.now, across.now).map {
-                Offset(up: Space.Physical.metres($0), across: Space.Physical.metres($1))
+            let rising = up.now.span
+            let sliding = across.now.span
+            var shape: [Offset<Space::Space.Measure<1, Space.Physical>>] = []
+            shape.reserveCapacity(rising.count)
+            var index = 0
+            while index < rising.count, index < sliding.count {
+                shape.append(Offset(up: Space.Physical.metres(rising[index]), across: Space.Physical.metres(sliding[index])))
+                index += 1
             }
+            return shape
         }
 
         public var pull: Offset<Force> {
@@ -255,10 +262,14 @@
             var bent: [Double] = []
             bent.reserveCapacity(line.count)
             var (second, next) = (0.0, 0.0)
-            for (index, point) in line.enumerated() {
+            let points = line.span
+            var index = 0
+            while index < points.count {
+                let point = points[index]
                 if index > 1 { bent.append(point - 2 * next + second) }
                 if index == 0 || index == line.endIndex - 1 { bent.append(0) }
                 (second, next) = (next, point)
+                index += 1
             }
             return bent
         }
@@ -277,23 +288,32 @@
                 for index in region.removed { firm[index, beyond: 0] = 0 }
             }
             for line in [up, across] {
-                var last = (now: 0.0, before: 0.0)
-                let curves = zip(firm, zip(Self.bend(line.now), Self.bend(line.before)))
-                for (index, ((now, before), (firm, (curve, curved)))) in zip(zip(line.now, line.before), curves).enumerated() {
-                    defer { last = (now, before) }
-                    guard index > 0 else { continue }
-                    let speed = index == line.now.endIndex - 1 ? 0 : (now - before) / interval
+                let curvature = Self.bend(line.now)
+                let former = Self.bend(line.before)
+                let now = line.now.span
+                let before = line.before.span
+                let curves = curvature.span
+                let formers = former.span
+                let firmness = firm.span
+                var index = 1
+                while index < now.count, index < before.count, index < curves.count, index < formers.count, index < firmness.count {
+                    let speed = index == line.now.endIndex - 1 ? 0 : (now[index] - before[index]) / interval
                     total += density * spacing * speed * speed / 2
-                    total += taut * (now - last.now) * (before - last.before) / 2
-                    total += firm * curve * curved / 2
+                    total += taut * (now[index] - now[index - 1]) * (before[index] - before[index - 1]) / 2
+                    total += firmness[index] * curves[index] * formers[index] / 2
+                    index += 1
                 }
-                var remembered = line.kept[...]
+                var remembered = line.kept.span
                 for part in damping.memory {
-                    let lags = zip(line.now, remembered).lazy.map { $0 - $1 }
-                    for (lag, next) in zip(lags, lags.dropFirst()) {
+                    let row = remembered.extracting(first: now.count)
+                    var point = 0
+                    while point + 1 < now.count, point + 1 < row.count {
+                        let lag = now[point] - row[point]
+                        let next = now[point + 1] - row[point + 1]
                         total += density * part.strength * (next - lag) * (next - lag) / (2 * spacing)
+                        point += 1
                     }
-                    remembered = remembered.dropFirst(line.now.count)
+                    remembered = remembered.extracting(droppingFirst: now.count)
                 }
             }
             let kept = patterned
@@ -308,9 +328,13 @@
                     total += stored(region, presses, level.0, level.1) / 2
                 }
             }
-            for (index, floor) in floors(outside: regions).enumerated().dropFirst().dropLast() {
+            let floors = floors(outside: regions)
+            var index = 1
+            while index + 1 < floors.count {
+                let floor = floors[index, beyond: -Double.infinity]
                 total += lying(floor, up.now[index, beyond: 0]) / 2
                 total += lying(floor, up.before[index, beyond: 0]) / 2
+                index += 1
             }
             if let twisting { total += twisting.energy(interval) }
             return Energy.joules(total)
