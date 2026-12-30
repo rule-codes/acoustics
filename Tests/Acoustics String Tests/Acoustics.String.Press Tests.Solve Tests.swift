@@ -188,6 +188,20 @@
             return (string, region, from, toward, to)
         }
 
+        @Test func `A step that sets out from a fingertip's centre comes to the same place`() throws {
+            let (string, region, from, toward, to) = try Self.dragged(.init(moved: 3e-6))
+            let presses = string.presses()
+            var centred = from
+            for (index, vertex) in region.vertices.enumerated() where vertex < 0 {
+                let finger = string.fingers[presses[-1 - vertex].finger]
+                centred.up[index] = finger.centre.up.underlying
+                centred.across[index] = finger.centre.across.underlying
+            }
+            var factored: [Double] = []
+            let again = string.solve(region, presses, from: from, toward: toward, start: centred, .step(slack: Self.slack), factored: &factored)
+            for (one, other) in zip(again.up + again.across, to.up + to.across) { #expect((one - other).magnitude < 1e-10) }
+        }
+
         @Test(arguments: drags)
         func `A solved step solves itself`(drag: Drag) throws {
             let (string, region, from, toward, to) = try Self.dragged(drag)
