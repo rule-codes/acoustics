@@ -1,6 +1,6 @@
 #if Radiation
     extension Acoustics.Radiation {
-        public enum Error: Swift.Error, Hashable, Sendable {
+        public enum Error: Swift.Error, Hashable {
             case face(Int)
             case vertex(Int)
             case velocity
