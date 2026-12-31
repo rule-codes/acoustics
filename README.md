@@ -4,7 +4,7 @@ Use this package for what every vibrating thing shares: the Acoustics namespace 
 
 Class: atom.
 
-Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €2,000 a year.
 
 ## Install
 
@@ -19,8 +19,13 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.product(name: "Acoustics Shell", package: "acoustics")`, which needs `traits: ["Shell"]` on the `.package` line
 - `.product(name: "Acoustics Striker", package: "acoustics")`, which needs `traits: ["Striker"]` on the `.package` line
 - `.product(name: "Acoustics String", package: "acoustics")`, which needs `traits: ["String"]` on the `.package` line
+- `.product(name: "Acoustics Tube", package: "acoustics")`, which needs `traits: ["Tube"]` on the `.package` line
 - `.product(name: "Acoustics Turbulence", package: "acoustics")`
 - `.product(name: "Acoustics Voice", package: "acoustics")`
+
+Module `Tagged` here has the same name as the one of pointfreeco/swift-tagged; to use both, write:
+
+`.product(name: "Tagged", package: "swift-tagged", moduleAliases: ["Tagged": "PointFreeTagged"])`
 
 ## Products
 
@@ -34,6 +39,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Acoustics Shell` (library)
 - `Acoustics Striker` (library)
 - `Acoustics String` (library)
+- `Acoustics Tube` (library)
 - `Acoustics Turbulence` (library)
 - `Acoustics Voice` (library)
 
@@ -49,6 +55,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Fracture`
 - `Galerkin`
 - `Contact`
+- `Tube`
 - `Bessel`
 - `Threefry`
 - `Fourier`
@@ -86,6 +93,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `Acoustics.Fracture` (enum)
 - `Acoustics.Fracture.Bounce` (struct)
+- `Acoustics.Fracture.Error` (enum)
 - `Acoustics.Fracture.Floor` (struct)
 - `Acoustics.Fracture.Fragment` (struct)
 - `Acoustics.Fracture.Impact` (struct)
@@ -163,6 +171,12 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Acoustics.String.Rosin.Speed` (struct)
 - `Acoustics.String.Twist` (struct)
 
+### Acoustics_Tube
+
+- `Acoustics.Tube` (struct)
+- `Acoustics.Tube.Ending` (enum)
+- `Acoustics.Tube.Steepening` (struct)
+
 ### Acoustics_Turbulence
 
 - `Acoustics.Turbulence` (enum)
@@ -177,9 +191,9 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `Acoustics.Voice` (struct)
 - `Acoustics.Voice.Call` (struct)
+- `Acoustics.Voice.Error` (enum)
 - `Acoustics.Voice.Folds` (struct)
 - `Acoustics.Voice.Moment` (struct)
-- `Acoustics.Voice.Mouth` (enum)
 - `Acoustics.Voice.Segment` (struct)
 - `Acoustics.Voice.Source` (enum)
 - `Acoustics.Voice.Syrinx` (struct)
