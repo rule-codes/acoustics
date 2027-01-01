@@ -1,4 +1,5 @@
 #if Plate
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @testable import Acoustics_Plate
@@ -139,7 +140,7 @@
             #expect(modes.index(after: last) == last)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `Reading a mode past the last one stops the process`() async {
             await #expect(processExitsWith: .success) {
                 let modes = try Acoustics.Plate.Modes(`Acoustics.Plate Tests`.Laws.panel, count: 2)

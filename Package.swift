@@ -202,6 +202,7 @@ let package = Package(
                 .target(name: "Acoustics Plate"),
                 .product(name: "Bessel", package: "bessel", condition: .when(traits: ["Plate"])),
                 .product(name: "Numeric", package: "numeric", condition: .when(traits: ["Plate"])),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions", condition: .when(traits: ["Plate"])),
             ]
         ),
         .target(
@@ -265,6 +266,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Acoustics Shell"),
                 .product(name: "Numeric", package: "numeric", condition: .when(traits: ["Shell"])),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions", condition: .when(traits: ["Shell"])),
             ]
         ),
         .target(

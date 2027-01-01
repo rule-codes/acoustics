@@ -1,5 +1,6 @@
 #if Shell
     import Acoustics_Shell
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension `Acoustics.Shell Tests` {
@@ -261,7 +262,7 @@
             #expect(modes.index(after: last) == last)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `A read past the last mode stops the program`() async {
             await #expect(processExitsWith: .failure) {
                 do {
