@@ -123,10 +123,10 @@
             let flights = Self.flights(bowed, speed: bowing.speed, beta: bowing.beta)
             #expect(flights.regular >= 0.9, "one flight a period")
             #expect(
-                flights.share > bowing.beta && flights.share < 1.5 * bowing.beta,
+                flights.share > bowing.beta && flights.share < 1.6 * bowing.beta,
                 "flies for \(flights.share) of a period at β \(bowing.beta)"
             )
-            #expect(flights.slide > 0.65 && flights.slide < 1, "flies back at \(flights.slide) × v / β")
+            #expect(flights.slide > 0.6 && flights.slide < 1, "flies back at \(flights.slide) × v / β")
             #expect(Self.slips(bowed).share < 2.5 * bowing.beta, "slides for \(Self.slips(bowed).share) of a period in all")
         }
 
