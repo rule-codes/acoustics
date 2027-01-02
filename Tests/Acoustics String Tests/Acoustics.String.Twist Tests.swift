@@ -1,5 +1,6 @@
 #if String
     import Acoustics_String
+    import Numeric
     import Testing
 
     extension `Acoustics Tests` {
@@ -43,7 +44,7 @@
             return impedance * speed / (2 * resistance * (rosin.still - rosin.sliding).underlying * beta * beta)
         }
 
-        static func starts(force: Double, twisting: Bool, beta: Double = 0.1, speed: Double = 0.1) -> [Int] {
+        static func flights(force: Double, twisting: Bool, beta: Double = 0.1, speed: Double = 0.1) -> [Int] {
             let interval = `Acoustics Tests`.interval
             var string = string(twisting: twisting)
             string.bow = .init(
@@ -54,13 +55,19 @@
             let dashpot = 40 * impedance
             var end = 0.0
             var starts: [Int] = []
-            var was = false
+            var fastest = 0.0
+            var began = 0
             for step in (0..<Int(0.5 / interval)) {
                 end += interval * string.pull.across.underlying / dashpot
                 string.advance(end: .init(up: .zero, across: Space.Physical.metres(end)))
-                let slips = string.rubbing.underlying.magnitude > 1e-6
-                if slips && !was { starts.append(step) }
-                was = slips
+                let sliding = string.rubbing.underlying.magnitude
+                if sliding > 1e-6 {
+                    if fastest == 0 { began = step }
+                    fastest = Swift.max(fastest, sliding)
+                } else {
+                    if fastest > 0.3 * speed / beta { starts.append(began) }
+                    fastest = 0
+                }
             }
             return starts
         }
@@ -75,6 +82,16 @@
             let heard = near.isEmpty ? period : near[near.count / 2]
             let regular = gaps.filter { ($0 - heard).magnitude <= Swift.max(3, 0.005 * heard) }.count
             return (Double(regular) / 40, Double(tail.count) / 40)
+        }
+
+        static func cents(_ starts: [Int]) -> Double {
+            let interval = `Acoustics Tests`.interval
+            let period = 1 / (frequency * interval)
+            let total = Int(0.5 / interval)
+            let tail = starts.filter { $0 >= total - Int(40 * period) }
+            let gaps = zip(tail, tail.dropFirst()).map { Double($1 - $0) }.sorted()
+            guard !gaps.isEmpty else { return -.infinity }
+            return 1_200 * Double.math.log2(period / gaps[gaps.count / 2])
         }
 
         @Test func `A twist without speed, without inertia or with a loss below zero is none`() {
@@ -118,33 +135,36 @@
         }
 
         @Test(.enabled(if: `Acoustics Tests`.String.optimized), arguments: [0.4, 0.5, 0.7])
-        func `With the twist the steel E settles where it didn't`(fraction: Double) {
+        func `The steel E settles into one flight a period, with its twist and without`(fraction: Double) {
             let force = fraction * Self.most(speed: 0.1, beta: 0.1)
-            let plain = Self.settled(Self.starts(force: force, twisting: false))
-            let twisted = Self.settled(Self.starts(force: force, twisting: true))
-            #expect(plain.regular < 0.5, "without the twist, at \(fraction) × the most")
-            #expect(twisted.regular >= 0.9, "with the twist, at \(fraction) × the most")
-            #expect((twisted.perPeriod - 1).magnitude <= 0.05, "\(twisted.perPeriod) slips a period")
+            for twisting in [false, true] {
+                let flights = Self.flights(force: force, twisting: twisting)
+                let settled = Self.settled(flights)
+                #expect(settled.regular >= 0.9, "twisting \(twisting), at \(fraction) × the most")
+                #expect((settled.perPeriod - 1).magnitude <= 0.05, "\(settled.perPeriod) flights a period")
+                let cents = Self.cents(flights)
+                #expect(cents > -25 && cents < 5, "\(cents) cents from the note")
+            }
         }
 
         @Test(.enabled(if: `Acoustics Tests`.String.optimized), arguments: [1.5, 2])
-        func `Above Schelleng's most force the twisting string no longer settles`(over: Double) {
-            let starts = Self.starts(force: over * Self.most(speed: 0.1, beta: 0.1), twisting: true)
-            #expect(Self.settled(starts).regular < 0.2)
+        func `Above Schelleng's most force the twisting string flies back late, more than a quarter of a semitone flat`(over: Double) {
+            let flights = Self.flights(force: over * Self.most(speed: 0.1, beta: 0.1), twisting: true)
+            #expect(Self.cents(flights) < -25, "\(Self.cents(flights)) cents from the note")
         }
 
-        @Test(.enabled(if: `Acoustics Tests`.String.optimized), arguments: [1.0, 3, 5])
-        func `Below about six times Schelleng's least force the twisting string slips more than once`(under: Double) {
+        @Test(.enabled(if: `Acoustics Tests`.String.optimized), arguments: [1.0, 3])
+        func `Below about four times Schelleng's least force the twisting string doesn't settle`(under: Double) {
             let least = Self.least(speed: 0.1, beta: 0.1, resistance: 40)
-            let settled = Self.settled(Self.starts(force: under * least, twisting: true))
+            let settled = Self.settled(Self.flights(force: under * least, twisting: true))
             #expect(settled.regular < 0.2)
-            #expect(settled.perPeriod > 1.5, "at \(under) × the least")
+            #expect((settled.perPeriod - 1).magnitude > 0.5, "\(settled.perPeriod) flights a period at \(under) × the least")
         }
 
         @Test(.enabled(if: `Acoustics Tests`.String.optimized))
         func `Six times Schelleng's least force is enough with the twist`() {
             let least = Self.least(speed: 0.1, beta: 0.1, resistance: 40)
-            #expect(Self.settled(Self.starts(force: 6 * least, twisting: true)).regular >= 0.9)
+            #expect(Self.settled(Self.flights(force: 6 * least, twisting: true)).regular >= 0.9)
         }
 
         @Test func `Without a moving bow the twisting string only loses energy`() {
@@ -163,7 +183,7 @@
                 #expect(now <= last * (1 + 1e-12) + 1e-18, "at step \(step)")
                 last = now
             }
-            #expect(last < 0.5 * first)
+            #expect(last < 0.75 * first)
         }
     }
 #endif

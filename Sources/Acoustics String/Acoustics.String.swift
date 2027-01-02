@@ -26,7 +26,7 @@
             @usableFromInline var twisting: Twisting?
             public internal(set) var rubbing: Velocity.Value<Double> = .zero
             public internal(set) var gripping: Force.Value<Double> = .zero
-            @usableFromInline var slipping = 0.0
+            @usableFromInline var warmth: Rosin.Warmth?
             @usableFromInline var up: Line
             @usableFromInline var across: Line
             @usableFromInline var top: [Double]
@@ -512,7 +512,7 @@
             if let bow {
                 rub(bow, slack)
             } else {
-                slipping = 0
+                warmth?.cool()
                 rubbing = .zero
                 gripping = .zero
             }

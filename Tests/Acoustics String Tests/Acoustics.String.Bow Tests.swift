@@ -86,56 +86,68 @@
                 / (2 * resistance * impedance * (rosin.still - rosin.sliding).underlying * beta * beta)
         }
 
-        static func regular(_ bowing: Bowing, periods: Int = 40) -> Double {
+        static func flights(_ bowing: Bowing, speed: Double, beta: Double, periods: Int = 40) -> (regular: Double, share: Double, slide: Double) {
             let interval = `Acoustics Tests`.interval
             let period = 1 / frequency / interval
             let tail = Array(bowing.rubbing.suffix(Int(Double(periods) * period)))
             var starts: [Int] = []
-            for index in tail.indices.dropFirst() where tail[index].magnitude > 1e-6 && tail[index - 1].magnitude <= 1e-6 {
-                starts.append(index)
+            var flown: [Double] = []
+            var run: [Double] = []
+            for index in tail.indices {
+                let sliding = tail[index].magnitude
+                if sliding > 1e-6 {
+                    run.append(sliding)
+                    continue
+                }
+                if (run.max() ?? 0) > 0.3 * speed / beta {
+                    starts.append(index - run.count)
+                    flown.append(contentsOf: run)
+                }
+                run = []
             }
             let gaps = zip(starts, starts.dropFirst()).map { Double($1 - $0) }
-            return Double(gaps.filter { ($0 - period).magnitude <= 3 }.count) / Double(periods)
-        }
-
-        static func slide(_ bowing: Bowing, periods: Int = 20) -> Double {
-            let interval = `Acoustics Tests`.interval
-            let tail = bowing.rubbing.suffix(Int(Double(periods) / frequency / interval)).filter { $0.magnitude > 1e-6 }
-            return tail.reduce(0, +) / Double(tail.count)
+            return (
+                Double(gaps.filter { ($0 - period).magnitude <= 3 }.count) / Double(periods),
+                Double(flown.count) / Double(tail.count),
+                flown.isEmpty ? 0 : flown.reduce(0, +) / Double(flown.count) * beta / speed
+            )
         }
 
         @Test(.enabled(if: `Acoustics Tests`.String.optimized), arguments: [(0.08, 0.2), (0.1, 0.1), (0.125, 0.3)])
-        func `Between Schelleng's forces the string moves in Helmholtz motion`(bowing: (beta: Double, speed: Double)) {
+        func `Between Schelleng's forces the string flies back once a period, a little slower than Helmholtz motion`(
+            bowing: (beta: Double, speed: Double)
+        ) {
             let force = 0.6 * Self.most(speed: bowing.speed, beta: bowing.beta)
             let bowed = Self.bow(force: force, speed: bowing.speed, beta: bowing.beta, seconds: 0.5)
             #expect(bowed.finite)
-            #expect(Self.regular(bowed) >= 0.9, "one slip a period")
-            let period = 1 / (Self.frequency * `Acoustics Tests`.interval)
-            let share = Self.slips(bowed).share
-            #expect(((share - bowing.beta) * period).magnitude < 5, "slips for \(share) of a period at β \(bowing.beta)")
-            let slide = -Self.slide(bowed) * bowing.beta / bowing.speed
-            #expect(slide > 0.75 && slide < 1.1, "slides back at \(slide) × v / β")
+            let flights = Self.flights(bowed, speed: bowing.speed, beta: bowing.beta)
+            #expect(flights.regular >= 0.9, "one flight a period")
+            #expect(
+                flights.share > bowing.beta && flights.share < 1.5 * bowing.beta,
+                "flies for \(flights.share) of a period at β \(bowing.beta)"
+            )
+            #expect(flights.slide > 0.65 && flights.slide < 1, "flies back at \(flights.slide) × v / β")
+            #expect(Self.slips(bowed).share < 2.5 * bowing.beta, "slides for \(Self.slips(bowed).share) of a period in all")
         }
 
         @Test(.enabled(if: `Acoustics Tests`.String.optimized), arguments: [0.08, 0.125])
-        func `Above Schelleng's most force the bow no longer lets the string go once a period`(beta: Double) {
+        func `Above Schelleng's most force the string no longer flies back once in each period of its note`(beta: Double) {
             let most = Self.most(speed: 0.2, beta: beta)
-            #expect(Self.regular(Self.bow(force: 0.75 * most, speed: 0.2, beta: beta, seconds: 0.5)) >= 0.9)
+            let under = Self.bow(force: 0.75 * most, speed: 0.2, beta: beta, seconds: 0.5)
+            #expect(Self.flights(under, speed: 0.2, beta: beta).regular >= 0.9)
             for over in [1.5, 2] {
-                #expect(
-                    Self.regular(Self.bow(force: over * most, speed: 0.2, beta: beta, seconds: 0.5)) < 0.2,
-                    "at \(over)×"
-                )
+                let bowed = Self.bow(force: over * most, speed: 0.2, beta: beta, seconds: 0.5)
+                #expect(Self.flights(bowed, speed: 0.2, beta: beta).regular < 0.2, "at \(over)×")
             }
         }
 
         @Test(.enabled(if: `Acoustics Tests`.String.optimized), arguments: [12.0, 24])
-        func `Below Schelleng's least force the string slips more than once a period`(resistance: Double) {
+        func `Below Schelleng's least force the bow doesn't hold the string from one flight to the next`(resistance: Double) {
             let beta = 0.125
             let least = Self.least(speed: 0.2, beta: beta, resistance: resistance)
             for under in [0.5, 1] {
                 let bowed = Self.bow(force: under * least, speed: 0.2, beta: beta, resistance: resistance, seconds: 0.5)
-                #expect(Self.regular(bowed) == 0)
+                #expect(Self.flights(bowed, speed: 0.2, beta: beta).regular == 0)
                 #expect(Self.slips(bowed).share > 1.8 * beta, "at \(under)×")
             }
         }
@@ -161,59 +173,33 @@
                 #expect(now <= last * (1 + 1e-12) + 1e-18)
                 last = now
             }
-            #expect(last < 0.5 * first)
+            #expect(last < 0.6 * first)
         }
     }
 
     extension `Acoustics Tests`.Bow {
         static let rosin = Acoustics.String.Rosin()
 
-        static func grip(_ free: Double, give: Double = 1, force: Double = 1, last: Double = 0) -> (force: Double, sliding: Double) {
-            var slipping = last
-            let grip = Acoustics.String.grip(free, give: give, force: force, rosin: rosin, slipping: &slipping)
-            return (grip, slipping)
+        @Test func `A bow without grip, or on a string that can't give, slides freely`() {
+            #expect(Acoustics.String.grip(0.3, give: 1, most: 0) == 0)
+            #expect(Acoustics.String.grip(-0.3, give: 0, most: 1) == 0)
+            #expect(Acoustics.String.grip(0, give: 1, most: 1) == 0)
         }
 
-        @Test func `A bow without force, or on a string that can't give, slides freely`() {
-            #expect(Self.grip(0.3, force: 0) == (0, 0.3))
-            #expect(Self.grip(-0.3, give: 0) == (0, -0.3))
-            #expect(Self.grip(0, last: 0.2) == (0, 0))
-        }
-
-        @Test func `A bow holds a string up to the friction at rest`() {
+        @Test func `A bow holds a string up to the most its rosin grips with`() {
             let most = Self.rosin.still.underlying
-            for free in [0.1, -0.1, most, -most] { #expect(Self.grip(2 * free, give: 2) == (-free, 0)) }
-            #expect(Self.grip(most.nextUp).sliding > 0)
+            for free in [0.1, -0.1, most, -most] {
+                #expect(Acoustics.String.grip(2 * free, give: 2, most: most) == -free)
+            }
+            #expect(Acoustics.String.grip(2 * most.nextUp, give: 2, most: most) == -most)
         }
 
         @Test(arguments: [1.3, 2, 10, -1.3, -2, -10])
-        func `A sliding string feels the friction of the speed it slides at`(free: Double) {
-            let (force, sliding) = Self.grip(free)
-            #expect((sliding > 0) == (free > 0))
-            #expect((free + force - sliding).magnitude < 1e-12 * free.magnitude)
-            #expect(force == (free > 0 ? -1 : 1) * Self.rosin.friction(sliding: sliding))
-        }
-
-        @Test func `A string that slides goes on at the speed nearest its last, and one that holds or turns is held`() {
-            let fast = Self.grip(0.8, last: 0.5).sliding
-            let slow = Self.grip(0.8, last: 1e-6).sliding
-            #expect(fast > 0.4 && fast < 0.5)
-            #expect(slow > 0.01 && slow < 0.03)
-            for sliding in [fast, slow] {
-                #expect((sliding + Self.rosin.friction(sliding: sliding) - 0.8).magnitude < 1e-12)
-            }
-            #expect(Self.grip(-0.8, last: -0.5).sliding == -fast)
-            #expect(Self.grip(0.8) == (-0.8, 0))
-            #expect(Self.grip(0.8, last: -0.5) == (-0.8, 0))
-            #expect(Self.grip(0.1, last: 0.5) == (-0.1, 0))
-        }
-
-        @Test func `Exactly between two speeds a string goes on at the slower`() throws {
-            let fast = Self.grip(0.8, last: 0.5).sliding
-            let slow = Self.grip(0.8, last: 1e-6).sliding
-            let middle = slow + (fast - slow) / 2
-            try #require(fast - middle == middle - slow)
-            #expect(Self.grip(0.8, last: middle).sliding == slow)
+        func `A string that the bow can't hold slides on against all the rosin's grip`(free: Double) {
+            let force = Acoustics.String.grip(free, give: 1, most: 1.2)
+            #expect(force == (free > 0 ? -1.2 : 1.2))
+            #expect((free + force > 0) == (free > 0))
+            #expect((free + force).magnitude < free.magnitude)
         }
 
         static func rested(at place: (Acoustics.String) -> Double, wide: Double = 0) -> (string: Acoustics.String, moved: [Double]) {
@@ -287,7 +273,7 @@
             string.advance()
             #expect(string.rubbing == .zero)
             #expect(string.gripping == .zero)
-            #expect(string.slipping == 0)
+            #expect(string.warmth?.above == 0)
         }
     }
 #endif

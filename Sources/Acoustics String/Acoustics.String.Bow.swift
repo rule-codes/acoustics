@@ -1,6 +1,5 @@
 #if String
     import Product_Macro
-    internal import Numeric
 
     extension Acoustics.String {
         @Memberwise
@@ -15,73 +14,9 @@
 
     extension Acoustics.String {
         @usableFromInline
-        static func grip(
-            _ free: Double,
-            give: Double,
-            force: Double,
-            rosin: Rosin,
-            slipping: inout Double
-        ) -> Double {
-            guard force > 0, give > 0 else {
-                slipping = free
-                return 0
-            }
-            guard free != 0 else {
-                slipping = 0
-                return 0
-            }
-            let pressed = give * force
-            let ahead = free.magnitude
-            let direction: Double = free > 0 ? 1 : -1
-            func excess(_ sliding: Double) -> Double { sliding + pressed * rosin.friction(sliding: sliding) - ahead }
-            let holds = ahead <= pressed * rosin.still.underlying
-            let going = slipping != 0 && (slipping > 0) == (free > 0)
-            if holds && !going {
-                slipping = 0
-                return -free / give
-            }
-            let last = slipping.magnitude
-            var chosen: Double?
-            let samples = 48
-            var low = 0.0
-            var lowExcess = excess(0)
-            var sample = 1
-            while sample <= samples {
-                let high = ahead * Double.math.pow(2, -24 * Double(samples - sample) / Double(samples))
-                let highExcess = sample == samples ? pressed * rosin.friction(sliding: ahead) : excess(high)
-                if (lowExcess < 0) != (highExcess < 0) {
-                    var a = low
-                    var b = high
-                    var aExcess = lowExcess
-                    for _ in 0..<60 {
-                        let middle = (a + b) / 2
-                        let middleExcess = excess(middle)
-                        if (middleExcess < 0) == (aExcess < 0) {
-                            a = middle
-                            aExcess = middleExcess
-                        } else {
-                            b = middle
-                        }
-                        if b - a <= 1e-15 * ahead { break }
-                    }
-                    let root = (a + b) / 2
-                    if let nearest = chosen {
-                        if (root - last).magnitude < (nearest - last).magnitude { chosen = root }
-                    } else {
-                        chosen = root
-                        if !going { break }
-                    }
-                }
-                low = high
-                lowExcess = highExcess
-                sample += 1
-            }
-            guard let chosen else {
-                slipping = 0
-                return -free / give
-            }
-            slipping = direction * chosen
-            return -direction * force * rosin.friction(sliding: chosen)
+        static func grip(_ free: Double, give: Double, most: Double) -> Double {
+            guard most > 0, give > 0 else { return 0 }
+            return Swift.min(Swift.max(-free / give, -most), most)
         }
 
         @usableFromInline
@@ -129,13 +64,10 @@
                 give += twistSlack * (near * near + far * far) / (2 * interval)
                 turning = (index, near, far, twistSlack)
             }
-            let force = Self.grip(
-                free,
-                give: give,
-                force: bow.force.underlying,
-                rosin: bow.rosin,
-                slipping: &slipping
-            )
+            let pressed = bow.force.underlying
+            if warmth?.rosin != bow.rosin { warmth = Rosin.Warmth(bow.rosin, every: interval) }
+            let force = Self.grip(free, give: give, most: (warmth?.friction ?? 0) * pressed)
+            warmth?.heat(sliding: free + give * force, grip: force, pressed: pressed)
             for index in points {
                 guard index > 0 else { continue }
                 across.ahead[index, beyond: 0] += slack * Self.share(index, along: along, reach: reach, whole: whole) * force
