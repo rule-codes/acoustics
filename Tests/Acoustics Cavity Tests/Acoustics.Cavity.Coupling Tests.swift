@@ -173,7 +173,7 @@
         func `The last possible index has none after it`() throws {
             let air = try Acoustics.Cavity.Modes(Coupling.box, count: 1)
             let body = try Acoustics.Cavity.Coupling(air, walls: [Coupling.piston(frequency: 150, mass: 0.05)], count: 1)
-            let last = Acoustics.Cavity.Coupling.Index(Ordinal(.max))
+            let last = Acoustics.Cavity.Coupling.Index(Ordinal.max)
             #expect(body.index(after: body.startIndex) == body.endIndex)
             #expect(body.index(after: last) == last)
         }

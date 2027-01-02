@@ -44,7 +44,7 @@
         @Test
         func `The last possible index has none after it`() throws {
             let air = try Acoustics.Cavity.Modes(Coupling.box, count: 1)
-            let last = Acoustics.Cavity.Modes.Index(Ordinal(.max))
+            let last = Acoustics.Cavity.Modes.Index(Ordinal.max)
             #expect(air.index(after: air.startIndex) == air.endIndex)
             #expect(air.index(after: last) == last)
         }

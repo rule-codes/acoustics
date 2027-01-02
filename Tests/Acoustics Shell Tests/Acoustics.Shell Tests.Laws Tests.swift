@@ -258,7 +258,7 @@
             #expect(modes.count == 3)
             #expect(modes.indices.map { modes[$0] } == modes.elements)
             #expect(modes.index(before: modes.endIndex) == modes.index(modes.startIndex, offsetBy: 2))
-            let last = Acoustics.Shell.Modes.Index(Ordinal(.max))
+            let last = Acoustics.Shell.Modes.Index(Ordinal.max)
             #expect(modes.index(after: last) == last)
         }
 
